@@ -1,6 +1,6 @@
 {
-  "version": "1.5",
-  "sha256": "8cf498404f40df954d2bfb796a537a484601996519f9ccd6187a702136901aef",
-  "signature": "lY2RwmrtYUR4muxybBjrjWLbnDDtwjJzbBjl8K2P4fnN0L9l4QShztxgy1hmFzWjmgjrgshx/Ov1uZmP8xzdOpgt98y8/wRUc9M6fLAbqpnwGK+1TUYHdV9xiTCSr+JtuNZSKo6/Fv8IVgXBJ1Dcw3IBmhhF/LzMhYnHsjwvrqgtLjsdmUCvmOfzb6/NUmDpDno3a9RHWge3H5ZJAMy/yNe+vmT1gVKMj85/gZSELArVsiMTqV3HmoENzaUiZypyIdzTX/h9wvgln9lfdd+yXQ80odSNHUendioUjHmZkq1aSe3OUMKoZj04xbpPc9WatVpchWp0cn2uKZKMgL3GinFV7MLu2BawgiAnkmef7Aa3iaYejpwSn4ZhHGKjd3rhIgLKFvNwLVP/L48UxfYGeFqjameZgd5atfsZ4Pg4OPGEDfAcsTDrOTcEza9WankgOBvYkD78FxZBea5m1KRiDGgvfJNW07w8fa+GU2tPL1ep41SjzC5Y8xn8r2inmvpE",
-  "notes": "Graphique des pertes et remboursements en attente par mois (onglet Ventes)"
+  "version": "1.6",
+  "sha256": "eae8d72373ddae0c39e933851677f7e2b1be6c4e9c791735bc6be2073c4377c2",
+  "signature": "IezRoMXTbMLVz6yudKHbwj1MqMgBBhhggXccO99nqZfUGUrKvuFMMDwpM1qcod5NawndNBmIPiWyxz9MZK9u/LEKUiiMYldLa8J7dgOmoua2zkCVuD/CuhPVYfOixnjb2Uq/NYaypbNemjDOGk6Cbzb9okhHKlYiox79b0kKBwmlTtt28m0e86/+QilPC2U+VQDcj+A2UA3j7bG20O7/Ka8lNuH/6BCdJ1Yo4yOkG4lUje+7HOeqQYmS8XTZ2rJ0YTuphBWYNYHBAqi4Jo4kq+tEAx97aTuf+PjsBPvO5Lo4rI7eSBIpLdIpOxof3E8EadDWvqufNgqCnkRadt8yCQvrcYWpR3j7i6wEqQ71ucwJ4t646AGJ/SCLOxG4RirRRzk6CxKAJfJ94xjjGO9h9jMn1cdvqUSBY1C+1C9LdOpPho333gH6Poo2ULeXUvRS4uxQx8JWEH7gQTWujE/HP3+Qq4qytHYXK6rwsSKcw1j8mkU9DnRhcx/9fAfjjp7+",
+  "notes": "Accueil avec l'essentiel, objectif du mois, annonce Vinted en un clic, notifications Windows des rappels, fiche à droite sur grand écran"
 }
