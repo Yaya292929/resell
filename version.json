@@ -1,6 +1,6 @@
 {
-  "version": "1.4",
-  "sha256": "b87a67767c64470a3ebc457cfa577a7af8bc8b18322ecd708e7755d58ac24bc3",
-  "signature": "HsV6I0IHzGOmohpYo9wmbz7AYIVgkeiLrEDHBoH9kzZ844yuAbGNseLd5JM58UMuZZ32+w4xRCoiHetUyRZXKqDFe/i3ZxubTu31i9wHlEJdy/aSWav+SEDJEwqrz/j4u7P/8o1it3yGA0LvG0H2QJSbGDigdRU+zwzu40swuEAlKpk26UNi2i2FGUp/gb19+4dRKzId93oLd1ayK4HAUsU60+tv8XdrFOY6FEFuPGnelfWWENFpVfDVUaR+jZWz5Y7JJvoXCwkoVeiKTEh3ErgI+/2GlkTLCyEcsKmC8LNmCmtaiAAoR+W6YiBSAs7iKybWvGsWGwENW+JiHoCBQipC/k7WA/zZhNG2KjMVy6WxSLay/TQXWeeNuhKn2xK3Zs/OnUSCN02z5sXtJn5fvBOHXVM/E7nr4hwkWA9MdoOmDlLClPx0W4ohEfjVmC7gUiu9mvGrqAJOf0JqJE0U/WbdM7l3wK5mdGuEXLscakGHOOlwH1QdF7LW4NLLkiA+",
-  "notes": "Filtres sur deux lignes sans barre de défilement, page plus large sur PC ; remboursements partiels sans suite comptés comme perdus"
+  "version": "1.5",
+  "sha256": "8cf498404f40df954d2bfb796a537a484601996519f9ccd6187a702136901aef",
+  "signature": "lY2RwmrtYUR4muxybBjrjWLbnDDtwjJzbBjl8K2P4fnN0L9l4QShztxgy1hmFzWjmgjrgshx/Ov1uZmP8xzdOpgt98y8/wRUc9M6fLAbqpnwGK+1TUYHdV9xiTCSr+JtuNZSKo6/Fv8IVgXBJ1Dcw3IBmhhF/LzMhYnHsjwvrqgtLjsdmUCvmOfzb6/NUmDpDno3a9RHWge3H5ZJAMy/yNe+vmT1gVKMj85/gZSELArVsiMTqV3HmoENzaUiZypyIdzTX/h9wvgln9lfdd+yXQ80odSNHUendioUjHmZkq1aSe3OUMKoZj04xbpPc9WatVpchWp0cn2uKZKMgL3GinFV7MLu2BawgiAnkmef7Aa3iaYejpwSn4ZhHGKjd3rhIgLKFvNwLVP/L48UxfYGeFqjameZgd5atfsZ4Pg4OPGEDfAcsTDrOTcEza9WankgOBvYkD78FxZBea5m1KRiDGgvfJNW07w8fa+GU2tPL1ep41SjzC5Y8xn8r2inmvpE",
+  "notes": "Graphique des pertes et remboursements en attente par mois (onglet Ventes)"
 }
