@@ -1,6 +1,6 @@
 {
-  "version": "1.3",
-  "sha256": "6e3f11bccefbb8afca9bd42d884629cd7300b4277141c01923eff1a48918247b",
-  "signature": "L9rgP01cOHp7RKu9GwccH6MXIasWRRg+CJzcaVNtYsSNUvcKHMXlKWgms9+RT5B1ESUzaCdgZkFBc/EvIkstt1gX57LxhEX7qpxIfTQlRMlKY30mQJ4h42qvno57RF5PaoO2WXe1tpxJu0xPD8CfCWjp+HWciJAhDTEB3zRr15Cec0yEFuK3eBAxUYSkRWXyZWg3ap/la/HuSeiRjGaV9swmvvjToWoYVvBcKSONxpoyHwCorlfWOJ2DoLs/7PnAF/yv0IRd3+9CdE77THgIGZnFXlBpAR9k1OomZOMTGOQl7UdQU5TGtr1w1BGYtatnBHpKcmmPSk70bu/Xsm1zW+gNt30mWfjuAVIxyD+77uPUN/TkzEYvrQ0vg40WdHC98S7Wdc3N1Se2kXm9NwQoKJ4F1r7VhB+Ld+ukYlqP5cW0tyh5OWuaDEt0X4TqR8k+oAcsob5HMb1UHzVUo5OEyLHK4RvT4K5NUUzegJxbhwTiCidK0G1v3H5M2YY+pUGk",
-  "notes": "Les remboursements partiels sans solde attendu comptent comme perdus ; total Perdu dans Achats"
+  "version": "1.4",
+  "sha256": "b87a67767c64470a3ebc457cfa577a7af8bc8b18322ecd708e7755d58ac24bc3",
+  "signature": "HsV6I0IHzGOmohpYo9wmbz7AYIVgkeiLrEDHBoH9kzZ844yuAbGNseLd5JM58UMuZZ32+w4xRCoiHetUyRZXKqDFe/i3ZxubTu31i9wHlEJdy/aSWav+SEDJEwqrz/j4u7P/8o1it3yGA0LvG0H2QJSbGDigdRU+zwzu40swuEAlKpk26UNi2i2FGUp/gb19+4dRKzId93oLd1ayK4HAUsU60+tv8XdrFOY6FEFuPGnelfWWENFpVfDVUaR+jZWz5Y7JJvoXCwkoVeiKTEh3ErgI+/2GlkTLCyEcsKmC8LNmCmtaiAAoR+W6YiBSAs7iKybWvGsWGwENW+JiHoCBQipC/k7WA/zZhNG2KjMVy6WxSLay/TQXWeeNuhKn2xK3Zs/OnUSCN02z5sXtJn5fvBOHXVM/E7nr4hwkWA9MdoOmDlLClPx0W4ohEfjVmC7gUiu9mvGrqAJOf0JqJE0U/WbdM7l3wK5mdGuEXLscakGHOOlwH1QdF7LW4NLLkiA+",
+  "notes": "Filtres sur deux lignes sans barre de défilement, page plus large sur PC ; remboursements partiels sans suite comptés comme perdus"
 }
