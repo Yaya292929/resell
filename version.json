@@ -1,6 +1,6 @@
 {
-  "version": "1.10",
-  "sha256": "633b7254d96e9662356a9b887d51b17fa3b7dd52752eb3afae0baf0a0046d634",
-  "signature": "lJfIFtxyvliQWrniXsgI3sai54BTQkAU29cf3RqUMApBrKly549L6fU64s/ZrD0PahRGFBc7oc8x4ipxe3bH7CdMIwbYwAKO/kh7AxSlauax9E5KQAFNz94GbwH58GBM1qhbDGXiet1/fs0/G/yWt5BLuUDUnqybDbwcsy0bAkte3zdvhcP5eKraU8HO7XXOo3od6flxvoUoLJI+Nh8oCVdsThnrkQoFNubvhRzltK+Ku4t6YKY6ZQl1sssQept7Cn7kiFFwlbfOmSR04uHjaP8bzkZgT4lMTDBMDDW78itTQfRpZVrPT4MJKLtJx1m7Tg3e5ZCQjCrcdxcOc95R/0yBjSfh5+idv15S8aR3rf4bmhtT4oGattHoL8VWlJ2tJRE/dd5HxYI2MyzGYvnexIXKKmG4wxgjb1pCaXzq/Wqn4hXzUhcI98NxVMdMYTI/HS2e7isQ5iBNigbm98udMB6AIz3RpOxJy4I7D9bbYoC7axg01vf3n5NKCOdUOpze",
-  "notes": "Remplissage depuis le mail : prix au format « EUR 80.00 » (On…) et noms d'articles sur deux lignes"
+  "version": "1.11",
+  "sha256": "5d7657169df01eb070bcef4e970a51ed3ddfca451625da63fac0d186d443ccc7",
+  "signature": "g2u1qlO4bJVPw9XxNhNVM/XZnaJGT1XpRjZy4YAvlWv/mniTXejwYS8Gh7AWsnFpNvVvzjsXgGpTpw/dgHfe6vZcyeHSbIlMzmrCEhmiVVGrceKdzLEeura3c4CZBW94f8uRU+/73X0EdgES5DskA2yrZumP7URxy35zfVSSS38vDRXmdznEOVr0Jp0O8irAkNMlSmYKS6LfEurZIoQiCoqYbabh9QBfWXgfHHUNofC6Jj838kT0bRN3ZETnblnqtgWqACetCsdkY/krdXao2SdaMzbByGavc5HnstfmNVMyX/IgkVMNIoZsr1RNaQSl0TLanm6PUVxCj44vtWTomsUTWqPfQpADJDxKazPdPDjEj+mftYIpz6YK0o6XKoNiJirMd0Pjun2fniusxqq7UbNCSuU//uIqgGQ9RQVHMyPD0vF4AVNtVhkupaOWNCJr/qaTVSJA7c+61K3SX79hXi3ggrooY7+S5M7IweNcxlplHJplDHA2W+pph0wBuP9U",
+  "notes": "Mail Zalando : les suggestions ne sont plus prises pour des articles, n° de commande lu dans le lien, marque de l'article reprise du mail"
 }
