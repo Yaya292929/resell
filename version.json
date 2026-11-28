@@ -1,6 +1,6 @@
 {
-  "version": "1.11",
-  "sha256": "5d7657169df01eb070bcef4e970a51ed3ddfca451625da63fac0d186d443ccc7",
-  "signature": "g2u1qlO4bJVPw9XxNhNVM/XZnaJGT1XpRjZy4YAvlWv/mniTXejwYS8Gh7AWsnFpNvVvzjsXgGpTpw/dgHfe6vZcyeHSbIlMzmrCEhmiVVGrceKdzLEeura3c4CZBW94f8uRU+/73X0EdgES5DskA2yrZumP7URxy35zfVSSS38vDRXmdznEOVr0Jp0O8irAkNMlSmYKS6LfEurZIoQiCoqYbabh9QBfWXgfHHUNofC6Jj838kT0bRN3ZETnblnqtgWqACetCsdkY/krdXao2SdaMzbByGavc5HnstfmNVMyX/IgkVMNIoZsr1RNaQSl0TLanm6PUVxCj44vtWTomsUTWqPfQpADJDxKazPdPDjEj+mftYIpz6YK0o6XKoNiJirMd0Pjun2fniusxqq7UbNCSuU//uIqgGQ9RQVHMyPD0vF4AVNtVhkupaOWNCJr/qaTVSJA7c+61K3SX79hXi3ggrooY7+S5M7IweNcxlplHJplDHA2W+pph0wBuP9U",
-  "notes": "Mail Zalando : les suggestions ne sont plus prises pour des articles, n° de commande lu dans le lien, marque de l'article reprise du mail"
+  "version": "1.12",
+  "sha256": "de7f0254d1cccd024fd20cdf703b17a5550b378ecdf19cdedc8e748a8adf7096",
+  "signature": "mAGrdqSEdppEWztzNwPhso84JARxiCRFfOZDw3PXsCzLHRjkoX6abRQrj1/h0Rb0zlwxHWY72solL1TGjN44bxvzbfcTcVIuH6c8j4iiq5waF3i0BnfeQ+LSTBYM6LiHQUk+YARNGL4EHbqysyAH18U7frA9En4Z+yATVktu0phlkOYHRMvq2WImeF5DTg2RqZLPRNB4QOkvTV70Jc5xD4GxAnix1xAmL/hVTHQly1idjw9lfaiztddYJpTNzWCanBkuEd4fQCHflXwyPJEpnXgKMUlLwqvfS6szp1S5zljhmSuiZ+ww+CuxFr5TNYY9o4gzyveYLn325knDokrlu0ugwvbSDWGDBM/GdHgzcL+425IYJ6sYkUBN2tE5JI00ovafu2etN5eduNjWnwS1tX8Si+wqUQRpMZW9LX652KaZysrvu92vrGGuHQmcReZoaHNOgjOrucngvG6GrgB5Nu6w1gIIK0O8LSaFtcAcoO26pmGr877k8BPavGuRao2G",
+  "notes": "Mail de commande : marchand lu dans l'expéditeur (boutiques Shopify…), n° avec un point, date « 28 nov. », taille seule sur sa ligne, quantité « × 2 »"
 }
