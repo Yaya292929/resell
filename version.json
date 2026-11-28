@@ -1,6 +1,6 @@
 {
-  "version": "1.7",
-  "sha256": "0197c0cef3a35e6af61678e6f7c4167cf10155fb19c629fe2aef67b1bcede1d4",
-  "signature": "NhF4fKL1O9Qi3vKaAkcrlQdrA+3BF1uW2ZpeUKa+G2h/FlbLVDoTEYaqJ6NHoT/4QHjoAK/UFSuIXsIIZIMTf33WFUXVcynQl3cODLvLIVS3XY9fIjcjSvg1rkMKTNsBfbmXepfLQOx6PrNzQzs6vqoLDC+nCs4ROut7sKxzP9mOEkEzn2tbB96O4Di0C8il6gLVL73awzWYUvVSlOyxbnkztIF0jCKxh2JEUwtSAP1ltnuceu/jb7VTCHnpIl+CRCxrexnVdo4UYNlvWs6yIhRqZ5iYhnonnWxy1i9vtm5ggIGeRC4P1nGqu3c8PBvlQaTw/JW6XZP+H+bomz1dJ86loQZGUZ9jXXxNTAT9yH35Tp22/ZWtx1Tk23DUiSKNOkSMaOz5nXP0igMYN+cSEDA9pQsPleXUYIvQcggetAJm6mrjvOgBWa83R3uRC4MhXQXNOWsB+W3+eBbwF/+isbCXBcLlsd0E3L+RO13A2063PnpzElQDWHHTs0AwkgRv",
-  "notes": "Menu à gauche sur grand écran"
+  "version": "1.8",
+  "sha256": "0695bbf3446d693ded41ca10ec326ce7a442bc564595fbb8518bcf1e567c0554",
+  "signature": "jgFvRP5CjuLmkxR5E/YHMb+WWFkyacZ9arATh4NU09SgyQb1/ka8SiM5taZ5oETwyP02ozRg73/QXA9uvIGrGc9kGl8XnWfKPgOrKXTGaxVgDS2Y2acKrond6NHWbKeuQgAeP+flHVDgFMeM2xlCLcWm35wVG7943xgxspHsO3MFUohJI8EcgYn6NUURNQ1GZyc9A13i5zH3TCDkbJqDiQLZCaTueWOGrlgMCagugOReMj//RhOjdC2908+gTqR2XBkQMXc2cPCZmlco9t1Uwlxh4zuiuQ/6m2mA4mh2//Y4rvuGeVzcfB4BcvmHCN8ya6m+LWs0VC13/b1JUICfk7xbdSwcEOm6YIDIXzMwsYaJVOcxyDNYe1KnH8+KS58pvNKndlV+j5QSGYsb1/Ksxm4hT1gUWy/SWKPzwDLPsrQyDKcGfe1QkxIDpgsVD9RVmtiYeGv4gQBlE+RiDxZgM5NvlNshoUzpUo6ueoCwq378iFFc88E99rWrFnCfLlhx",
+  "notes": "Correction : la fiche à droite défile (annonce Vinted visible) ; titre d'annonce sans mot en double"
 }
