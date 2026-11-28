@@ -1,6 +1,6 @@
 {
-  "version": "1.0",
-  "sha256": "5953c338844064eb54b57eaf255a54d43c762a56c2fb2cf1670d0c2a420ba51f",
-  "signature": "Wms7W4aDDwpAN52g49lz/CG/hufpEmQyheeRTfZKTQtp61rNGxVFDhhDuLlvvzR3CJgMR8s7sE6nRCtZ5S+B8U612Kpd3+Ka/XNqw0f86lhLvmsCfRQIQYLXw+syA9di1CsyPyAkUKkT1XAz1Lg1CytVDlxb65nozErd+TTjK00TLBHXHKwcOJHtTJkuymNG0UUpu/oW8Tjimdf4f0vegj4g9UNP5yeVWbvwHL1rR0aC5VLqxALlF3R+MFlfYuXJLm7MK1uzZjVk/wheEhBmaYRGMwvf8FVSV4gFz939ximsQGKwoQ+l3ar4OaC1306Wbtgh/UmKf/iyiMw/ZbWBx7y9jW+niFMf+ukLrrgFJHvb46pIBF+R4Mgi1c4oSQ3WBiBgo5/u1pDWBqXbrpyMCDE1jw4EDRLIG+nls5o0aPDERgVE2vmA7aouQxEYiWpDVQ8A6jMVgxfr/khD2MlE87OGlObChmgBAFYIwDQPEkBk+iN3cUY6zCCAcP67RqyE",
-  "notes": "Première version partagée"
+  "version": "1.1",
+  "sha256": "a9a6f8e3f62d8196887a437429bf385e2c15b6d73b7e8cafceda9811f4bffd48",
+  "signature": "mfzn6+fplbz5JcJrW5QVI7xLaZQAzRCqOtBJdGhQ5/9mAKcvNSZ08uwLVeey2zzsa0j5wBXk3ouIe+kelE90B5xfJwdGpboDF1cTaYroa7vPfXDD0R12OoR8gPXvaI4zyNf+iO9Uh/EZLhG4LGzceyuZbPs7/zUfm0u2CanKlJ/ieLID3/vP5eLWvEJmimT3IMvhbEBcOHzmu8ikrIpWHEK68S7qPyP8I9NRJuifDaj9dbRRCCBAvIEXaZukOLt/+84nPhPKTcPvDlY1FCWyTYisYa+N629+VSdmjzcUFy0tM7Ak3s8T0ghZLQw7cg82JsdTRBaLg56IQiq7ThyEi11fPcyGw5pKAaBk43D631p+zmVzq4g+dT8MO8YxJ3feoknyUFLc3/d5IF3XsEuV8Dbh0EdlwTBj+3k6hw78/wpIitEPNssCfSSeWj3eendA9YQdVN7EKpWZRczm2uBgXsQM3/LCmRV9UZhFfTe1riGxdixUe3+9Kcb8n9jjuu4z",
+  "notes": "Ventes par mois, rappels retours et remboursements, stock qui dort, photos, recherche partout (Ctrl+K), récap CSV"
 }
