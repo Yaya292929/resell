@@ -1,6 +1,6 @@
 {
-  "version": "1.2",
-  "sha256": "cdad563af5489f8525a3d040859740900e54d05f5adeb730aa79bbbe817b3d45",
-  "signature": "ApcaKF4MHIiGT5zbEVwe+WKBqCt18o7Mnq25uNjRW0/9Q4NPv/L7/iefX4YvbDX0Ke83+DkJtHWuhMuits5w7KY7CPx8HAV0kkgd+G11EqU7D7sMZahyp2c1rrNn/LGtVj+iPnJanD+KsF5g63tZpfOui7ln1vOl19BG4cGMIoRNYXMSGUad9PEa7K95mP0NpNdba6ChoAKGbgR3AC5fcq1+LyGlJXsLEaWnjyn1AcomduZvDoMJhcXcVCRQsP9dUECWACaKraaJQ16N34gN/Wtpvtxqb9DBLYZkl+vB9+o8vdSu433BBKUzkWr7/k7vo8TmrUvDGlKv8OenwDh1qvntIRZ6jgUPr48tAsC4+2zP4P5mhrmr/17kFToqFgakN+O7NIuJ5mj6AT1jAx8qTF8zLRbkX8l7UbM9EqdwiCMOIWikdgAq3/l97lTHad8nHszNz8IuM320xn0F3cZqbVhL1PPEWRmogBjD3epGFmiQRlrDfrup1MS1/ILdbP66",
-  "notes": "Ventes par mois, rappels retours et remboursements, stock qui dort, photos, recherche partout (Ctrl+K), récap CSV, mises à jour plus rapides"
+  "version": "1.3",
+  "sha256": "6e3f11bccefbb8afca9bd42d884629cd7300b4277141c01923eff1a48918247b",
+  "signature": "L9rgP01cOHp7RKu9GwccH6MXIasWRRg+CJzcaVNtYsSNUvcKHMXlKWgms9+RT5B1ESUzaCdgZkFBc/EvIkstt1gX57LxhEX7qpxIfTQlRMlKY30mQJ4h42qvno57RF5PaoO2WXe1tpxJu0xPD8CfCWjp+HWciJAhDTEB3zRr15Cec0yEFuK3eBAxUYSkRWXyZWg3ap/la/HuSeiRjGaV9swmvvjToWoYVvBcKSONxpoyHwCorlfWOJ2DoLs/7PnAF/yv0IRd3+9CdE77THgIGZnFXlBpAR9k1OomZOMTGOQl7UdQU5TGtr1w1BGYtatnBHpKcmmPSk70bu/Xsm1zW+gNt30mWfjuAVIxyD+77uPUN/TkzEYvrQ0vg40WdHC98S7Wdc3N1Se2kXm9NwQoKJ4F1r7VhB+Ld+ukYlqP5cW0tyh5OWuaDEt0X4TqR8k+oAcsob5HMb1UHzVUo5OEyLHK4RvT4K5NUUzegJxbhwTiCidK0G1v3H5M2YY+pUGk",
+  "notes": "Les remboursements partiels sans solde attendu comptent comme perdus ; total Perdu dans Achats"
 }
