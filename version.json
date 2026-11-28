@@ -1,6 +1,6 @@
 {
-  "version": "1.1",
-  "sha256": "a9a6f8e3f62d8196887a437429bf385e2c15b6d73b7e8cafceda9811f4bffd48",
-  "signature": "mfzn6+fplbz5JcJrW5QVI7xLaZQAzRCqOtBJdGhQ5/9mAKcvNSZ08uwLVeey2zzsa0j5wBXk3ouIe+kelE90B5xfJwdGpboDF1cTaYroa7vPfXDD0R12OoR8gPXvaI4zyNf+iO9Uh/EZLhG4LGzceyuZbPs7/zUfm0u2CanKlJ/ieLID3/vP5eLWvEJmimT3IMvhbEBcOHzmu8ikrIpWHEK68S7qPyP8I9NRJuifDaj9dbRRCCBAvIEXaZukOLt/+84nPhPKTcPvDlY1FCWyTYisYa+N629+VSdmjzcUFy0tM7Ak3s8T0ghZLQw7cg82JsdTRBaLg56IQiq7ThyEi11fPcyGw5pKAaBk43D631p+zmVzq4g+dT8MO8YxJ3feoknyUFLc3/d5IF3XsEuV8Dbh0EdlwTBj+3k6hw78/wpIitEPNssCfSSeWj3eendA9YQdVN7EKpWZRczm2uBgXsQM3/LCmRV9UZhFfTe1riGxdixUe3+9Kcb8n9jjuu4z",
-  "notes": "Ventes par mois, rappels retours et remboursements, stock qui dort, photos, recherche partout (Ctrl+K), récap CSV"
+  "version": "1.2",
+  "sha256": "cdad563af5489f8525a3d040859740900e54d05f5adeb730aa79bbbe817b3d45",
+  "signature": "ApcaKF4MHIiGT5zbEVwe+WKBqCt18o7Mnq25uNjRW0/9Q4NPv/L7/iefX4YvbDX0Ke83+DkJtHWuhMuits5w7KY7CPx8HAV0kkgd+G11EqU7D7sMZahyp2c1rrNn/LGtVj+iPnJanD+KsF5g63tZpfOui7ln1vOl19BG4cGMIoRNYXMSGUad9PEa7K95mP0NpNdba6ChoAKGbgR3AC5fcq1+LyGlJXsLEaWnjyn1AcomduZvDoMJhcXcVCRQsP9dUECWACaKraaJQ16N34gN/Wtpvtxqb9DBLYZkl+vB9+o8vdSu433BBKUzkWr7/k7vo8TmrUvDGlKv8OenwDh1qvntIRZ6jgUPr48tAsC4+2zP4P5mhrmr/17kFToqFgakN+O7NIuJ5mj6AT1jAx8qTF8zLRbkX8l7UbM9EqdwiCMOIWikdgAq3/l97lTHad8nHszNz8IuM320xn0F3cZqbVhL1PPEWRmogBjD3epGFmiQRlrDfrup1MS1/ILdbP66",
+  "notes": "Ventes par mois, rappels retours et remboursements, stock qui dort, photos, recherche partout (Ctrl+K), récap CSV, mises à jour plus rapides"
 }
