@@ -1,6 +1,6 @@
 {
-  "version": "1.17",
-  "sha256": "e12eb82ed75913c1a0f15dcaf2603094df9c6e248b21c8794c7b3ab8bc46c7ad",
-  "signature": "LIuIvkyaG8xdNScp8PEAAu+Fap5lPhIJLWjCh0nqdj7ITEsS3djbUwxGHDenrrdAeXJn3iYyrbekd8zQkjhRsH50dKohPLkqUBrG2V2AHJ1taA7oIg1yr9NyevXRm0Nm7CiadvGQomVXJJrNBUyZld6b1lucNJnPuCpzlWp2Rm2CFEOUKhcftjgZujDOQMhTfyaFjf+eamzWHm8z0fdhj+9qCxUHwLMjn8g3HBQFKJu4Ll43tmQ649bCtL+Y/dZcAaYthZVBH3sMrB9FztzlPDAt0JNlQQYPD122kWvvgO3etpDjPCCtu4WMaZ5CUbaY/VgqO2q1FYD6RollM8KMtd0qsMrzerzj0qPLjx2GUGclCaV0jgAD/XOG29xhWK3M6JvZOBsZx6LgivVP/wiUO0eYK4NjHwHuxJebIWjGVOCozR0aZxY8GS99j8m40aF1Ykda8pv+TKDNm+bmNFipXoEEafN6soyK0+dVNX3V/QyumLL9j2D60bR64cDNwM7/",
-  "notes": "Journal de diagnostic (objectif du mois)"
+  "version": "1.18",
+  "sha256": "40d0d5f6e8b9e5bba6a6bfb001ed6543eaee72ddc29c2d63cb3c63d48401137c",
+  "signature": "Rxm+dYBmdaoW2sQe3Q1DlAu+K5B0x5qdMwB2F8bZ2Gj2flgl0G6fpQdpgPc5vXmdDP+MatBe94Zrlp7EnKIghsGqzcaCW/aoJ+eeDNdtgJQ0xpeVlWu5GJwJepldvL+g2l8suMY1766c1ASL/QdMVpPHRNdGosELWY2XjcAzN79TtEABGJAGUfJKb1Yp2L//8ZzwbqsNgfxagywcm8BeowmAchiX5pkygNDVdx5/BiDPhQcBBNDzboicVcCuv8dDXzr11ObILj1xrEOl8XiFGBH8ZTrY6ES5R9i10at8Qu6t8TEm7rXvWLvhmVTxh7nqZLHV/+EnvCoarUWlrCcug/nIxKTUh14nr+kuTBXWbjuRKPIyR/RwG/XvWPV8+5iABEbs1FlNMwRU5Ln+oPjgt/JUJB3ehxDU8RqJI4fuIpKEUCFkCDw8lrVP0OWPpLnIEjOgrb3p7wT49EVH4QdVd7XQ2ItiAT1sZY40OhFpIqBG0nkVLHavRlJnzl7460uc",
+  "notes": "Correction : avec une couleur autre qu'Indigo, chaque clic redessinait la page (cases qui se vidaient)"
 }
