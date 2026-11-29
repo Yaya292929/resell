@@ -1,6 +1,6 @@
 {
-  "version": "1.12",
-  "sha256": "de7f0254d1cccd024fd20cdf703b17a5550b378ecdf19cdedc8e748a8adf7096",
-  "signature": "mAGrdqSEdppEWztzNwPhso84JARxiCRFfOZDw3PXsCzLHRjkoX6abRQrj1/h0Rb0zlwxHWY72solL1TGjN44bxvzbfcTcVIuH6c8j4iiq5waF3i0BnfeQ+LSTBYM6LiHQUk+YARNGL4EHbqysyAH18U7frA9En4Z+yATVktu0phlkOYHRMvq2WImeF5DTg2RqZLPRNB4QOkvTV70Jc5xD4GxAnix1xAmL/hVTHQly1idjw9lfaiztddYJpTNzWCanBkuEd4fQCHflXwyPJEpnXgKMUlLwqvfS6szp1S5zljhmSuiZ+ww+CuxFr5TNYY9o4gzyveYLn325knDokrlu0ugwvbSDWGDBM/GdHgzcL+425IYJ6sYkUBN2tE5JI00ovafu2etN5eduNjWnwS1tX8Si+wqUQRpMZW9LX652KaZysrvu92vrGGuHQmcReZoaHNOgjOrucngvG6GrgB5Nu6w1gIIK0O8LSaFtcAcoO26pmGr877k8BPavGuRao2G",
-  "notes": "Mail de commande : marchand lu dans l'expéditeur (boutiques Shopify…), n° avec un point, date « 28 nov. », taille seule sur sa ligne, quantité « × 2 »"
+  "version": "1.13",
+  "sha256": "fffddd47086387d239feaa8ded7af07326aae2d1fa8ef1073e6cc1ae21487191",
+  "signature": "Sa7+Y26FYCsXbRl5/f0XntEhRHXzncStt1zwYKw0SYfqLUIu0khfZr7jzWj3H6T5YKpuExVWf4SrZ8Zayx1SKU5sjzaHGAJSwwGAnfyO3c0+/dKk8wA45nq+1Gc1lOb+Xqqc6yzMDFtn+IWpSeeXTsQuSB/UoUV6c3jzRdQGz3bhgxvmkkTDqbtevVvT1uQaxBsnfZkR8wPDbsnJlbs5sBfD4358CDMPvQYOo8hMtuW0jIJejD6vZW1fSa0Ag3C2wmbeGbzu2xC93/QzFfOyBD0uUcEUswPu+WdrNvq1qO/ZJc+fgTCC694a5tOR3+5tID2E4KLwqoDqS+QY5PNByLpXktmp1/I1Uo69vjzkNhSNS4bwk9RpNtNCa912p1wMp8CriRVg2tlRrnqRt+GjzUVG9YR3pUyIvqi7qp0hGHQ7Pdw/AIBLJqzdXqTrcH3HKIat/dKM/0cJPMnpdJUrbCx9Ms+6wUf18hnZcgpfv7RGAYcMb2FIKnzBv3c4Aavu",
+  "notes": "Correction importante : enregistrements fiables quand les données grossissent (un envoi à la fois, nouvel essai automatique)"
 }
