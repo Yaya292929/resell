@@ -1,6 +1,6 @@
 {
-  "version": "1.15",
-  "sha256": "6ce74456cf6e8ad725ece21a90378dc46607fb915509e2cc7b515b925ead381b",
-  "signature": "HFLV2ztd3oXcd7DWT4k16RS2DZZqh87cRQLmDm+Ho8jvP7cwFavaV+DgNCTZ+RIBtW/Pf4LkaPYko9yRPJ2nkYrJLMPs+TV1fRQEp2VNO7ccYezC1SiFwZYvP9b3ZW0RE7VyPlAk4YfUJxfM0MSVAmHuCikwSTeomo5m9qUOg6BvD3oIalhltwpBcFO2UsMv8LIPN8eNz9uAFaqYSx3caqMieF4DFi1ayPwrGunadttk8e2U+ctFECwbiRfQFAn+0fGByByAfTOVtEieEFGse1be4u7E2AwLyP3gIF0vhJ14WGKBgtNvVFrbnTxF82GzNp2ApSGLP7kagQEvD3jV63ApGDQJ0aaLDkcIgmo4O6Wbx5xgkPmKl8qwJelDdsj0tPoOy6bo1ec5kvttNh4nPy75D25m5Vqq2H7pDBS8tssmbNXa1fRXJDleFmRHTtNYOaecptMu/ohRshmZiMxfHHb1CwvUk5GH7DJWzSW5QqfT3u6vdZnfPpD+SXmzdE+e",
-  "notes": "Objectif du mois : les cases restent affichées (plus de bouton qui les cache)"
+  "version": "1.16",
+  "sha256": "27c3aa6ae58db53e423c7c7b603a4700433f0f8aecb5f9a30403d7ebccf28f6c",
+  "signature": "O0LWEMMPgX5ePdS24WCTW665xqQAhSmUB/8F5MDjG18gVlSWF+vLRoJ+IHkKxHEWQyAhVVx7bSu2kVfHDELWpmfpzkJRSum6fDFQ6mHUKuCk/AmXtUL1O+0xojdgm6cOzCikMwB2gBvk5tBG3jgXTl8o23s9px1EyzQWTRg7f4srO/8wS7bBDG/i7cc1ciEg44KkFvXZtj8vCpRZHX0iRboVdqcgMW5GGy94tqscGQgrzxoYHuquAq6DIx7LWYi2kAJMpzeDwEwXyvdjFktSDrXw+CiWgUcGsFNnTNE9PFczMflZ18mlvHDzlda3hWMjaDR6Vll4Wrs8ABuG7pUgnalBqn9olq3ngLtT0xzQ5IIX2BXUcnqPUENf3DG9v8vZXTLa9Zl0wgEl58C7nv2wTsZHK5S00zI+wogGKZHJCP0xSZU3W+ih7vIvW0bTqL0fAvIigSfxQGHbHuZaXXl4oNnrIlVO3axODrjipyAXfjXV3ZoeEzvQn5dlA9qdXDnc",
+  "notes": "Objectif du mois enregistré à chaque chiffre tapé"
 }
