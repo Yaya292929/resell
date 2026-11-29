@@ -1,6 +1,6 @@
 {
-  "version": "1.14",
-  "sha256": "1bbad1e4a1eae1cc196f84001487a3df6b02a9042935515c2f725719d51f3923",
-  "signature": "hw16Fwvirvyl9h2GONRu9xxbmUdzLgxTs1oS6aSQsDxTWPsRufbWYGqwiVq8kNwW+HTpLHY130cssm1tVFOAqv+TF9aAYkz469o+6fk3q3Ij2sEqN381q92EeIOip+5rShYTCuU6XnUvPxTOX9yphl90oj+AkbK067s1Q+Gl+pa2CT5T9B6gnu7uYBzLEeWTs7YF9kmK0eTDYqnorpiSq+oGgaW6MZ8r46aLfSLAZg1RVFP3wwvXhb6BZIlSqYYt/YLs0mUahAhUIrujiaA/3CCK412A3wYiHlSiwVe1uIdQ+Pjbx2IXYWJ75ZC7tpWKLsXsXW1Sl+cXD71WoFJOhdeN4mqr5wcKDt9nwn3YXmXTjmYg2Ibrtt/gmvB+0Srav/Wbv7ceVLc1Gfr/gDZLcBDslb/JNznhd4wY6+iQFj1sOfaDbcr2431JzgiA6Ub/+wTLt1LM/oD72pAWW36sJZFo13Jm/g0xe5pHjJoHgJMnsPPhxTy3zTbzxuCcTagZ",
-  "notes": "Objectif du mois : Entrée enregistre, « 500 € » ou « 500,50 » acceptés, formulaire ouvert d'office"
+  "version": "1.15",
+  "sha256": "6ce74456cf6e8ad725ece21a90378dc46607fb915509e2cc7b515b925ead381b",
+  "signature": "HFLV2ztd3oXcd7DWT4k16RS2DZZqh87cRQLmDm+Ho8jvP7cwFavaV+DgNCTZ+RIBtW/Pf4LkaPYko9yRPJ2nkYrJLMPs+TV1fRQEp2VNO7ccYezC1SiFwZYvP9b3ZW0RE7VyPlAk4YfUJxfM0MSVAmHuCikwSTeomo5m9qUOg6BvD3oIalhltwpBcFO2UsMv8LIPN8eNz9uAFaqYSx3caqMieF4DFi1ayPwrGunadttk8e2U+ctFECwbiRfQFAn+0fGByByAfTOVtEieEFGse1be4u7E2AwLyP3gIF0vhJ14WGKBgtNvVFrbnTxF82GzNp2ApSGLP7kagQEvD3jV63ApGDQJ0aaLDkcIgmo4O6Wbx5xgkPmKl8qwJelDdsj0tPoOy6bo1ec5kvttNh4nPy75D25m5Vqq2H7pDBS8tssmbNXa1fRXJDleFmRHTtNYOaecptMu/ohRshmZiMxfHHb1CwvUk5GH7DJWzSW5QqfT3u6vdZnfPpD+SXmzdE+e",
+  "notes": "Objectif du mois : les cases restent affichées (plus de bouton qui les cache)"
 }
