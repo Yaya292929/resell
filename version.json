@@ -1,6 +1,6 @@
 {
-  "version": "1.13",
-  "sha256": "fffddd47086387d239feaa8ded7af07326aae2d1fa8ef1073e6cc1ae21487191",
-  "signature": "Sa7+Y26FYCsXbRl5/f0XntEhRHXzncStt1zwYKw0SYfqLUIu0khfZr7jzWj3H6T5YKpuExVWf4SrZ8Zayx1SKU5sjzaHGAJSwwGAnfyO3c0+/dKk8wA45nq+1Gc1lOb+Xqqc6yzMDFtn+IWpSeeXTsQuSB/UoUV6c3jzRdQGz3bhgxvmkkTDqbtevVvT1uQaxBsnfZkR8wPDbsnJlbs5sBfD4358CDMPvQYOo8hMtuW0jIJejD6vZW1fSa0Ag3C2wmbeGbzu2xC93/QzFfOyBD0uUcEUswPu+WdrNvq1qO/ZJc+fgTCC694a5tOR3+5tID2E4KLwqoDqS+QY5PNByLpXktmp1/I1Uo69vjzkNhSNS4bwk9RpNtNCa912p1wMp8CriRVg2tlRrnqRt+GjzUVG9YR3pUyIvqi7qp0hGHQ7Pdw/AIBLJqzdXqTrcH3HKIat/dKM/0cJPMnpdJUrbCx9Ms+6wUf18hnZcgpfv7RGAYcMb2FIKnzBv3c4Aavu",
-  "notes": "Correction importante : enregistrements fiables quand les données grossissent (un envoi à la fois, nouvel essai automatique)"
+  "version": "1.14",
+  "sha256": "1bbad1e4a1eae1cc196f84001487a3df6b02a9042935515c2f725719d51f3923",
+  "signature": "hw16Fwvirvyl9h2GONRu9xxbmUdzLgxTs1oS6aSQsDxTWPsRufbWYGqwiVq8kNwW+HTpLHY130cssm1tVFOAqv+TF9aAYkz469o+6fk3q3Ij2sEqN381q92EeIOip+5rShYTCuU6XnUvPxTOX9yphl90oj+AkbK067s1Q+Gl+pa2CT5T9B6gnu7uYBzLEeWTs7YF9kmK0eTDYqnorpiSq+oGgaW6MZ8r46aLfSLAZg1RVFP3wwvXhb6BZIlSqYYt/YLs0mUahAhUIrujiaA/3CCK412A3wYiHlSiwVe1uIdQ+Pjbx2IXYWJ75ZC7tpWKLsXsXW1Sl+cXD71WoFJOhdeN4mqr5wcKDt9nwn3YXmXTjmYg2Ibrtt/gmvB+0Srav/Wbv7ceVLc1Gfr/gDZLcBDslb/JNznhd4wY6+iQFj1sOfaDbcr2431JzgiA6Ub/+wTLt1LM/oD72pAWW36sJZFo13Jm/g0xe5pHjJoHgJMnsPPhxTy3zTbzxuCcTagZ",
+  "notes": "Objectif du mois : Entrée enregistre, « 500 € » ou « 500,50 » acceptés, formulaire ouvert d'office"
 }
