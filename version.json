@@ -1,6 +1,6 @@
 {
-  "version": "1.16",
-  "sha256": "27c3aa6ae58db53e423c7c7b603a4700433f0f8aecb5f9a30403d7ebccf28f6c",
-  "signature": "O0LWEMMPgX5ePdS24WCTW665xqQAhSmUB/8F5MDjG18gVlSWF+vLRoJ+IHkKxHEWQyAhVVx7bSu2kVfHDELWpmfpzkJRSum6fDFQ6mHUKuCk/AmXtUL1O+0xojdgm6cOzCikMwB2gBvk5tBG3jgXTl8o23s9px1EyzQWTRg7f4srO/8wS7bBDG/i7cc1ciEg44KkFvXZtj8vCpRZHX0iRboVdqcgMW5GGy94tqscGQgrzxoYHuquAq6DIx7LWYi2kAJMpzeDwEwXyvdjFktSDrXw+CiWgUcGsFNnTNE9PFczMflZ18mlvHDzlda3hWMjaDR6Vll4Wrs8ABuG7pUgnalBqn9olq3ngLtT0xzQ5IIX2BXUcnqPUENf3DG9v8vZXTLa9Zl0wgEl58C7nv2wTsZHK5S00zI+wogGKZHJCP0xSZU3W+ih7vIvW0bTqL0fAvIigSfxQGHbHuZaXXl4oNnrIlVO3axODrjipyAXfjXV3ZoeEzvQn5dlA9qdXDnc",
-  "notes": "Objectif du mois enregistré à chaque chiffre tapé"
+  "version": "1.17",
+  "sha256": "e12eb82ed75913c1a0f15dcaf2603094df9c6e248b21c8794c7b3ab8bc46c7ad",
+  "signature": "LIuIvkyaG8xdNScp8PEAAu+Fap5lPhIJLWjCh0nqdj7ITEsS3djbUwxGHDenrrdAeXJn3iYyrbekd8zQkjhRsH50dKohPLkqUBrG2V2AHJ1taA7oIg1yr9NyevXRm0Nm7CiadvGQomVXJJrNBUyZld6b1lucNJnPuCpzlWp2Rm2CFEOUKhcftjgZujDOQMhTfyaFjf+eamzWHm8z0fdhj+9qCxUHwLMjn8g3HBQFKJu4Ll43tmQ649bCtL+Y/dZcAaYthZVBH3sMrB9FztzlPDAt0JNlQQYPD122kWvvgO3etpDjPCCtu4WMaZ5CUbaY/VgqO2q1FYD6RollM8KMtd0qsMrzerzj0qPLjx2GUGclCaV0jgAD/XOG29xhWK3M6JvZOBsZx6LgivVP/wiUO0eYK4NjHwHuxJebIWjGVOCozR0aZxY8GS99j8m40aF1Ykda8pv+TKDNm+bmNFipXoEEafN6soyK0+dVNX3V/QyumLL9j2D60bR64cDNwM7/",
+  "notes": "Journal de diagnostic (objectif du mois)"
 }
