@@ -1,6 +1,6 @@
 {
-  "version": "1.19",
-  "sha256": "423a5ec653eba87efc7f4f96dc6cd70d39d7e6d0620c633fcb3b8d37dcd01170",
-  "signature": "a2WwnjEXmF2ny4FO36p98rCkPdNAuUXns7ZJnenbE56BUd9CnLLM5MKW6MULZtVo4vZo/LNmiNcbacMrEP+Way8QLSKnr7AdgdzOi5NsDSVIQ0A0xNg4NOkZBVHp0F8708dEAHdaLJW3t3aHXgPXo8cHC7zCgpYTpYJb4x3vclWc17XUGy00OgaZ7Pt6U3lDhqhdjiTyO7YycVfNtzR1nEXVhV+kcsZLFkU7JSRhcUGhRCvzdbCQChjdw6OsjZGgS1lbBAVl9N5XZKd+mXbLBg9ljb2mXB20ud2Z4HO20P2HOExJyNwvrtqaEFnDkameVMUw3WWnQACu6MZZb9wcu8Kd9GU6MExE0ISjOjJ0m9qPTSyX3K0elZPSv1EnqjgiI9thMEQBQ7z2dvbQ2Ct+tkNHNAXqD3pqssXkoIzRKs2MKdp+VeIv4Ddw/qidhxBbjBb+nNZD0KP/AuiIQN4R843Ou3CXK/cFFFy121MG4myDBLq0oLLT0O0qrWYq00jM",
-  "notes": "Adresse e-mail de chaque commande (remplie depuis le mail ou la dernière utilisée sur le site), recherche et export CSV"
+  "version": "1.20",
+  "sha256": "442b7288fcfd8609a18c02a4468294c28785a3fedaa9d0d820adab37783e81d3",
+  "signature": "nuXAXTTqPUK6hDk6navtsXQyFViZJZdQxgYYs1PyrjUS+11toFMpVL4nkiDdSngv+eBJ8jtHpfk3Jh0tE62dIbsasst5EAV+lTkgdRj1VE6keGx78vZ55Ijtz/+7oFjHdmSf18dEf52xULhpcIA7iHU66jc/sxg06ZWjFOs7mZrmp7OzdYfiMKMsys11lptiHvn7jAbwZ0V2fcxEQQv6rnt9Wn9RQCAHIfVmL8XgALEEguo0JvtfALHCcQiBPf/FUIhDI9BoRWO32+29Y3qxG5d/5vVVFhgw3+wcOayEks856AEgqN88qUzzO6znflO9kvF5bIgHdT7wF2OCJdxYZOz0S0Wal3IbEJtdicyYGWsKkzGWjoh5FDlVyp6ZjsnvOXpLVCwPCD+W1gl3ByGe933jqOfMqF28e5iOuqtdGvUDg1sWQ2rRx4ar9Lm3BYUoIq0NfZhlwoK4Pcm5MKlqriYzcKSaKSiMqn6WzCzZTTNf9P2Ps+GQPlktdDo4uFkf",
+  "notes": "Stock : articles en stock et retournés bien distincts"
 }
