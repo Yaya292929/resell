@@ -1,6 +1,6 @@
 {
-  "version": "1.18",
-  "sha256": "40d0d5f6e8b9e5bba6a6bfb001ed6543eaee72ddc29c2d63cb3c63d48401137c",
-  "signature": "Rxm+dYBmdaoW2sQe3Q1DlAu+K5B0x5qdMwB2F8bZ2Gj2flgl0G6fpQdpgPc5vXmdDP+MatBe94Zrlp7EnKIghsGqzcaCW/aoJ+eeDNdtgJQ0xpeVlWu5GJwJepldvL+g2l8suMY1766c1ASL/QdMVpPHRNdGosELWY2XjcAzN79TtEABGJAGUfJKb1Yp2L//8ZzwbqsNgfxagywcm8BeowmAchiX5pkygNDVdx5/BiDPhQcBBNDzboicVcCuv8dDXzr11ObILj1xrEOl8XiFGBH8ZTrY6ES5R9i10at8Qu6t8TEm7rXvWLvhmVTxh7nqZLHV/+EnvCoarUWlrCcug/nIxKTUh14nr+kuTBXWbjuRKPIyR/RwG/XvWPV8+5iABEbs1FlNMwRU5Ln+oPjgt/JUJB3ehxDU8RqJI4fuIpKEUCFkCDw8lrVP0OWPpLnIEjOgrb3p7wT49EVH4QdVd7XQ2ItiAT1sZY40OhFpIqBG0nkVLHavRlJnzl7460uc",
-  "notes": "Correction : avec une couleur autre qu'Indigo, chaque clic redessinait la page (cases qui se vidaient)"
+  "version": "1.19",
+  "sha256": "423a5ec653eba87efc7f4f96dc6cd70d39d7e6d0620c633fcb3b8d37dcd01170",
+  "signature": "a2WwnjEXmF2ny4FO36p98rCkPdNAuUXns7ZJnenbE56BUd9CnLLM5MKW6MULZtVo4vZo/LNmiNcbacMrEP+Way8QLSKnr7AdgdzOi5NsDSVIQ0A0xNg4NOkZBVHp0F8708dEAHdaLJW3t3aHXgPXo8cHC7zCgpYTpYJb4x3vclWc17XUGy00OgaZ7Pt6U3lDhqhdjiTyO7YycVfNtzR1nEXVhV+kcsZLFkU7JSRhcUGhRCvzdbCQChjdw6OsjZGgS1lbBAVl9N5XZKd+mXbLBg9ljb2mXB20ud2Z4HO20P2HOExJyNwvrtqaEFnDkameVMUw3WWnQACu6MZZb9wcu8Kd9GU6MExE0ISjOjJ0m9qPTSyX3K0elZPSv1EnqjgiI9thMEQBQ7z2dvbQ2Ct+tkNHNAXqD3pqssXkoIzRKs2MKdp+VeIv4Ddw/qidhxBbjBb+nNZD0KP/AuiIQN4R843Ou3CXK/cFFFy121MG4myDBLq0oLLT0O0qrWYq00jM",
+  "notes": "Adresse e-mail de chaque commande (remplie depuis le mail ou la dernière utilisée sur le site), recherche et export CSV"
 }
