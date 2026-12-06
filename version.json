@@ -1,6 +1,6 @@
 {
-  "version": "1.20",
-  "sha256": "442b7288fcfd8609a18c02a4468294c28785a3fedaa9d0d820adab37783e81d3",
-  "signature": "nuXAXTTqPUK6hDk6navtsXQyFViZJZdQxgYYs1PyrjUS+11toFMpVL4nkiDdSngv+eBJ8jtHpfk3Jh0tE62dIbsasst5EAV+lTkgdRj1VE6keGx78vZ55Ijtz/+7oFjHdmSf18dEf52xULhpcIA7iHU66jc/sxg06ZWjFOs7mZrmp7OzdYfiMKMsys11lptiHvn7jAbwZ0V2fcxEQQv6rnt9Wn9RQCAHIfVmL8XgALEEguo0JvtfALHCcQiBPf/FUIhDI9BoRWO32+29Y3qxG5d/5vVVFhgw3+wcOayEks856AEgqN88qUzzO6znflO9kvF5bIgHdT7wF2OCJdxYZOz0S0Wal3IbEJtdicyYGWsKkzGWjoh5FDlVyp6ZjsnvOXpLVCwPCD+W1gl3ByGe933jqOfMqF28e5iOuqtdGvUDg1sWQ2rRx4ar9Lm3BYUoIq0NfZhlwoK4Pcm5MKlqriYzcKSaKSiMqn6WzCzZTTNf9P2Ps+GQPlktdDo4uFkf",
-  "notes": "Stock : articles en stock et retournés bien distincts"
+  "version": "1.21",
+  "sha256": "717cf07070b7f26a5201152fc690d4feac8583cf9aecc2a84b6d511c63858404",
+  "signature": "AtMGZrP5/qeFq6jfZ+nXWtCaVvIqErgyPZpRNY9UKfnYL9SimDY9geLFwj4whzv4wQR7zDSmTegsC2sL6ahRbTy9/nFTf6986fNc57RG27iJL5GiNyis+RNmONQkVXR18C0otz/a11d0XTmdExEBa5njpzC+imWr35aG5dLupprVsn1yInz7RAjE9uuYdwCLgGx1+uVaYeBXbAIH8ipa+2XXyYtbr821ojeQvGgJEctXhA//fvRwwN/r+c3gE7eC0JCL7k0zMylBse+KGLMXP8sE7U7czi7RxQ80CAEV71WhtlD3lFE+MX5FP5q1SHul72Hh0jf1Sys+k1mfFPGY8vq34DP4oogD4boeAVNBeP7T1gJphMRHv7XYNaXDw8q6XXwCqZPGyeYTW8EkrYJzT+CqngRVf99eNyK4cp+HdLSbv/d4Ei5Dki1MDedKs/56Yjnin3sT0HxxvFLbcJGFmwValQckKAvxZxckzHK+1sqT2OpTn95Jvgx3nrzTbbTm",
+  "notes": "Bouton Retirer du stock (sans vente)"
 }
