@@ -1,6 +1,6 @@
 {
-  "version": "1.26",
-  "sha256": "eb76b7ca2c6bfd354704b3a73a9a3dfcdf9073d925b34376c8dbda34f9c803fd",
-  "signature": "Ltx26O96NIRatdJXczKneUxCEjIDH0oDmGki0HCtyGa8oL2Qy6iVXb/2PcfwO0vMtxWahSIiZCn39nfvofO+NYLVEIoBRCizAxmWLsBbX2bwPc/FJy7yMOOBkmhO1yFxhxpp69KgaojGvxSNDvia2RP+CFNIBUWozm6lS5yR8BEcZIMZ8hXM1cWCI74E6gDHccpfELIu/cERS2bs7qx7BmWu/s3uonuy2A/wosVa/GfBsjo8U9HmYbdO3kFCA6caG4WoaIEl1Q4/j7iK9k5NYo8+XRaic00YXRNOiZo9b/+TqW4utlUKvUA/rj4/qqIygNbY8N7tcS5BvRWKXogzExmD9twX8lsH6OR+mG8c7b7MSOCnKp3d7NOjsB8rPLPb1gUo+XqUahGc6BwfcQI5kxzvdF2c27GjVR7qopRsBCfe63VTwkTkcuywky1/qJFhyV7ibD40DorsthfjMeYwEgXbZHAtikF9r+BWJQkCjnzJpXnbjTmyQ7eMdUUAmwdc",
-  "notes": "Regroupement du stock : tailles Extra Small/Extra Large reconnues, mentions de collab (X Whitney…) ignorées."
+  "version": "1.27",
+  "sha256": "d65b4d3c75f292b3c7b6605a2670d38f6bdf647568771c8d789926f925804186",
+  "signature": "C7MJUHRpDLTnUgS7Awz7McRhgucyM2nD6ZBHPpRbeCy/EA03c6wn2jV3jOFgSzV4CNCaXLy4arU1dI+tr3KRNSEjmrZ90wtlMBCAoR30OVWBD/tqtT9XQ2y1HCpMqzw/+lEtEs2VLA4YF43a1fjG2rDavi12YAyZwu45uauI1+EddOKDDJTXHPT52Jh7sx9pTwsfajSHU8pNYTruWhddXB2EX6Y5O86Q7KDgP3P0LD9s8sdgXEZ8xlaGewSBmvkBAKU3C6Tu+Kohsz3khRO94asBF6ZLbSAQmZerqsfMxavzL5iDkR0gJn3JmLibxvAeV3zbjfpfKmazXlqSVJA34cc2uir/yDrueh9J4Lxf6m6erfXpsMBoIHxsW9S4ASi9/dGO4NPphIY4zKrC4PHUg4Zs9yk0iWKXf/AbQNBGz4OXJ0lgPPLTgXadLRic2xKpvS3o/+R4xHireHqpUAk7B7f1QUHmKVWDx+P0jhdcB9UH7TtILQfvEb1lV3r6cE3B",
+  "notes": "Alerte « À mettre en vente » : te prévient quand un article, dans une taille, est en stock sans aucun exemplaire en ligne."
 }
