@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '1.44';
+const VERSION = '1.45';
 // ---------- Données ----------
 const KEY = 'resell-data-v1';
 let DB = { stock: [], achats: [], frais: [], cfg: [] };
@@ -305,8 +305,8 @@ function bind() {
   document.querySelectorAll('[data-year]').forEach(c => c.onclick = () => { vYear = c.dataset.year; render(); });
   document.querySelectorAll('[data-qr]').forEach(c => c.onclick = () => { QR = c.dataset.qr; render(); });
   document.querySelectorAll('[data-fr]').forEach(c => c.onclick = () => formFrais(c.dataset.fr));
-  document.querySelectorAll('[data-msug]').forEach(b => b.onclick = e => { e.stopPropagation(); mailApply(+b.dataset.msug); });
-  document.querySelectorAll('[data-mdel]').forEach(b => b.onclick = e => { e.stopPropagation(); MAILSUG.splice(+b.dataset.mdel, 1); saveMail(); render(); });
+  document.querySelectorAll('[data-msug]').forEach(b => b.onclick = e => { e.stopPropagation(); mailApply(b.dataset.msug); });
+  document.querySelectorAll('[data-mdel]').forEach(b => b.onclick = e => { e.stopPropagation(); sugDel(b.dataset.mdel); save(); render(); });
   document.querySelectorAll('[data-accmail]').forEach(el => el.onchange = () => { const n = el.dataset.accmail, a = el.value.trim().toLowerCase(); for (const k of Object.keys(MAILMAP)) if (MAILMAP[k] === n) delete MAILMAP[k]; if (a) { if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(a)) return alert('Adresse e-mail invalide.'); MAILMAP[a] = n; if (!MAILADDR.includes(a)) MAILADDR.push(a); } saveMail(); el.style.outline = '2px solid var(--ok)'; setTimeout(() => el.style.outline = '', 1200); });
   document.querySelectorAll('[data-mmap]').forEach(el => el.onchange = () => { if (el.value) MAILMAP[el.dataset.mmap] = el.value; else delete MAILMAP[el.dataset.mmap]; saveMail(); });
   document.querySelectorAll('[data-tpl]').forEach(c => c.onclick = () => formTpl(c.dataset.tpl));
@@ -1449,7 +1449,7 @@ const shortcutsCard = () => `<div class="shorts"><button data-a="express"><span>
 
 /* ---------- accueil : une seule liste « À faire », par urgence ---------- */
 function todoList() {
-  const T = DESK ? mailTodos() : [], td = today();
+  const T = mailTodos(), td = today();
   for (const s of DB.stock) {
     if (s.status === 'vendu' && s.ship === 'a') { const d = s.soldDate ? daysBetween(s.soldDate, td) : 0; T.push({ u: 100 + d, ic: '📦', t: `Expédier ${s.code ? '<b>' + esc(s.code) + '</b> · ' : ''}${esc(s.brand)} · ${esc(artName(s))}${s.size ? ' · ' + esc(s.size) : ''}`, sub: d ? `vendu il y a ${d} j` : 'vendu aujourd’hui', btn: `<button type="button" class="tdo" data-ship="${s.id}">✓</button>`, os: s.id }); }
     for (const n of s.toRemove || []) T.push({ u: 90, ic: '⚠️', t: `Retirer ${s.code ? '<b>' + esc(s.code) + '</b> ' : ''}de ${accDot(n)}${esc(n)}`, sub: `${esc(s.brand)} · ${esc(artName(s))}`, btn: `<button type="button" class="tdo" data-rmacc="${s.id}|${esc(n)}">✓</button>`, os: s.id });
@@ -1509,10 +1509,18 @@ function tipCard() {
 
 /* ---------- e-mails Vinted (PC) : détection des ventes, envois et livraisons ---------- */
 const lsj = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v === null ? d : v; } catch (e) { return d; } };
-let MAILST = null, MAILMAP = lsj('resell-mailmap', {}), MAILSUG = lsj('resell-mailsug', []), MAILADDR = lsj('resell-mailaddr', []), MAILLOG = lsj('resell-maillog', []), MAILBUSY = false;
+let MAILST = null, MAILMAP = lsj('resell-mailmap', {}), MAILADDR = lsj('resell-mailaddr', []), MAILLOG = lsj('resell-maillog', []), MAILBUSY = false;
 let mapT = null;
 const pushMap = () => { if (!DESK) return; clearTimeout(mapT); mapT = setTimeout(() => mailApi('/mail/map', { map: MAILMAP }).catch(() => {}), 500); };
-const saveMail = () => { pushMap(); localStorage.setItem('resell-mailmap', JSON.stringify(MAILMAP)); localStorage.setItem('resell-mailsug', JSON.stringify(MAILSUG.slice(-60))); localStorage.setItem('resell-mailaddr', JSON.stringify(MAILADDR.slice(0, 12))); localStorage.setItem('resell-maillog', JSON.stringify(MAILLOG.slice(0, 20))); };
+const saveMail = () => { pushMap(); localStorage.setItem('resell-mailmap', JSON.stringify(MAILMAP)); localStorage.setItem('resell-mailaddr', JSON.stringify(MAILADDR.slice(0, 12))); localStorage.setItem('resell-maillog', JSON.stringify(MAILLOG.slice(0, 20))); };
+/* propositions tirées des e-mails : synchronisées (DB.cfg, « ms_<uid> »), visibles aussi sur le téléphone */
+const sugList = () => (DB.cfg || []).filter(x => String(x.id).startsWith('ms_'));
+const sugHas = uid => (DB.cfg || []).some(x => x.id === 'ms_' + uid);
+function sugAdd(o) {
+  DB.cfg = (DB.cfg || []).filter(x => !String(x.id).startsWith('ms_') || !x.date || daysBetween(x.date, today()) <= 45);
+  DB.cfg.push({ id: 'ms_' + o.uid, ...o }); CHANGED = true;
+}
+const sugDel = id => { DB.cfg = (DB.cfg || []).filter(x => x.id !== id); };
 const mailApi = (path, body) => fetch(path, { method: body === undefined ? 'GET' : 'POST', headers: { 'X-Token': window.RESELL_APP.token, 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) })
   .then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.erreur || 'erreur'); return j; });
 const MTYPE = { offre: '💬 offre', favori: '❤️ favori', vendu: '💰 vendu', etiquette: '🏷️ étiquette', envoye: '📦 envoyé', relais: '📍 en point relais', livre: '✅ livré', fini: '✅ terminé', annule: '↩️ annulé', '': '—' };
@@ -1571,13 +1579,13 @@ function mailDigest(list) {
       CHANGED = true;
     }
     if (recent && kind) mailNotify(kind, it, price, acc);
-    if (kind === 'offre' && m.date && Date.now() - Date.parse(m.date) < 3 * 864e5 && !MAILSUG.some(x => x.uid === m.uid)) MAILSUG.push({ uid: m.uid, kind, acc, price, item: it ? it.id : '', objet: m.objet.slice(0, 120), date: (m.date || '').slice(0, 10) });
+    if (kind === 'offre' && m.date && Date.now() - Date.parse(m.date) < 3 * 864e5 && !sugHas(m.uid)) sugAdd({ uid: m.uid, kind, acc, price, item: it ? it.id : '', objet: m.objet.slice(0, 120), date: (m.date || '').slice(0, 10) });
     MAILLOG.unshift({ date: (m.date || '').slice(0, 10), objet: m.objet, to: (m.to || [])[0] || '', kind, acc, item: it ? it.id : '' });
     if (kind === 'vendu' || kind === 'envoye' || kind === 'livre' || kind === 'fini' || kind === 'annule') {
-      if (MAILSUG.some(x => x.uid === m.uid)) continue;
+      if (sugHas(m.uid)) continue;
       if (kind !== 'vendu' && !it) continue; // rien à rattacher
       const tr = kind === 'envoye' ? mailTrack(m) : null;
-      MAILSUG.push({ uid: m.uid, kind, acc, price, item: it ? it.id : '', objet: m.objet.slice(0, 120), date: (m.date || '').slice(0, 10), track: tr ? tr.n : '', carrier: tr ? tr.c : '' });
+      sugAdd({ uid: m.uid, kind, acc, price, item: it ? it.id : '', objet: m.objet.slice(0, 120), date: (m.date || '').slice(0, 10), track: tr ? tr.n : '', carrier: tr ? tr.c : '' });
     }
   }
   saveMail(); if (CHANGED) save(true);
@@ -1592,11 +1600,12 @@ async function mailRelever(manual, again) {
 function mailStart() {
   if (!DESK) return;
   pushMap();
+  setTimeout(() => { const old = lsj('resell-mailsug', []); if (old.length) { old.forEach(o => { if (!sugHas(o.uid)) sugAdd(o); }); localStorage.removeItem('resell-mailsug'); save(true); } }, 15000);
   mailApi('/mail/etat').then(st => { MAILST = st; if (st.branche) { setTimeout(() => mailRelever(false), 25000); setInterval(() => mailRelever(false), 2 * 3600e3); } }).catch(() => {});
 }
 /* suggestions dans « À faire » */
 function mailTodos() {
-  return MAILSUG.map((x, i) => {
+  return sugList().map(x => { const i = x.id;
     const s = x.item && DB.stock.find(y => y.id === x.item);
     if (x.kind === 'vendu' && s && s.status !== 'stock') return null; // déjà fait à la main
     if (x.kind === 'offre') { if (s && s.status !== 'stock') return null; return { u: 115, ic: '💬', t: `Offre${x.price ? ' <b>' + eur(x.price) + '</b>' : ''} sur ${s ? `${s.code ? '<b>' + esc(s.code) + '</b> · ' : ''}${esc(s.brand)} · ${esc(artName(s))}` : esc(x.objet)}`, sub: `${x.acc ? accDot(x.acc) + esc(x.acc) + ' · ' : ''}${s ? 'prix conseillé ' + eur(prixFinal(s)) + ' · ' : ''}${dfr(x.date)} · à traiter sur Vinted`, btn: `<button type="button" class="tdo" data-mdel="${i}" title="Vu">✓</button>`, os: s ? s.id : '' }; }
@@ -1607,15 +1616,15 @@ function mailTodos() {
   }).filter(Boolean);
 }
 function mailApply(i) {
-  const x = MAILSUG[i]; if (!x) return;
+  const x = sugList().find(y => y.id === i); if (!x) return;
   const s = x.item && DB.stock.find(y => y.id === x.item);
   if (x.kind === 'vendu') {
-    if (s) { MAILSUG.splice(i, 1); saveMail(); return quickSell(s, { real: x.price, acc: x.acc }); }
-    MAILSUG.splice(i, 1); saveMail(); toast('Choisis l’article vendu dans le stock'); view = 'stock'; fStatus = 'stock'; fAcc = x.acc || ''; render(); return;
+    if (s) { sugDel(i); save(true); return quickSell(s, { real: x.price, acc: x.acc }); }
+    sugDel(i); save(true); toast('Choisis l’article vendu dans le stock'); view = 'stock'; fStatus = 'stock'; fAcc = x.acc || ''; render(); return;
   }
-  if (x.kind === 'annule' && s) { MAILSUG.splice(i, 1); saveMail(); return buyerReturn(s); }
+  if (x.kind === 'annule' && s) { sugDel(i); save(true); return buyerReturn(s); }
   if (s) { if (x.kind === 'envoye') { s.ship = 'e'; s.shipDate = s.shipDate || x.date || today(); if (x.track && !s.track) { s.track = x.track; s.carrier = x.carrier || guessCarrier(x.track); } } else { s.ship = 'l'; s.shipDate = s.shipDate || x.date || today(); s.delivered = x.date || today(); } buzz(15); }
-  MAILSUG.splice(i, 1); saveMail(); save(); render();
+  sugDel(i); save(); render();
 }
 let FOND = null;
 function fondCard() {
