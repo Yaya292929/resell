@@ -1,6 +1,6 @@
 {
-  "version": "1.31",
-  "sha256": "7bcd44f0897a9be9e92bbac7b1a485277f4a849dc51a3e8920ea7631ddeeed71",
-  "signature": "AoWo/nEH3Ef0dmV7kXl486FPZpgMbh9Bhtxd/CWx1DjaWKaKcVoT5u6De6FDEA7sMnrgafTzowFFwFQwx/qbsEdET5S2XaKrjaQlLn1wRXau6XTJthWaxDn1nt0ig0Iz49I3ctWrUTuJKDzSxBcxSfWxpOZqSews7kXV8h03z60pVFpTWGxQSCCg3sO9S18FG2xahaNWuVYVEFAZ/ED/AcOfk03zmGVcK6TprfBv+Jl9YJY76+DyprUQm0rrZYHtlZxhGOurd14gZhKO8JZbdV72icJEabsUg8fd0QdfsUvFs7mgKDoFxQDao3KME0NvtT651Hs6GcT9h9m0qLCP6zspj4u1A60jrSZGwB59VzBuwYyYtremJaWSJpxhGKxYtJs7raEJNn/M1So3FTVixfviGtUesmMEwDnlIKj5M9bQc/4R2G4bJwkexRA9mrgKAFgbalr5jWb8f0iCozjApMRd6oPVvK4AVMkopdIp2Xi+svsH9rhPqq8Qqr8kfc2i",
-  "notes": "Nouveau design : grille de photos, plus clair et moderne. Plusieurs photos par article (jusqu'à 6)."
+  "version": "1.32",
+  "sha256": "0f68d5ebe27638339b5f27f5c94d0508cde7a4a898fd3acdbc3d5803c1e8629d",
+  "signature": "WRgGxAPT1c+6xCJZymIhIowe120NOknMly6qhB3UhQrRxx5NqsrBOeLP37kxQAgx3k7U8IlKINKDIQX9t8mGINXPjKqf7HKr2Ea/b0hCjgDw2et9lWscX//QvwV6/WDdXrLRylR9BPfzbBA1g9EVpLic5geyeTq1eFrR8ab4veZmwm6DxUYH8v3cJlB58d3cxc/LG7vZsJ/A23jOkR+s578gpzgxy9z1JTAhrWhS/yPqcYiwtvLUJxZ6qxKYW0fNa2tHLV9pLdbMOIySqdA/6pHlfsWcwcaNhcCRTGn2axbtO4Au2V/XZjhQTdPevqxB7+nN/XjaclS6vxpqKGYG58RMi7ngIIm13JyONCjXf8nHDcCfZZ7FVqTf1I6ASk1nWfID4i7VfS/uF5vQU50rZmNgK18mB3D9T7lryxA5hsFz1FMJKuIZkIteRrzOke5Gw5l5c6dilym/yMNftflnS2DD0VYak+TuzdXvYfjdZteGju4cDXY2EZXobhrTJN6p",
+  "notes": "Comptes Vinted multiples (rappel À retirer, filtre, stats, DAC7 par compte), Partager vers Vinted (dossier photos + bon profil Chrome), Quoi racheter, Ajout express, historique des prix, rotation des photos"
 }
