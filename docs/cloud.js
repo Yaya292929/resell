@@ -2,7 +2,7 @@
    Chaque compte ne lit et n'écrit que users/{uid}/rec/* (règles Firestore).
    Un document par article ou commande : { c: 'stock' | 'achats', d: JSON de la ligne, n: ordre, t: date }. */
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js';
-import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut, GoogleAuthProvider, signInWithPopup, signInWithRedirect } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, onSnapshot, writeBatch, terminate, clearIndexedDbPersistence } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 
 const RS = window.RS;
@@ -116,11 +116,17 @@ function start(user) {
 }
 function stop() { if (unsub) unsub(); unsub = null; U = null; ready = false; S = {}; N = {}; }
 
-const FR = { 'auth/invalid-credential': 'Email ou mot de passe incorrect.', 'auth/wrong-password': 'Email ou mot de passe incorrect.', 'auth/user-not-found': 'Email ou mot de passe incorrect.', 'auth/invalid-email': 'Email invalide.', 'auth/missing-password': 'Mot de passe manquant.', 'auth/email-already-in-use': 'Un compte existe déjà avec cet email.', 'auth/weak-password': 'Mot de passe trop court (6 caractères minimum).', 'auth/network-request-failed': 'Pas de connexion internet.', 'auth/too-many-requests': 'Trop d’essais : réessaie plus tard.', 'auth/missing-email': 'Email manquant.' };
+const FR = { 'auth/invalid-credential': 'Email ou mot de passe incorrect.', 'auth/wrong-password': 'Email ou mot de passe incorrect.', 'auth/user-not-found': 'Email ou mot de passe incorrect.', 'auth/invalid-email': 'Email invalide.', 'auth/missing-password': 'Mot de passe manquant.', 'auth/email-already-in-use': 'Un compte existe déjà avec cet email.', 'auth/weak-password': 'Mot de passe trop court (6 caractères minimum).', 'auth/network-request-failed': 'Pas de connexion internet.', 'auth/too-many-requests': 'Trop d’essais : réessaie plus tard.', 'auth/missing-email': 'Email manquant.', 'auth/popup-closed-by-user': 'Connexion Google annulée.', 'auth/cancelled-popup-request': 'Connexion Google annulée.', 'auth/unauthorized-domain': 'Connexion Google non autorisée sur cette adresse.', 'auth/account-exists-with-different-credential': 'Cet email a déjà un compte avec mot de passe : connecte-toi avec.' };
 window.cloudAct = async (a, email, pass) => {
   email = (email || '').trim();
   try {
-    if (a === 'cin') { status('out', 'Connexion…'); await signInWithEmailAndPassword(auth, email, pass || ''); }
+    if (a === 'cgo') {
+      status('out', 'Connexion Google…');
+      const p = new GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' });
+      try { await signInWithPopup(auth, p); }
+      catch (e) { if (e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment') await signInWithRedirect(auth, p); else throw e; }
+    }
+    else if (a === 'cin') { status('out', 'Connexion…'); await signInWithEmailAndPassword(auth, email, pass || ''); }
     else if (a === 'cup') { status('out', 'Création du compte…'); await createUserWithEmailAndPassword(auth, email, pass || ''); }
     else if (a === 'cfg') { await sendPasswordResetEmail(auth, email); status('out', 'Email envoyé à ' + email + '.'); }
     else if (a === 'cout') {

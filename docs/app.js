@@ -530,7 +530,7 @@ function download(name, content, type = 'text/csv;charset=utf-8') {
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([content], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 function action(a, t) {
-  if (['cin', 'cup', 'cfg', 'cout'].includes(a)) { if (!window.cloudAct) return alert('Connexion impossible : vérifie internet.'); return window.cloudAct(a, ($('#cEmail') || {}).value, ($('#cPass') || {}).value); }
+  if (['cgo', 'cin', 'cup', 'cfg', 'cout'].includes(a)) { if (!window.cloudAct) return alert('Connexion impossible : vérifie internet.'); return window.cloudAct(a, ($('#cEmail') || {}).value, ($('#cPass') || {}).value); }
   if (a === 'rappels') { const r = parseInt($('#retd').value), f = parseInt($('#refd').value); if (!(r > 0 && f > 0)) return alert('Nombre de jours invalide.'); RETDAYS = r; REFDAYS = f; localStorage.setItem('resell-retdays', r); localStorage.setItem('resell-refdays', f); render(); return; }
   if (a === 'recap') return exportRecap();
   if (a === 'goal') { GOAL = { ben: Math.max(0, r2(num($('#gBen').value))), n: Math.max(0, Math.round(num($('#gN').value))) }; localStorage.setItem('resell-goal', JSON.stringify(GOAL)); render(); return; }
@@ -963,7 +963,7 @@ function parseMail(txt) {
 }
 
 /* ---------- compte en ligne ---------- */
-const loginForm = () => `<input id="cEmail" type="email" autocomplete="username" placeholder="Email"><input id="cPass" type="password" autocomplete="current-password" placeholder="Mot de passe" style="margin-top:8px"><div class="btns"><button class="b" data-a="cin">Se connecter</button><button class="b sec" data-a="cup">Créer un compte</button><button class="b sec" data-a="cfg">Mot de passe oublié</button></div><div class="s" id="cMsg">${esc(CSTATE.msg)}</div>`;
+const loginForm = () => `<div class="btns" style="margin-top:0"><button class="b" data-a="cgo" style="flex:1">Continuer avec Google</button></div><div class="s" style="text-align:center;margin:10px 0">ou</div><input id="cEmail" type="email" autocomplete="username" placeholder="Email"><input id="cPass" type="password" autocomplete="current-password" placeholder="Mot de passe" style="margin-top:8px"><div class="btns"><button class="b" data-a="cin">Se connecter</button><button class="b sec" data-a="cup">Créer un compte</button><button class="b sec" data-a="cfg">Mot de passe oublié</button></div><div class="s" id="cMsg">${esc(CSTATE.msg)}</div>`;
 function cloudCard() {
   if (!CLOUD) return '';
   if (!CSTATE.email) return `<div class="card"><h3>☁️ Compte en ligne</h3>${CSTATE.phase === 'init' ? '<p>Connexion…</p>' : loginForm()}</div>`;
