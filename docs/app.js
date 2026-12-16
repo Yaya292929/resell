@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '1.42';
+const VERSION = '1.43';
 // ---------- Données ----------
 const KEY = 'resell-data-v1';
 let DB = { stock: [], achats: [], frais: [], cfg: [] };
@@ -283,7 +283,7 @@ function bind() {
   document.querySelectorAll('[data-accren]').forEach(i => { i.onchange = () => renameAcc(i.dataset.accren, i.value); i.onkeydown = e => { if (e.key === 'Enter') i.blur(); }; });
   document.querySelectorAll('[data-accprof]').forEach(el => el.onchange = () => { const n = el.dataset.accprof; let a = ACCS.find(x => x.n === n); if (!a) ACCS.push(a = { n, p: '' }); a.p = el.value; saveAccs(); });
   document.querySelectorAll('[data-accdel]').forEach(b => b.onclick = () => { const n = b.dataset.accdel; if (!confirm('Supprimer le compte « ' + n + ' » ?\nIl est retiré des articles en vente ; les ventes passées gardent ce nom.')) return;
-    ACCS = ACCS.filter(x => x.n !== n); saveAccs(); for (const s of DB.stock) { if ((s.acc || []).includes(n)) { s.acc = s.acc.filter(x => x !== n); if (!s.acc.length) delete s.acc; } if ((s.toRemove || []).includes(n)) { s.toRemove = s.toRemove.filter(x => x !== n); if (!s.toRemove.length) delete s.toRemove; } } save(); render(); });
+    ACCS = ACCS.filter(x => x.n !== n); saveAccs(); for (const k of Object.keys(MAILMAP)) if (MAILMAP[k] === n) delete MAILMAP[k]; saveMail(); for (const s of DB.stock) { if ((s.acc || []).includes(n)) { s.acc = s.acc.filter(x => x !== n); if (!s.acc.length) delete s.acc; } if ((s.toRemove || []).includes(n)) { s.toRemove = s.toRemove.filter(x => x !== n); if (!s.toRemove.length) delete s.toRemove; } } save(); render(); });
   const an = $('#accNew'); if (an) an.onkeydown = e => { if (e.key === 'Enter') action('accAdd'); };
   document.querySelectorAll('.chip[data-vit]').forEach(c => c.onclick = () => { VIT = LIST ? true : !VIT; LIST = false; localStorage.setItem('resell-vit', VIT ? '1' : '0'); localStorage.setItem('resell-list', '0'); ANIM = true; render(); });
   document.querySelectorAll('.chip[data-list]').forEach(c => c.onclick = () => { LIST = !LIST; localStorage.setItem('resell-list', LIST ? '1' : '0'); ANIM = true; render(); });
@@ -307,6 +307,7 @@ function bind() {
   document.querySelectorAll('[data-fr]').forEach(c => c.onclick = () => formFrais(c.dataset.fr));
   document.querySelectorAll('[data-msug]').forEach(b => b.onclick = e => { e.stopPropagation(); mailApply(+b.dataset.msug); });
   document.querySelectorAll('[data-mdel]').forEach(b => b.onclick = e => { e.stopPropagation(); MAILSUG.splice(+b.dataset.mdel, 1); saveMail(); render(); });
+  document.querySelectorAll('[data-accmail]').forEach(el => el.onchange = () => { const n = el.dataset.accmail, a = el.value.trim().toLowerCase(); for (const k of Object.keys(MAILMAP)) if (MAILMAP[k] === n) delete MAILMAP[k]; if (a) { if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(a)) return alert('Adresse e-mail invalide.'); MAILMAP[a] = n; if (!MAILADDR.includes(a)) MAILADDR.push(a); } saveMail(); el.style.outline = '2px solid var(--ok)'; setTimeout(() => el.style.outline = '', 1200); });
   document.querySelectorAll('[data-mmap]').forEach(el => el.onchange = () => { if (el.value) MAILMAP[el.dataset.mmap] = el.value; else delete MAILMAP[el.dataset.mmap]; saveMail(); });
   document.querySelectorAll('[data-tpl]').forEach(c => c.onclick = () => formTpl(c.dataset.tpl));
   document.querySelectorAll('[data-ship]').forEach(b => b.onclick = e => { e.stopPropagation(); const s = DB.stock.find(x => x.id === b.dataset.ship); if (s) { buzz(20); s.ship = 'e'; s.shipDate = today(); save(); render(); } });
@@ -606,6 +607,7 @@ function action(a, t) {
   if (a === 'codeGo') return globalSearch();
   if (a === 'vmail') return formVintedMail();
   if (a === 'mailGo') return mailRelever(true);
+  if (a === 'mailRe') { MAILLOG = []; saveMail(); return mailRelever(true, true); }
   if (a === 'mailOff') { if (!confirm('Débrancher la boîte mail ?\nLe mot de passe d’application est effacé de ce PC.')) return; return mailApi('/mail/debrancher', {}).then(st => { MAILST = st; render(); }); }
   if (a === 'mailOn') { const m = $('#mMsg'); m.textContent = 'Connexion…'; return mailApi('/mail/brancher', { adresse: $('#mAdr').value, motdepasse: $('#mPw').value }).then(st => { MAILST = st; render(); mailRelever(true); }).catch(e => { m.textContent = '⚠️ ' + e.message; }); }
   if (a === 'tplAdd') return formTpl('*');
@@ -784,7 +786,7 @@ function dac7Card() {
 function accCard() {
   const names = accNames();
   const opt = (n, cur) => PROFS && PROFS.length ? `<select data-accprof="${esc(n)}" style="width:auto;flex:1"><option value="">Profil Chrome…</option>${PROFS.map(p => `<option value="${esc(p.dir)}" ${cur === p.dir ? 'selected' : ''}>${esc(p.nom)}${PROFS.filter(x => x.nom === p.nom).length > 1 ? ' (' + esc(p.dir) + ')' : ''}</option>`).join('')}</select>` : '';
-  return `<div class="card"><h3>👤 Comptes Vinted</h3>${names.map(n => `<div class="accrow">${accDot(n)}<input data-accren="${esc(n)}" value="${esc(n)}">${DESK ? opt(n, accProf(n)) : ''}<button type="button" class="b sec" data-accdel="${esc(n)}">✕</button></div>`).join('')}
+  return `<div class="card"><h3>👤 Comptes Vinted</h3>${names.map(n => `<div class="accrow">${accDot(n)}<input data-accren="${esc(n)}" value="${esc(n)}">${DESK ? opt(n, accProf(n)) : ''}<button type="button" class="b sec" data-accdel="${esc(n)}">✕</button></div>${DESK ? `<div class="accrow accmail"><span>📧</span><input type="email" data-accmail="${esc(n)}" placeholder="Adresse e-mail de ce compte Vinted" autocomplete="off" value="${esc(Object.keys(MAILMAP).find(a => MAILMAP[a] === n) || '')}"></div>` : ''}`).join('')}
   <div class="accrow"><input id="accNew" placeholder="Nom du compte" autocomplete="off"><button type="button" class="b" data-a="accAdd">Ajouter</button></div></div>`;
 }
 let PROFS = null;
@@ -803,6 +805,7 @@ function renameAcc(old, nw) {
     if (s.soldAcc === old) s.soldAcc = nw;
   }
   if (fAcc === old) fAcc = nw;
+  for (const k of Object.keys(MAILMAP)) if (MAILMAP[k] === old) MAILMAP[k] = nw; saveMail();
   saveAccs(); save(); render();
 }
 function dataFile(p, i) {
@@ -1517,20 +1520,22 @@ function mailType(m) {
   if (/nouvelle offre|te propose d.acheter|t.a fait une offre|offre de \d/.test(t)) return 'offre';
   if (/favori/.test(t)) return 'favori';
   if (/transaction a ete annulee|vente (a ete )?annulee|commande (a ete )?annulee/.test(t)) return 'annule';
+  if (/nous allons nous occuper de ton colis|colis que tu as depose/.test(t)) return 'envoye';
   if (/transaction est finalisee|a ete realisee avec succes/.test(t)) return 'fini';
   if (/a recu sa commande|a bien recu/.test(t)) return 'livre';
   if (/attendons que .{1,40} recupere|disponible (au|en) point relais|commande mise a jour/.test(t)) return 'relais';
   if (/s.est vendu|a achete .{3}|nouvelle vente/.test(t)) return 'vendu';
   if (/etiquette d.expedition/.test(t)) return 'etiquette';
-  if (/colis (a ete )?depose|tu as envoye|a ete expedie/.test(t)) return 'envoye';
+  if (/colis (a ete )?depose|tu as envoye|a ete expedie|tu as depose|nous allons nous occuper de ton colis|pret a etre expedie|ton colis est en route vers|pris en charge/.test(t)) return 'envoye';
   return '';
 }
 const mailAcc = m => { for (const a of m.to || []) if (MAILMAP[a]) return MAILMAP[a]; return ''; };
+const mailTrack = m => { const t = m.objet + '\n' + m.texte, x = t.match(/num[ée]ro de suivi\s*:?\s*([A-Z0-9]{8,30})/i) || m.objet.match(/#\s?([A-Z0-9]{10,30})\b/i); if (!x) return null; const f = fold(t); return { n: x[1], c: /vinted go/.test(f) ? 'vintedgo' : /mondial relay/.test(f) ? 'mondialrelay' : /chronopost/.test(f) ? 'chronopost' : /colissimo|la poste/.test(f) ? 'colissimo' : guessCarrier(x[1]) }; };
 const mailPrice = m => { const x = (m.texte.match(/(\d{1,4}[.,]\d{2})\s?€/) || m.texte.match(/€\s?(\d{1,4}[.,]\d{2})/) || [])[1]; return x ? num(x) : 0; };
-const mailTitle = m => { const t = m.objet + '\n' + m.texte, x = t.match(/a achet[ée]\s+(.+?)\s+\d{1,4}[.,]\d{2}\s?€/i) || t.match(/Nouvelle offre pour\s+(.+?)$/im) || t.match(/te propose d.acheter\s+(.+?)(?:\s+(?:pour|à)\s+\d|\s+\d{1,4}[.,]\d{2}|$)/im) || t.match(/(?:ajouté|a ajouté)\s+(?:ton article\s+)?[«"]?(.+?)[»"]?\s+(?:à|a)\s+ses favoris/i) || t.match(/La vente de\s+(.+?)\s+a [ée]t[ée] r[ée]alis[ée]e/i) || t.match(/(?:Commande mise à jour pour|Étiquette d.expédition)\s+(.+?)(?:\s+[-–]\s+à utiliser|$)/im); return x ? x[1].trim() : ''; };
+const mailTitle = m => { const t = m.objet + '\n' + m.texte, x = t.match(/D[ée]tails de la commande\s+(.+?)\s+\d{1,4}[.,]\d{2}\s?€/i) || t.match(/a achet[ée]\s+(.+?)\s+\d{1,4}[.,]\d{2}\s?€/i) || t.match(/Nouvelle offre pour\s+(.+?)$/im) || t.match(/te propose d.acheter\s+(.+?)(?:\s+(?:pour|à)\s+\d|\s+\d{1,4}[.,]\d{2}|$)/im) || t.match(/(?:ajouté|a ajouté)\s+(?:ton article\s+)?[«"]?(.+?)[»"]?\s+(?:à|a)\s+ses favoris/i) || t.match(/La vente de\s+(.+?)\s+a [ée]t[ée] r[ée]alis[ée]e/i) || t.match(/(?:Commande mise à jour pour|Étiquette d.expédition)\s+(.+?)(?:\s+[-–]\s+à utiliser|$)/im); return x ? x[1].trim() : ''; };
 function mailItem(m, kind, acc) {
   const ttl = mailTitle(m), T = ' ' + fold(ttl || (m.objet + ' ' + m.texte)).replace(/[^a-z0-9]+/g, ' ') + ' ';
-  const pool = DB.stock.filter(s => kind === 'vendu' ? s.status === 'stock' && (!acc || !(s.acc || []).length || s.acc.includes(acc)) : s.status === 'vendu' && s.ship && s.ship !== 'l' && (!acc || !s.soldAcc || s.soldAcc === acc));
+  const pool = DB.stock.filter(s => kind === 'vendu' ? s.status === 'stock' && (!acc || !(s.acc || []).length || s.acc.includes(acc)) : s.status === 'vendu' && s.ship !== 'l' && (!acc || !s.soldAcc || s.soldAcc === acc));
   let best = null, bs = 0, tie = false, ties = [];
   for (const s of pool) {
     const words = [...new Set(fold([s.brand, baseModel(s.model) || s.model, s.type].join(' ')).replace(/[^a-z0-9]+/g, ' ').split(' ').filter(w => w.length >= 3))];
@@ -1568,15 +1573,16 @@ function mailDigest(list) {
     if (kind === 'vendu' || kind === 'envoye' || kind === 'livre' || kind === 'fini' || kind === 'annule') {
       if (MAILSUG.some(x => x.uid === m.uid)) continue;
       if (kind !== 'vendu' && !it) continue; // rien à rattacher
-      MAILSUG.push({ uid: m.uid, kind, acc, price, item: it ? it.id : '', objet: m.objet.slice(0, 120), date: (m.date || '').slice(0, 10) });
+      const tr = kind === 'envoye' ? mailTrack(m) : null;
+      MAILSUG.push({ uid: m.uid, kind, acc, price, item: it ? it.id : '', objet: m.objet.slice(0, 120), date: (m.date || '').slice(0, 10), track: tr ? tr.n : '', carrier: tr ? tr.c : '' });
     }
   }
   saveMail(); if (CHANGED) save(true);
 }
-async function mailRelever(manual) {
+async function mailRelever(manual, again) {
   if (!DESK || MAILBUSY || !(MAILST && MAILST.branche)) return;
   MAILBUSY = true;
-  try { const j = await mailApi('/mail/relever', {}); mailDigest(j.mails || []); MAILST = await mailApi('/mail/etat'); if (manual) toast(`📧 ${(j.mails || []).length} e-mail${(j.mails || []).length > 1 ? 's' : ''} Vinted relevé${(j.mails || []).length > 1 ? 's' : ''}`); }
+  try { const j = await mailApi('/mail/relever', again ? { depuis_zero: true } : {}); mailDigest(j.mails || []); MAILST = await mailApi('/mail/etat'); if (manual) toast(`📧 ${(j.mails || []).length} e-mail${(j.mails || []).length > 1 ? 's' : ''} Vinted relevé${(j.mails || []).length > 1 ? 's' : ''}`); }
   catch (e) { if (manual) alert('Relevé impossible : ' + e.message); try { MAILST = await mailApi('/mail/etat'); } catch (x) {} }
   MAILBUSY = false; if (!dlg.open) render();
 }
@@ -1591,9 +1597,9 @@ function mailTodos() {
     if (x.kind === 'vendu' && s && s.status !== 'stock') return null; // déjà fait à la main
     if (x.kind === 'offre') { if (s && s.status !== 'stock') return null; return { u: 115, ic: '💬', t: `Offre${x.price ? ' <b>' + eur(x.price) + '</b>' : ''} sur ${s ? `${s.code ? '<b>' + esc(s.code) + '</b> · ' : ''}${esc(s.brand)} · ${esc(artName(s))}` : esc(x.objet)}`, sub: `${x.acc ? accDot(x.acc) + esc(x.acc) + ' · ' : ''}${s ? 'prix conseillé ' + eur(prixFinal(s)) + ' · ' : ''}${dfr(x.date)} · à traiter sur Vinted`, btn: `<button type="button" class="tdo" data-mdel="${i}" title="Vu">✓</button>`, os: s ? s.id : '' }; }
     if (x.kind === 'annule' && (!s || s.status !== 'vendu')) return null;
-    if (x.kind !== 'vendu' && x.kind !== 'annule' && (!s || s.ship === 'l' || (x.kind === 'envoye' && s.ship !== 'a'))) return null;
+    if (x.kind !== 'vendu' && x.kind !== 'annule' && (!s || s.ship === 'l' || (x.kind === 'envoye' && s.ship === 'e' && s.track))) return null;
     const lab = { vendu: 'Vente détectée', envoye: 'Colis envoyé', livre: 'Colis livré', fini: 'Commande terminée', annule: 'Vente annulée' }[x.kind];
-    return { u: 120, ic: '📧', t: `${lab} : ${s ? `${s.code ? '<b>' + esc(s.code) + '</b> · ' : ''}${esc(s.brand)} · ${esc(artName(s))}` : esc(x.objet)}`, sub: `${x.acc ? accDot(x.acc) + esc(x.acc) + ' · ' : ''}${x.price && x.kind === 'vendu' ? eur(x.price) + ' · ' : ''}${dfr(x.date)}${x.kind === 'vendu' && !s ? ' · article à choisir' : ''}`, btn: `<button type="button" class="tdo" data-msug="${i}" title="Valider">✓</button><button type="button" class="tdo tno" data-mdel="${i}" title="Ignorer">✕</button>`, os: s ? s.id : '' };
+    return { u: 120, ic: '📧', t: `${lab} : ${s ? `${s.code ? '<b>' + esc(s.code) + '</b> · ' : ''}${esc(s.brand)} · ${esc(artName(s))}` : esc(x.objet)}`, sub: `${x.acc ? accDot(x.acc) + esc(x.acc) + ' · ' : ''}${x.price && x.kind === 'vendu' ? eur(x.price) + ' · ' : ''}${x.track ? '🚚 ' + esc(x.track) + ' · ' : ''}${dfr(x.date)}${x.kind === 'vendu' && !s ? ' · article à choisir' : ''}`, btn: `<button type="button" class="tdo" data-msug="${i}" title="Valider">✓</button><button type="button" class="tdo tno" data-mdel="${i}" title="Ignorer">✕</button>`, os: s ? s.id : '' };
   }).filter(Boolean);
 }
 function mailApply(i) {
@@ -1604,7 +1610,7 @@ function mailApply(i) {
     MAILSUG.splice(i, 1); saveMail(); toast('Choisis l’article vendu dans le stock'); view = 'stock'; fStatus = 'stock'; fAcc = x.acc || ''; render(); return;
   }
   if (x.kind === 'annule' && s) { MAILSUG.splice(i, 1); saveMail(); return buyerReturn(s); }
-  if (s) { if (x.kind === 'envoye') { s.ship = 'e'; s.shipDate = s.shipDate || x.date || today(); } else { s.ship = 'l'; s.shipDate = s.shipDate || x.date || today(); s.delivered = x.date || today(); } buzz(15); }
+  if (s) { if (x.kind === 'envoye') { s.ship = 'e'; s.shipDate = s.shipDate || x.date || today(); if (x.track && !s.track) { s.track = x.track; s.carrier = x.carrier || guessCarrier(x.track); } } else { s.ship = 'l'; s.shipDate = s.shipDate || x.date || today(); s.delivered = x.date || today(); } buzz(15); }
   MAILSUG.splice(i, 1); saveMail(); save(); render();
 }
 function mailCard() {
@@ -1621,11 +1627,11 @@ function mailCard() {
   <li>Gmail envoie un code à ta boîte principale : ouvre l’e-mail et valide.</li>
   <li>Laisse <b>« Désactiver le transfert »</b> coché (sinon tous tes e-mails partiraient).</li>
   <li>Dans la barre de recherche Gmail, clique sur l’icône des filtres ⚙︎ à droite, écris <b>vinted</b> dans « De », puis <b>Créer un filtre</b> → coche <b>Transférer à</b> → ton adresse principale → <b>Créer le filtre</b>.</li></ol>
-  <h4>3. Dans Resell</h4><ol><li><b>Relever maintenant</b>, puis associe chaque adresse ci-dessous à son compte Vinted.</li><li>Les ventes, envois et livraisons détectés arrivent dans <b>✅ À faire</b> sur l’accueil : ✓ pour valider, ✕ pour ignorer.</li></ol></details>`;
+  <h4>3. Dans Resell</h4><ol><li>Dans <b>👤 Comptes Vinted</b> (juste au-dessus), écris sous chaque compte l’<b>adresse e-mail</b> de ce compte Vinted. La boîte principale n’a besoin d’aucun compte.</li><li>Clique <b>Relever maintenant</b>.</li><li>Les ventes, envois et livraisons détectés arrivent dans <b>✅ À faire</b> sur l’accueil : ✓ pour valider, ✕ pour ignorer.</li></ol></details>`;
   if (!on) return `<div class="card"><h3>📧 Ventes Vinted par e-mail</h3>${tuto}<label>Adresse Gmail principale</label><input id="mAdr" type="email" autocomplete="off" placeholder="adresse@gmail.com"><label>Mot de passe d’application</label><input id="mPw" type="password" autocomplete="new-password" placeholder="16 lettres"><div class="btns"><button class="b" data-a="mailOn">Brancher</button></div><div class="s" id="mMsg">${MAILST.erreur ? '⚠️ ' + esc(MAILST.erreur) : ''}</div></div>`;
   return `<div class="card"><h3>📧 Ventes Vinted par e-mail</h3><div class="row s"><span>Boîte</span><b>${esc(MAILST.adresse)}</b></div><div class="row s"><span>Dernier relevé</span><b>${MAILST.dernier ? dfr(MAILST.dernier.slice(0, 10)) + ' ' + MAILST.dernier.slice(11, 16) : '—'}${MAILST.erreur ? ' · ⚠️ ' + esc(MAILST.erreur) : ''}</b></div>
   ${MAILADDR.length ? `<label>Adresse → compte Vinted</label>${MAILADDR.map(a => `<div class="accrow"><span class="s" style="flex:1;word-break:break-all">${esc(a)}</span><select data-mmap="${esc(a)}" style="width:auto;flex:1"><option value="">—</option>${names.map(n => `<option ${MAILMAP[a] === n ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div>`).join('')}` : ''}
-  <div class="btns"><button class="b" data-a="mailGo">${MAILBUSY ? '…' : 'Relever maintenant'}</button><button class="b sec" data-a="mailOff">Débrancher</button></div>
+  <div class="btns"><button class="b" data-a="mailGo">${MAILBUSY ? '…' : 'Relever maintenant'}</button><button class="b sec" data-a="mailRe">Relire 30 jours</button><button class="b sec" data-a="mailOff">Débrancher</button></div>
   ${MAILLOG.length ? `<details class="more"><summary>Derniers e-mails Vinted</summary>${MAILLOG.slice(0, 15).map(l => `<div class="row s" style="padding:4px 0;border-bottom:1px solid var(--line)"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${dfr(l.date)} · ${esc(l.objet)}</span><b style="flex:none;margin-left:8px">${MTYPE[l.kind] || '—'}${l.item ? ' · ' + esc((DB.stock.find(s => s.id === l.item) || {}).code || '✓') : ''}</b></div>`).join('')}</details>` : ''}${tuto}</div>`;
 }
 
