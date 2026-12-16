@@ -1,6 +1,6 @@
 {
-  "version": "1.44",
-  "sha256": "03172820ac334aadd91998a764fa4ab5c7fe27c74d043740ec3b10bb4ab7850a",
-  "signature": "jzHZMsIeEb9Jnl40C7PlZHZWaz4XlIgnFE2Iau4p5NGAueDypO31d81zLPwj/1cCE9CDFHR7UqA4otREzN367lCJTgs9P3SEbmailqROTMyqk24Xq72oh+awBYhQZ6j/E1zSenHBsWDBBGAZ/ZZyeK7+ccgKGCVPSNgeE1f2kTA2lzuqkc4ki4NqThnJcq5L7z4ZTsljvcHGDndWpxIl4wHMFBjTfAWNO6rpkAVMg8+z2F4fT+TlMgREhTj40uOJLcSr8hB8n7nLWOUnl1iGQRSCT/WcmXoXO79FMsZbs+k4c8NY6cLlJdQ2lwz9M+rQYHA3FJe54TLqB+1K+e6ZcfEKGiSu6oY2gvyrwulkHL1lTAHxrf7rUJo+rIavTQRmPRQZ5Bt96H4T9CIR7e023r8PKB1Tof1pVOXd/ftSc6ocE1J7IkVvrxybnMCGEVQ3l12C5rSGsEUpuD0xdmb5rEoJlzTiovrH7jJYPp1TiJiXSfu0rqvHxHlAmqTOSTA8",
-  "notes": "Mode arrière-plan : icône près de l'horloge, e-mails relevés toutes les 10 min, notifications même fenêtre fermée, démarrage avec Windows (à activer dans Données)"
+  "version": "1.45",
+  "sha256": "53542ef76b88d954c6c2f24556bcf5e846e1c25e932376e5dcaa690228c799d4",
+  "signature": "O/0e1IWSseX29oHisHl+pg7dutu15H21ManL62L5MOcg+9yXk7O3bXMShbKkIZJxhtE+r/ccVpvgsQfKqZ8wJcwziFPVdHAviG51Ax3o93hrwwkEnVpTfg1qaXr2CL7EmNg4Drx4WXXgIZZNh1sf3JBxPTDapx5iup+NH1bVeK+mo182UWr7u6XNRo/5JbqhxxFBx35NHkqjlY9t2xk0BwtEfypRm3myhSMlKf/dA3uLztF3yBef0gvS3ezNhHL0uYMH0f9iS4WaMo85fe0nRV8tLFn4jaGarCmgr6bfYDU85qLSXAB8nI+B5R8RwLEXn6M69viqx1z4C5/+ieg7RYmnbwUiu0IhV0v0VePWgggTOEG/Rv+MMYgbG9jLdJVhGAFsQvf48kMfWrY3zSoO6l/EMJLAf4B3HiE8MoQcISbnF5kooOfMXACe4UzStGSlVilmSE9dJIUYnmDUBJeCvLf92xUYnkIg24utYB+CQMlN1TQ/bsAfxxbHIbluB9Fw",
+  "notes": "Propositions des e-mails synchronisées : visibles et validables sur le téléphone"
 }
