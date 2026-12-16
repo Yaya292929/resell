@@ -1,6 +1,6 @@
 {
-  "version": "1.29",
-  "sha256": "4e076acd7d118e5b55ef59697c74244c79c562129c5f0d7390ddb308157f2548",
-  "signature": "dQg/P7Pir3gnAmrLZtDyGPSTEW9A+vRXbREojd1CfOcyiyyLcxsKc6tj5E1laLrutD5rs1ZWnbqpGAedmWDH/Vi1R1RBc9va58zmzs4yyJ+AVB1xpsbE52v/0g9sx2DKrdgz5UkduZ4owo/1BIZthOlqAha6tBCpwVJjDOa9Q46mQ6Znqs6VdQlFaO/quxWgwnIZAwI50Tc7jQ1UuFhAWLhQOkXHIhWrCmRXma8Vm47e/VtqsOIgd/xvs8bciHYraOE5qQ47+qo/4Rxe4n0bBF0aiYt+O6fnwy/Q7VcDmRpJ6c82bVkQenLNhY79xnnsEKnNpG4N2h1yb0fCEO9K2WEjS18weJKsBVisTo+QI345XhifSIC0ubYTRAYE7RaV0DNBJgOeHJJPkSUJHIj+/uGHwNEGHZy1SbvkOqec0i2QpPTqQNT6RthxkLaHhvZ7J0nUDsV/CxeCkZK1euVzbSHBrM1n2b/HfM99+gLHW4sUg8FcupYSYnLiS/h5kLaw",
-  "notes": "Connexion Google en un clic : Resell s'ouvre dans ton Chrome. Mise à jour possible depuis l'écran de connexion. Graphique des pertes : total par mois et au global."
+  "version": "1.31",
+  "sha256": "7bcd44f0897a9be9e92bbac7b1a485277f4a849dc51a3e8920ea7631ddeeed71",
+  "signature": "AoWo/nEH3Ef0dmV7kXl486FPZpgMbh9Bhtxd/CWx1DjaWKaKcVoT5u6De6FDEA7sMnrgafTzowFFwFQwx/qbsEdET5S2XaKrjaQlLn1wRXau6XTJthWaxDn1nt0ig0Iz49I3ctWrUTuJKDzSxBcxSfWxpOZqSews7kXV8h03z60pVFpTWGxQSCCg3sO9S18FG2xahaNWuVYVEFAZ/ED/AcOfk03zmGVcK6TprfBv+Jl9YJY76+DyprUQm0rrZYHtlZxhGOurd14gZhKO8JZbdV72icJEabsUg8fd0QdfsUvFs7mgKDoFxQDao3KME0NvtT651Hs6GcT9h9m0qLCP6zspj4u1A60jrSZGwB59VzBuwYyYtremJaWSJpxhGKxYtJs7raEJNn/M1So3FTVixfviGtUesmMEwDnlIKj5M9bQc/4R2G4bJwkexRA9mrgKAFgbalr5jWb8f0iCozjApMRd6oPVvK4AVMkopdIp2Xi+svsH9rhPqq8Qqr8kfc2i",
+  "notes": "Nouveau design : grille de photos, plus clair et moderne. Plusieurs photos par article (jusqu'à 6)."
 }
