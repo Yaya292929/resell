@@ -1,6 +1,6 @@
 {
-  "version": "1.46",
-  "sha256": "d9cc84062cca96e302fd6d04c4fc779ce47fb936fb356f3eb8bc0eeaf8dcdad7",
-  "signature": "BZhayRzyowSERzmDLFQ7pLXNy6cxdeuPKUoqgUkqTUfneTIm039WpESx3yNwMWChnrbRsluezO9eaA7h+qYuBOYBVWfU3yisv7V1a1Y0uOnGkvc3ydLKWkBCAszhJVsZxtSWoA82hico2dWTBKOWXGbVGwbgi3CqeLaLmeu7t3S13Y8wNNsFrkC1N22tSK+h8s0dVWLNsfySpZdsVIE1NO99jdLG7GvW5C0TLXWh6fxWtE4qx5pVKjRdq/STQBXGHRRBx+P+tduZ4Qyoqxh5O4y8IyA7P0xpwvvf/+Myw0qcoSZNbhvr+3ZvpfZANuUzcmlbIg4UwYOdev9TeghEIhP/UxNNWnlwkLcy3PKhtYTQyQUi1FUVY2ALaHqToibIWnb6EL3JGYixMclR4X2PkinRKXFLyVPwGmBAMNaBIYyxFIFEKObo631c8TPRaaW1PgsvyHr0Fob0xWuMeuwXtie5ZvSQI289e25koqbY/InM0KA5pIS+mFJhGwzXx4Zj",
-  "notes": "Alerte à retirer d'un autre compte Vinted après une vente (notification + rappel quotidien)"
+  "version": "1.47",
+  "sha256": "95acb252cfa7d53a82669f6c15b16554b9747d60f0ecea93b095328d19e5c0fa",
+  "signature": "eHmSG8N4PL7ptWkAfZz3aYKIK9G2E0vrUtdco05fe/qHn0aqVaPsGSbjmYSSqRc8Djbf4bS2RFgFXJc7OgRJJKuRwaRAYu+w8PuAP92QwF7XhzHTWViKDksr8MexhRWeBMrtlOT31R+mT70v5pHiij6oPMIuLye0AnyBZH1zv6oxNF214l845QOBtKTIhKHbGPLAaRcqFomRMyf6oCPnAVpNHQxLc8gwTWfyQo7PKF9yswYlQcY1qLAwUwDcrnzE9KJzAlVCFbQ1G/mzcdgX8zpZfAAo8UePHLAs0TionIGt9SHVxH3ZqO3vWnBgAwftOguM+K+BvElZwvwHiI0tlAxNpfqRKqUW2YmmEeSqvJx0SgQy2rK7+fz5y2xrNmBE5ZpLfCxgQSAJ79bn5+gCPmjyeHdXThSzttOZeEsO1YHKSsrxqR8S3i39SY6YAMVzaH8EzlTPRyi7QTqaeOpjWZFi2ZuohEIm9i5CM6Zqa6GsiMIXnZBipCwi6pc9j52s",
+  "notes": "Références refaites dans l'ordre d'arrivée (A1 = le plus ancien, vendus compris), affichées partout"
 }
