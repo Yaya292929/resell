@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '1.31';
+const VERSION = '1.32';
 // ---------- Données ----------
 const KEY = 'resell-data-v1';
 let DB = { stock: [], achats: [] };
@@ -184,7 +184,8 @@ function themeCard() {
 function vStock() {
   const all = DB.stock;
   const brands = [...new Set(all.map(s => s.brand).filter(Boolean))].sort();
-  const list = sortList(all.filter(s => (!fBrand || s.brand === fBrand) && (!fStatus || statusMatch(s, fStatus)) &&
+  const names = accNames(); if (fAcc && !names.includes(fAcc)) fAcc = '';
+  const list = sortList(all.filter(s => (!fBrand || s.brand === fBrand) && (!fStatus || statusMatch(s, fStatus)) && accMatch(s) &&
     (!q || hit(artHay(s), q))), STOCK_SORTS, SORT.stock);
   const inStock = all.filter(s => s.status === 'stock');
   const sold = all.filter(s => s.status === 'vendu');
@@ -206,7 +207,7 @@ function vStock() {
   ${lotBar()}
   <div class="chips"><span class="chl">Statut</span>${chip('fStatus', '', 'Tous')}${chip('fStatus', 'stock', 'En stock')}${chip('fStatus', 'attente', '🚚 En attente')}${chip('fStatus', 'dort', '💤 +30 j')}${chip('fStatus', 'aposter', '📣 À poster')}${chip('fStatus', 'enligne', '🟢 En ligne')}${chip('fStatus', 'vendu', 'Vendu')}${chip('fStatus', 'retourne', 'Retourné')}${DB.stock.some(x => x.status === 'retire') ? chip('fStatus', 'retire', '🚫 Retiré') : ''}
   </div>
-  <div class="chips"><select id="fBrandSel" class="selchip"><option value="">Toutes les marques</option>${brands.map(b => `<option${fBrand === b ? ' selected' : ''}>${esc(b)}</option>`).join('')}</select><span class="chip ${GRP ? 'on' : ''}" data-grp="1">🗂️ Regroupé</span><span class="chip ${GRP ? '' : 'on'}" data-grp="0">Un par un</span></div>` + (list.length ? stockList(list, pcard) : '<div class="empty">Aucun article.<br>Appuie sur + pour en ajouter.</div>');
+  <div class="chips"><select id="fBrandSel" class="selchip"><option value="">Toutes les marques</option>${brands.map(b => `<option${fBrand === b ? ' selected' : ''}>${esc(b)}</option>`).join('')}</select>${names.length ? `<select id="fAccSel" class="selchip"><option value="">Tous les comptes</option>${names.map(n => `<option${fAcc === n ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>` : ''}<span class="chip ${GRP ? 'on' : ''}" data-grp="1">🗂️ Regroupé</span><span class="chip ${GRP ? '' : 'on'}" data-grp="0">Un par un</span></div>` + (list.length ? stockList(list, pcard) : '<div class="empty">Aucun article.<br>Appuie sur + pour en ajouter.</div>');
 }
 function chip(k, v, label) {
   const cur = k === 'fBrand' ? fBrand : fStatus;
@@ -242,7 +243,8 @@ function vAchats() {
 
 const nArt = id => { const L = DB.stock.filter(s => s.orderId === id), n = L.length, rt = L.filter(s => s.status === 'retourne').length; return n ? `<div class="s">👕 ${n} article${n > 1 ? 's' : ''} lié${n > 1 ? 's' : ''}${rt ? ` · ↩️ ${rt} retourné${rt > 1 ? 's' : ''}` : ''}</div>` : ''; };
 function vData() {
-  return themeCard() + `<div class="card"><h3>ℹ️ Resell</h3><p>Version ${VERSION}${DESK ? ' · application de bureau' : ''}</p>${DESK ? '<div class="btns"><button class="b sec" id="updChk">Vérifier les mises à jour</button></div><div class="s" id="updMsg"></div>' : ''}</div>` + rappelsCard() + `<div class="card"><h3>👕 Stock</h3><p>${DB.stock.length} lignes. Colonnes : marque, type, modèle, prix achat, prix souhaité, prix vente, statut, date vente, quantité.</p>
+  loadProfs();
+  return themeCard() + accCard() + `<div class="card"><h3>ℹ️ Resell</h3><p>Version ${VERSION}${DESK ? ' · application de bureau' : ''}</p>${DESK ? '<div class="btns"><button class="b sec" id="updChk">Vérifier les mises à jour</button></div><div class="s" id="updMsg"></div>' : ''}</div>` + rappelsCard() + `<div class="card"><h3>👕 Stock</h3><p>${DB.stock.length} lignes. Colonnes : marque, type, modèle, prix achat, prix souhaité, prix vente, statut, date vente, quantité.</p>
   <div class="btns"><button class="b" data-a="imp" data-t="stock">Importer CSV</button><button class="b sec" data-a="exp" data-t="stock">Exporter</button></div></div>
   <div class="card"><h3>📦 Achats</h3><p>${DB.achats.length} commandes. Colonnes : n° commande, site, date, montant payé, retour, remboursé, solde attendu, notes.</p>
   <div class="btns"><button class="b" data-a="imp" data-t="achats">Importer CSV</button><button class="b sec" data-a="exp" data-t="achats">Exporter</button></div></div>
@@ -268,6 +270,13 @@ function bind() {
   document.querySelectorAll('.chip[data-mode]').forEach(c => c.onclick = () => { localStorage.setItem('resell-mode', c.dataset.mode); applyTheme(); render(); });
   document.querySelectorAll('details.grp').forEach(d => d.ontoggle = () => { d.open ? GOPEN.add(d.dataset.g) : GOPEN.delete(d.dataset.g); });
   const fbs = $('#fBrandSel'); if (fbs) fbs.onchange = () => { fBrand = fbs.value; render(); };
+  const fas = $('#fAccSel'); if (fas) fas.onchange = () => { fAcc = fas.value; render(); };
+  document.querySelectorAll('#app [data-rmacc]').forEach(b => b.onclick = e => { e.stopPropagation(); rmAcc(b.dataset.rmacc); render(); });
+  document.querySelectorAll('[data-accren]').forEach(i => { i.onchange = () => renameAcc(i.dataset.accren, i.value); i.onkeydown = e => { if (e.key === 'Enter') i.blur(); }; });
+  document.querySelectorAll('[data-accprof]').forEach(el => el.onchange = () => { const n = el.dataset.accprof; let a = ACCS.find(x => x.n === n); if (!a) ACCS.push(a = { n, p: '' }); a.p = el.value; saveAccs(); });
+  document.querySelectorAll('[data-accdel]').forEach(b => b.onclick = () => { const n = b.dataset.accdel; if (!confirm('Supprimer le compte « ' + n + ' » ?\nIl est retiré des articles en vente ; les ventes passées gardent ce nom.')) return;
+    ACCS = ACCS.filter(x => x.n !== n); saveAccs(); for (const s of DB.stock) { if ((s.acc || []).includes(n)) { s.acc = s.acc.filter(x => x !== n); if (!s.acc.length) delete s.acc; } if ((s.toRemove || []).includes(n)) { s.toRemove = s.toRemove.filter(x => x !== n); if (!s.toRemove.length) delete s.toRemove; } } save(); render(); });
+  const an = $('#accNew'); if (an) an.onkeydown = e => { if (e.key === 'Enter') action('accAdd'); };
   document.querySelectorAll('.chip[data-grp]').forEach(c => c.onclick = () => { GRP = c.dataset.grp === '1'; localStorage.setItem('resell-grp', GRP ? '1' : '0'); render(); });
   document.querySelectorAll('.item').forEach(i => i.onclick = () => {
     if (view === 'stock' && LOT) { const s = DB.stock.find(x => x.id === i.dataset.id); if (s && s.status === 'stock') { LOT.has(s.id) ? LOT.delete(s.id) : LOT.add(s.id); render(); } return; }
@@ -278,6 +287,7 @@ function bind() {
   document.querySelectorAll('[data-a]').forEach(b => b.onclick = () => action(b.dataset.a, b.dataset.t));
   const cp = $('#cPass'); if (cp) cp.onkeydown = e => { if (e.key === 'Enter') action('cin'); };
   document.querySelectorAll('[data-year]').forEach(c => c.onclick = () => { vYear = c.dataset.year; render(); });
+  document.querySelectorAll('[data-qr]').forEach(c => c.onclick = () => { QR = c.dataset.qr; render(); });
   document.querySelectorAll('[data-oa]').forEach(b => b.onclick = () => formAchat(b.dataset.oa));
   if ($('#goalF')) { // objectif : enregistré à chaque frappe, barres mises à jour en quittant la case, avec Entrée ou OK
     const keep = () => { GOAL = { ben: Math.max(0, r2(num($('#gBen').value))), n: Math.max(0, Math.round(num($('#gN').value))) }; localStorage.setItem('resell-goal', JSON.stringify(GOAL)); $('#goalMsg').textContent = GOAL.ben || GOAL.n ? '✓ Objectif enregistré' : ''; };
@@ -297,7 +307,7 @@ document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && (e.k
 // ---------- Formulaires ----------
 const dlg = $('#dlg');
 function formStock(id) {
-  const s = DB.stock.find(x => x.id === id) || { status: 'stock', qty: 1 };
+  const s = DB.stock.find(x => x.id === id) || { status: 'stock', qty: 1 }, NAMES = accNames();
   dlg.innerHTML = `<form method="dialog" id="f"><h3 style="margin:0">${id ? 'Modifier' : 'Nouvel'} article</h3>
   <div class="g2"><div><label>Marque</label><input name="brand" list="bl" required value="${esc(s.brand)}"><datalist id="bl">${['AYBL', 'ON', 'ALO YOGA', 'GYMSHARK', 'TEVEO'].map(b => `<option>${b}`).join('')}</datalist></div>
   <div><label>Type</label><input name="type" placeholder="short, bra, leggings…" value="${esc(s.type)}"></div></div>
@@ -309,8 +319,11 @@ function formStock(id) {
   <div><label>Quantité</label><input name="qty" type="number" min="1" value="${s.qty || 1}"></div>
   <div><label>Statut</label><select name="status"><option value="attente" ${s.status === 'attente' ? 'selected' : ''}>En attente de livraison</option><option value="stock" ${s.status === 'stock' ? 'selected' : ''}>En stock</option><option value="vendu" ${s.status === 'vendu' ? 'selected' : ''}>Vendu</option><option value="retourne" ${s.status === 'retourne' ? 'selected' : ''}>Retourné</option><option value="retire" ${s.status === 'retire' ? 'selected' : ''}>Retiré du stock (sans vente)</option></select></div>
   <div><label>Date de vente</label><input name="soldDate" type="date" value="${s.soldDate || ''}"></div></div>
-  ${s.status !== 'vendu' && s.status !== 'retourne' && s.status !== 'retire' ? `<label class="chk"><input type="checkbox" name="online" id="onl" ${s.online ? 'checked' : ''}> 🟢 En ligne sur Vinted${s.online ? ' depuis le ' + dfr(s.online) : ''}</label>` : ''}
+  ${s.status !== 'vendu' && s.status !== 'retourne' && s.status !== 'retire' ? (NAMES.length ? `<label>🟢 En ligne sur${s.online ? ' (depuis le ' + dfr(s.online) + ')' : ''}</label><div class="chips accs">${NAMES.map(n => `<label class="chip acck"><input type="checkbox" name="acc" value="${esc(n)}" ${(s.acc || []).includes(n) ? 'checked' : ''}>${esc(n)}</label>`).join('')}</div>` : `<label class="chk"><input type="checkbox" name="online" id="onl" ${s.online ? 'checked' : ''}> 🟢 En ligne sur Vinted${s.online ? ' depuis le ' + dfr(s.online) : ''}</label>`) : ''}
+  ${NAMES.length ? `<div id="soldBox"><label>Vendu sur</label><select name="soldAcc"><option value="">—</option>${NAMES.concat(s.soldAcc && !NAMES.includes(s.soldAcc) ? [s.soldAcc] : []).map(n => `<option ${(s.soldAcc || ((s.acc || []).length === 1 ? s.acc[0] : '')) === n ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div>` : ''}
+  ${(s.toRemove || []).length ? `<div class="auto">⚠️ Encore en ligne sur : <b>${esc(s.toRemove.join(', '))}</b><div class="btns" style="margin-top:6px">${s.toRemove.map(n => `<button type="button" class="b sec" data-rmacc="${s.id}|${esc(n)}">✓ Retiré de ${esc(n)}</button>`).join('')}</div></div>` : ''}
   <label>Commande d'origine</label><select name="orderId"><option value="">— aucune —</option>${DB.achats.slice().sort((x, y) => (y.date || '').localeCompare(x.date || '')).map(o => `<option value="${o.id}" ${o.id === s.orderId ? 'selected' : ''}>${esc(o.site)} · ${dfr(o.date)}${o.num ? ' · ' + esc(o.num) : ''} · ${eur(num(o.paid))}</option>`).join('')}</select>
+  ${(s.prices || []).length > 1 ? `<div class="s" style="margin-top:6px">💸 ${s.prices.map(x => eur(x.p) + ' <span class="mut">(' + dfr(x.d) + ')</span>').join(' → ')}</div>` : ''}
   <div class="auto" id="auto"></div>
   <div class="btns">${id ? '<button type="button" class="b del" id="del">Suppr.</button>' : ''}<button type="button" class="b sec" id="cx">Annuler</button><button class="b">OK</button></div>
   ${id && s.status === 'stock' ? '<div class="btns"><button type="button" class="b sec" id="ret">↩️ Marquer retourné</button></div>' : ''}
@@ -320,14 +333,17 @@ function formStock(id) {
   <div id="annBox" class="auto" hidden><label style="margin-top:0">État</label><select name="etat" id="annEtat">${ETATS.map(e => `<option ${(s.etat || ETATS[0]) === e ? 'selected' : ''}>${e}</option>`).join('')}</select>
   <label>Titre</label><div class="cp"><input id="annT"><button type="button" class="b sec" data-copy="annT">Copier</button></div>
   <label>Description</label><textarea id="annD" rows="9"></textarea><div class="btns" style="margin-top:6px"><button type="button" class="b sec" data-copy="annD">Copier la description</button></div>
-  <div class="s" style="margin-top:8px">Prix conseillé : <b id="annP" style="color:var(--acc2)"></b></div>${s.online ? '' : '<div class="btns" style="margin-top:8px"><button type="button" class="b" id="annPost">✅ Annonce postée : marquer en ligne</button></div>'}</div>` : `<input type="hidden" name="etat" value="${esc(s.etat || '')}">`}</form>`;
+  <div class="s" style="margin-top:8px">Prix conseillé : <b id="annP" style="color:var(--acc2)"></b></div>
+  <div class="btns" style="margin-top:8px">${NAMES.length ? `<select id="shAcc" style="flex:1;width:auto">${NAMES.map(n => `<option ${((s.acc || []).length ? NAMES.find(x => !s.acc.includes(x)) || s.acc[0] : NAMES[0]) === n ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>` : ''}<button type="button" class="b" id="shBtn" style="flex:2">📤 Partager vers Vinted</button></div><div class="s" id="shMsg"></div>
+  ${NAMES.length ? '<div class="btns" style="margin-top:8px"><button type="button" class="b sec" id="annPost">✅ Postée sur ce compte : marquer en ligne</button></div>' : s.online ? '' : '<div class="btns" style="margin-top:8px"><button type="button" class="b" id="annPost">✅ Annonce postée : marquer en ligne</button></div>'}</div>` : `<input type="hidden" name="etat" value="${esc(s.etat || '')}">`}</form>`;
   const f = $('#f');
   let photos = photosOf(s);
   const drawPh = () => {
-    $('#phg').innerHTML = photos.map((p, i) => `<div class="ph${i ? '' : ' main'}"><img src="${p}" alt="" data-big="${i}">${i ? `<button type="button" class="phb phm" data-main="${i}" title="Photo principale">★</button>` : ''}<button type="button" class="phb" data-rm="${i}" title="Retirer">✕</button></div>`).join('');
+    $('#phg').innerHTML = photos.map((p, i) => `<div class="ph${i ? '' : ' main'}"><img src="${p}" alt="" data-big="${i}">${i ? `<button type="button" class="phb phm" data-main="${i}" title="Photo principale">★</button>` : ''}<button type="button" class="phb phr" data-rot="${i}" title="Tourner">⟳</button><button type="button" class="phb" data-rm="${i}" title="Retirer">✕</button></div>`).join('');
     $('#phAdd').hidden = photos.length >= MAXPH;
     $('#phg').querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { photos.splice(+b.dataset.rm, 1); drawPh(); });
     $('#phg').querySelectorAll('[data-main]').forEach(b => b.onclick = () => { photos.unshift(photos.splice(+b.dataset.main, 1)[0]); drawPh(); });
+    $('#phg').querySelectorAll('[data-rot]').forEach(b => b.onclick = async () => { const i = +b.dataset.rot; photos[i] = await rotatePhoto(photos[i]); drawPh(); });
     $('#phg').querySelectorAll('[data-big]').forEach(im => im.onclick = () => bigPhoto(photos, +im.dataset.big));
   };
   const takePh = async files => {
@@ -346,14 +362,28 @@ function formStock(id) {
     $('#auto').innerHTML = p === null ? `Bénéfice : — (non vendu)${num(d.get('buy')) > 0 ? ` · selon tes ventes (${(r => r === null ? RATE : r)(brandRate((d.get('brand') || '').trim().toUpperCase()))} %) : ${eur(num(d.get('buy')) * ((r => r === null ? RATE : r)(brandRate((d.get('brand') || '').trim().toUpperCase()))) / 100)} · prix conseillé : <b style="color:var(--acc2)">${eur(Math.max(num(d.get('expected')), num(d.get('buy')) * ((r => r === null ? RATE : r)(brandRate((d.get('brand') || '').trim().toUpperCase()))) / 100))}</b>` : ''}` : `Bénéfice : <b class="${p < 0 ? 'neg' : 'pos'}">${eur(p)}</b>` + (num(d.get('buy')) > 0 ? ` · vendu à <b>${Math.round(num(d.get('real')) / num(d.get('buy')) * 100)} %</b> du prix d’achat` : ''); };
   f.oninput = upd; upd();
   const annFill = () => { const d = Object.fromEntries(new FormData(f)), dr = baisse(s), a = annonce(d, d.etat || ETATS[0], dr); $('#annT').value = a.titre; $('#annD').value = a.desc; $('#annP').textContent = eur(a.prix) + (dr ? ` (−${dr} % : ${ageDays(s)} j en stock, sans baisse ${eur(a.base)})` : ''); };
-  if ($('#annPost')) $('#annPost').onclick = () => { $('#onl').checked = true; f.requestSubmit(); };
+  if ($('#annPost')) $('#annPost').onclick = () => { const pr = Math.ceil(prixFinal(s)); if (pr > 0 && num(f.elements.expected.value) !== pr && (!num(f.elements.expected.value) || baisse(s))) f.elements.expected.value = pr; if (NAMES.length) { const c = [...f.querySelectorAll('input[name=acc]')].find(x => x.value === $('#shAcc').value); if (c) c.checked = true; } else $('#onl').checked = true; f.requestSubmit(); };
+  if ($('#shBtn')) $('#shBtn').onclick = async () => { const b = $('#shBtn'); annFill(); b.disabled = true; $('#shMsg').textContent = '…';
+    try { $('#shMsg').textContent = await shareListing(photos.slice(), $('#annT').value, $('#annD').value, NAMES.length ? $('#shAcc').value : ''); } catch (e) { $('#shMsg').textContent = 'Partage impossible : ' + e.message; } b.disabled = false; };
+  const soldVis = () => { const sb = $('#soldBox'); if (sb) sb.hidden = !(f.elements.status.value === 'vendu' || (s.qty > 1 && s.status !== 'vendu')); };
+  f.addEventListener('change', soldVis); soldVis();
+  f.querySelectorAll('[data-rmacc]').forEach(b => b.onclick = () => { rmAcc(b.dataset.rmacc); b.disabled = true; b.textContent = 'Retiré ✓'; });
   if ($('#annBtn')) { $('#annBtn').onclick = () => { const b = $('#annBox'); b.hidden = !b.hidden; if (!b.hidden) { annFill(); b.scrollIntoView({ block: 'nearest' }); } }; $('#annEtat').onchange = annFill; }
   f.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => { const v = $('#' + b.dataset.copy).value, t = b.textContent; navigator.clipboard.writeText(v).then(() => { b.textContent = 'Copié ✓'; setTimeout(() => b.textContent = t, 1500); }, () => alert('Copie impossible : sélectionne le texte et fais Ctrl+C.')); });
   f.onsubmit = () => {
     const d = Object.fromEntries(new FormData(f));
     const o = { ...s, online: d.online === 'on' ? (s.online || today()) : '', size: (d.size || '').trim(), etat: d.etat || s.etat || '', photo: photos[0] || '', photos: photos.length > 1 ? photos.slice() : undefined, added: s.added || today(), id: s.id || uid(), orderId: d.orderId, brand: d.brand.trim().toUpperCase(), type: d.type, model: d.model, buy: num(d.buy), expected: num(d.expected), real: num(d.real), qty: Math.max(1, +d.qty || 1), status: d.status, soldDate: d.soldDate };
     if (!o.photos) delete o.photos;
+    if (NAMES.length) {
+      if (f.querySelector('input[name=acc]')) { o.acc = new FormData(f).getAll('acc'); o.online = o.acc.length ? (s.online || today()) : ''; }
+      o.soldAcc = o.status === 'vendu' ? (d.soldAcc || '') : '';
+      if (o.status === 'vendu' && s.status !== 'vendu' && !o.soldAcc && (o.acc || []).length > 1) { alert('Choisis le compte Vinted où il a été vendu.'); f.elements.soldAcc.focus(); return false; }
+      if (!o.soldAcc) delete o.soldAcc;
+      if (o.status !== 'stock' && o.status !== 'attente' && (o.acc || []).length) closeListing(o, o.soldAcc);
+      if (!(o.acc || []).length) delete o.acc;
+    }
     if (o.status === 'vendu' && !o.soldDate) o.soldDate = new Date().toISOString().slice(0, 10);
+    notePrice(o, o.expected);
     o.removedDate = o.status === 'retire' ? (s.removedDate || today()) : '';
     if (o.status === 'retire') o.online = '';
     upsert(DB.stock, o); save(); render();
@@ -362,18 +392,19 @@ function formStock(id) {
   if (id) $('#del').onclick = () => { if (confirm('Supprimer cet article ?')) { DB.stock = DB.stock.filter(x => x.id !== id); save(); dlg.close(); render(); } };
   const rb = $('#ret');
   if (rb) rb.onclick = () => {
-    s.status = 'retourne'; const o = DB.achats.find(x => x.id === s.orderId); if (o) { o.returned = true; o.returnedDate = o.returnedDate || today(); }
+    s.status = 'retourne'; closeListing(s, ''); if (!(s.acc || []).length) delete s.acc; const o = DB.achats.find(x => x.id === s.orderId); if (o) { o.returned = true; o.returnedDate = o.returnedDate || today(); }
     save(); dlg.close(); render();
   };
   const rt = $('#retire');
   if (rt) rt.onclick = () => {
     if (!confirm('Retirer « ' + artName(s) + ' » du stock ?\nIl ne compte plus dans le stock ni dans les ventes. Tu pourras le remettre en stock avec le champ Statut.')) return;
-    s.status = 'retire'; s.removedDate = today(); s.online = ''; save(); dlg.close(); render();
+    s.status = 'retire'; s.removedDate = today(); s.online = ''; closeListing(s, ''); delete s.acc; save(); dlg.close(); render();
   };
   const s1 = $('#sell1');
   if (s1) s1.onclick = () => {
     const price = prompt('Prix de vente réel (€) pour 1 exemplaire :', s.expected || ''); if (price === null) return;
-    s.qty--; DB.stock.push({ ...s, id: uid(), qty: 1, status: 'vendu', real: num(price), soldDate: new Date().toISOString().slice(0, 10) }); s.online = '';
+    const sa = NAMES.length ? f.elements.soldAcc.value : '', c = { ...s, id: uid(), qty: 1, status: 'vendu', real: num(price), soldDate: new Date().toISOString().slice(0, 10) }; delete c.acc; delete c.toRemove; if (sa) c.soldAcc = sa; else delete c.soldAcc;
+    s.qty--; DB.stock.push(c); if (!(s.acc || []).length) s.online = '';
     save(); dlg.close(); render();
   };
   openPanel();
@@ -536,6 +567,8 @@ function action(a, t) {
   if (['cgo', 'cin', 'cup', 'cfg', 'cout'].includes(a)) { if (!window.cloudAct) return alert('Connexion impossible : vérifie internet.'); return window.cloudAct(a, ($('#cEmail') || {}).value, ($('#cPass') || {}).value); }
   if (a === 'rappels') { const r = parseInt($('#retd').value), f = parseInt($('#refd').value); if (!(r > 0 && f > 0)) return alert('Nombre de jours invalide.'); RETDAYS = r; REFDAYS = f; localStorage.setItem('resell-retdays', r); localStorage.setItem('resell-refdays', f); render(); return; }
   if (a === 'recap') return exportRecap();
+  if (a === 'express') return formExpress();
+  if (a === 'accAdd') { const n = ($('#accNew').value || '').trim().slice(0, 30); if (!n) return; if (accNames().includes(n)) return alert('Ce compte existe déjà.'); ACCS.push({ n, p: '' }); saveAccs(); render(); return; }
   if (a === 'goal') { GOAL = { ben: Math.max(0, r2(num($('#gBen').value))), n: Math.max(0, Math.round(num($('#gN').value))) }; localStorage.setItem('resell-goal', JSON.stringify(GOAL)); render(); return; }
   if (a === 'notif') {
     if (Notification.permission === 'granted') { localStorage.removeItem('resell-notif'); new Notification('Resell', { body: 'Les notifications fonctionnent. Tu seras prévenu des retours et remboursements à surveiller.', icon: 'icon-192.png' }); render(); return; }
@@ -595,16 +628,16 @@ function periodMonths() {
   return out;
 }
 function salesStats(months) {
-  const set = new Set(months), z = () => ({ n: 0, ca: 0, ben: 0, buy: 0, perdu: 0, reste: 0, trait: 0, nP: 0, nR: 0, nT: 0 }), by = Object.fromEntries(months.map(m => [m, z()])), brands = {}, tot = z();
+  const set = new Set(months), z = () => ({ n: 0, ca: 0, ben: 0, buy: 0, perdu: 0, reste: 0, trait: 0, nP: 0, nR: 0, nT: 0 }), by = Object.fromEntries(months.map(m => [m, z()])), brands = {}, accs = {}, tot = z();
   for (const s of DB.stock) {
     if (s.status !== 'vendu' || !s.soldDate || !set.has(s.soldDate.slice(0, 7))) continue;
-    const q = s.qty || 1, b = brands[s.brand || '—'] = brands[s.brand || '—'] || z();
-    for (const m of [by[s.soldDate.slice(0, 7)], b, tot]) { m.n += q; m.ca += num(s.real) * q; m.ben += profit(s); m.buy += num(s.buy) * q; }
+    const q = s.qty || 1, b = brands[s.brand || '—'] = brands[s.brand || '—'] || z(), ac = accs[s.soldAcc || ''] = accs[s.soldAcc || ''] || z();
+    for (const m of [by[s.soldDate.slice(0, 7)], b, ac, tot]) { m.n += q; m.ca += num(s.real) * q; m.ben += profit(s); m.buy += num(s.buy) * q; }
   }
   const ords = DB.achats.filter(a => a.date && set.has(a.date.slice(0, 7)));
   for (const a of ords) { const c = calcAchat(a), m = by[a.date.slice(0, 7)]; if (c.perdu > 0) { m.perdu += c.perdu; m.nP++; } if (c.reste > 0) { m.reste += c.reste; m.nR++; } const t = aTraiter(a); if (t > 0) { m.trait += t; m.nT++; } }
   const ach = { n: ords.length, paid: ords.reduce((t, a) => t + num(a.paid), 0), ref: ords.reduce((t, a) => t + num(a.refunded), 0), reste: ords.reduce((t, a) => t + calcAchat(a).reste, 0), perdu: ords.reduce((t, a) => t + (calcAchat(a).perdu || 0), 0), trait: ords.reduce((t, a) => t + aTraiter(a), 0) };
-  return { by, brands, tot, ach };
+  return { by, brands, accs, tot, ach };
 }
 /* commande pas encore remboursée ni passée en attente : tout le montant payé reste à traiter */
 const aTraiter = a => { const c = calcAchat(a); return c.statut === 'À traiter' && !c.reste ? Math.max(0, num(a.paid)) : 0; };
@@ -634,6 +667,8 @@ function vVentes() {
   ${st.ach.perdu + st.ach.reste + st.ach.trait > 0 ? lossSvg(st.by) + `<table class="tbl" style="margin-top:8px"><tr><th>Mois</th><th>Perdu</th><th>En attente</th><th>À traiter</th><th>Total</th></tr>${months.slice().reverse().filter(m => st.by[m].perdu + st.by[m].reste + st.by[m].trait > 0).map(m => { const x = st.by[m]; return `<tr><td>${mLabel(m)}</td><td class="${x.perdu ? 'neg' : ''}">${eur(x.perdu)}${x.nP ? ` <span class="s">(${x.nP} cde${x.nP > 1 ? 's' : ''})</span>` : ''}</td><td>${eur(x.reste)}${x.nR ? ` <span class="s">(${x.nR} cde${x.nR > 1 ? 's' : ''})</span>` : ''}</td><td>${eur(x.trait)}${x.nT ? ` <span class="s">(${x.nT} cde${x.nT > 1 ? 's' : ''})</span>` : ''}</td><td><b>${eur(x.perdu + x.reste + x.trait)}</b></td></tr>`; }).join('')}<tr class="totr"><td>Total</td><td class="neg">${eur(st.ach.perdu)}</td><td>${eur(st.ach.reste)}</td><td>${eur(st.ach.trait)}</td><td>${eur(st.ach.perdu + st.ach.reste + st.ach.trait)}</td></tr></table>` : `<p>Aucune perte ${per}.</p>`}</div>
   <div class="card"><h3>📅 Détail par mois</h3><table class="tbl"><tr><th>Mois</th><th>Ventes</th><th>CA</th><th>Bénéfice</th></tr>${months.slice().reverse().map(m => { const x = st.by[m]; return `<tr class="${x.n ? '' : 'mut'}"><td>${mLabel(m)}</td><td>${x.n}</td><td>${eur(x.ca)}</td><td>${eur(x.ben)}</td></tr>`; }).join('')}<tr class="totr"><td>Total</td><td>${T.n}</td><td>${eur(T.ca)}</td><td>${eur(T.ben)}</td></tr></table>${sansDate ? `<div class="s" style="margin-top:6px">${sansDate} vente${sansDate > 1 ? 's' : ''} sans date de vente, non comptée${sansDate > 1 ? 's' : ''} ici.</div>` : ''}</div>
   <div class="card"><h3>🏷️ Par marque</h3>${marques.length ? `<table class="tbl"><tr><th>Marque</th><th>Ventes</th><th>CA</th><th>% achat</th><th>Vendu en</th></tr>${marques.map(([b, x]) => `<tr><td>${esc(b)}</td><td>${x.n}</td><td>${eur(x.ca)}</td><td>${x.buy > 0 ? Math.round(x.ca / x.buy * 100) + ' %' : '—'}</td><td>${(d => d === null ? '—' : d + ' j')(brandDelay(b))}</td></tr>`).join('')}</table><div class="s" style="margin-top:6px">Vendu en : nombre moyen de jours entre la réception et la vente, sur toutes tes ventes de la marque.</div>` : `<p>Aucune vente ${per}.</p>`}</div>
+  ${rebuyCard()}${priceHistCard()}
+  ${accNames().length || Object.keys(st.accs).some(Boolean) ? `<div class="card"><h3>👤 Par compte Vinted</h3><table class="tbl"><tr><th>Compte</th><th>Ventes</th><th>CA</th><th>Bénéfice</th></tr>${Object.entries(st.accs).sort((a, b) => b[1].ca - a[1].ca).map(([k, x]) => `<tr><td>${k ? esc(k) : 'Sans compte'}</td><td>${x.n}</td><td>${eur(x.ca)}</td><td>${eur(x.ben)}</td></tr>`).join('')}</table></div>` : ''}${dac7Card()}
   <div class="card"><h3>🧾 Récap ${vYear || 'des 12 derniers mois'}</h3>
   ${line('Ventes', T.n + ' · ' + eur(T.ca))}${line('Panier moyen', T.n ? eur(T.ca / T.n) : '—')}${line('Vendus en moyenne à', T.buy > 0 ? Math.round(T.ca / T.buy * 100) + ' % du prix d’achat' : '—')}
   ${line('Commandes passées', st.ach.n + ' · ' + eur(st.ach.paid))}${line('Remboursé sur ces commandes', eur(st.ach.ref), 'pos')}${line('Reste à rembourser', eur(st.ach.reste))}${line('À traiter', eur(st.ach.trait))}${line('Jamais remboursé', eur(st.ach.perdu), st.ach.perdu ? 'neg' : '')}
@@ -646,9 +681,185 @@ function exportRecap() {
     ['Total', T.n, fr(r2(T.ca)), fr(r2(T.ben)), fr(r2(T.buy)), fr(r2(st.ach.perdu)), fr(r2(st.ach.reste)), fr(r2(st.ach.trait)), fr(r2(st.ach.perdu + st.ach.reste + st.ach.trait))], [],
     ['Marque', 'Ventes', 'CA', 'Bénéfice', '% du prix d’achat'], ...Object.entries(st.brands).sort((a, b) => b[1].ca - a[1].ca).map(([b, x]) => [b, x.n, fr(r2(x.ca)), fr(r2(x.ben)), x.buy > 0 ? Math.round(x.ca / x.buy * 100) + ' %' : '']), [],
     ['Commandes passées', st.ach.n], ['Montant payé', fr(r2(st.ach.paid))], ['Remboursé', fr(r2(st.ach.ref))], ['Reste à rembourser', fr(r2(st.ach.reste))], ['À traiter', fr(r2(st.ach.trait))], ['Jamais remboursé', fr(r2(st.ach.perdu))], [],
-    ['Ventes détaillées'], ['Date de vente', 'Marque', 'Type', 'Couleur/Modèle', 'Taille', 'Quantité', 'Prix achat', 'Prix vente', 'Bénéfice'],
-    ...DB.stock.filter(s => s.status === 'vendu' && s.soldDate && months.includes(s.soldDate.slice(0, 7))).sort((a, b) => a.soldDate.localeCompare(b.soldDate)).map(s => [dfr(s.soldDate), s.brand, s.type, s.model, s.size || '', s.qty || 1, fr(s.buy), fr(s.real), fr(r2(profit(s)))])];
+    ['Ventes détaillées'], ['Date de vente', 'Marque', 'Type', 'Couleur/Modèle', 'Taille', 'Quantité', 'Prix achat', 'Prix vente', 'Bénéfice', 'Compte Vinted'],
+    ...DB.stock.filter(s => s.status === 'vendu' && s.soldDate && months.includes(s.soldDate.slice(0, 7))).sort((a, b) => a.soldDate.localeCompare(b.soldDate)).map(s => [dfr(s.soldDate), s.brand, s.type, s.model, s.size || '', s.qty || 1, fr(s.buy), fr(s.real), fr(r2(profit(s))), s.soldAcc || ''])];
   download('recap-resell-' + (vYear || '12-derniers-mois') + '.csv', toCSV(rows));
+}
+
+/* ---------- comptes Vinted ---------- */
+// liste sur l'appareil [{n: nom, p: profil Chrome}] + noms déjà portés par les articles (synchronisés)
+let ACCS = []; try { ACCS = JSON.parse(localStorage.getItem('resell-accs') || '[]').filter(a => a && a.n); } catch (e) {}
+const saveAccs = () => localStorage.setItem('resell-accs', JSON.stringify(ACCS));
+let fAcc = '';
+function accNames() {
+  const out = ACCS.map(a => a.n), seen = new Set(out), more = new Set();
+  for (const x of DB.stock) for (const n of [...(x.acc || []), ...(x.toRemove || [])]) if (n && !seen.has(n)) more.add(n);
+  return out.concat([...more].sort());
+}
+const accProf = n => (ACCS.find(a => a.n === n) || {}).p || '';
+/* l'article quitte la vente : les autres comptes où il est en ligne sont à retirer */
+function closeListing(o, soldOn) {
+  const r = [...new Set([...(o.toRemove || []), ...(o.acc || []).filter(n => n !== soldOn)])];
+  o.acc = []; if (r.length) o.toRemove = r; else delete o.toRemove;
+}
+function rmAcc(v) {
+  const i = v.indexOf('|'), s = DB.stock.find(x => x.id === v.slice(0, i)), n = v.slice(i + 1); if (!s) return;
+  s.toRemove = (s.toRemove || []).filter(x => x !== n); if (!s.toRemove.length) delete s.toRemove; save();
+}
+const accMatch = s => !fAcc || (s.acc || []).includes(fAcc) || s.soldAcc === fAcc || (s.toRemove || []).includes(fAcc);
+const accTags = s => {
+  const t = (s.status === 'vendu' ? (s.soldAcc ? [s.soldAcc] : []) : (s.acc || [])).map(n => `<span class="ptag">${esc(n)}</span>`).join('') + ((s.toRemove || []).length ? `<span class="ptag warn">⚠️ retirer : ${esc(s.toRemove.join(', '))}</span>` : '');
+  return t ? `<div class="ptags">${t}</div>` : '';
+};
+function removeCard() {
+  const L = DB.stock.filter(s => (s.toRemove || []).length);
+  if (!L.length) return '';
+  return `<div class="card"><h3>⚠️ À retirer de Vinted (${L.length})</h3>${L.map(s => `<div class="res" data-os="${s.id}"><div class="row"><span><b>${esc(s.brand)}</b> · ${esc(artName(s))}${s.size ? ' · ' + esc(s.size) : ''}</span><span class="s">${STLAB[s.status] || ''}${s.soldAcc ? ' sur ' + esc(s.soldAcc) : ''}</span></div><div class="btns" style="margin-top:6px">${s.toRemove.map(n => `<button type="button" class="b sec" data-rmacc="${s.id}|${esc(n)}">✓ Retiré de ${esc(n)}</button>`).join('')}</div></div>`).join('')}</div>`;
+}
+/* DAC7 : Vinted déclare un compte dès 30 ventes ou 2 000 € dans l'année civile (un lot = une vente) */
+function dac7(year) {
+  const by = {};
+  for (const s of DB.stock) {
+    if (s.status !== 'vendu' || !(s.soldDate || '').startsWith(year)) continue;
+    const k = s.soldAcc || '', x = by[k] = by[k] || { n: 0, ca: 0, lots: new Set() };
+    x.ca += num(s.real) * (s.qty || 1);
+    if (s.lot) { if (!x.lots.has(s.lot)) { x.lots.add(s.lot); x.n++; } } else x.n++;
+  }
+  return by;
+}
+function dac7Card() {
+  const names = accNames(); if (!names.length) return '';
+  const y = vYear || today().slice(0, 4), by = dac7(y), keys = names.concat(Object.keys(by).filter(k => !names.includes(k)).sort());
+  return `<div class="card"><h3>🧾 Seuil DAC7 ${y} · par compte</h3>${keys.map(k => { const x = by[k] || { n: 0, ca: 0 }, hit = x.n >= 30 || x.ca >= 2000, p = Math.max(x.n / 30, x.ca / 2000);
+    return `<div class="row s" style="margin-top:10px"><span><b>${k ? esc(k) : 'Sans compte'}</b> · ${x.n}/30 ventes · ${eur(x.ca)} / 2 000 €</span><b class="${hit ? 'neg' : ''}">${hit ? '⚠️ seuil atteint' : Math.round(p * 100) + ' %'}</b></div><div class="prog"><i style="width:${Math.min(100, Math.round(p * 100))}%${hit ? ';background:var(--ko)' : p >= .8 ? ';background:var(--wa)' : ''}"></i></div>`; }).join('')}</div>`;
+}
+function accCard() {
+  const names = accNames();
+  const opt = (n, cur) => PROFS && PROFS.length ? `<select data-accprof="${esc(n)}" style="width:auto;flex:1"><option value="">Profil Chrome…</option>${PROFS.map(p => `<option value="${esc(p.dir)}" ${cur === p.dir ? 'selected' : ''}>${esc(p.nom)}${PROFS.filter(x => x.nom === p.nom).length > 1 ? ' (' + esc(p.dir) + ')' : ''}</option>`).join('')}</select>` : '';
+  return `<div class="card"><h3>👤 Comptes Vinted</h3>${names.map(n => `<div class="accrow"><input data-accren="${esc(n)}" value="${esc(n)}">${DESK ? opt(n, accProf(n)) : ''}<button type="button" class="b sec" data-accdel="${esc(n)}">✕</button></div>`).join('')}
+  <div class="accrow"><input id="accNew" placeholder="Nom du compte" autocomplete="off"><button type="button" class="b" data-a="accAdd">Ajouter</button></div></div>`;
+}
+let PROFS = null;
+function loadProfs() {
+  if (!DESK || PROFS) return;
+  PROFS = [];
+  fetch('/profils', { headers: { 'X-Token': window.RESELL_APP.token } }).then(r => r.json()).then(j => { PROFS = j.profils || []; if (view === 'data' && !dlg.open) render(); }).catch(() => {});
+}
+function renameAcc(old, nw) {
+  nw = nw.trim(); if (!nw || nw === old) return render();
+  if (accNames().includes(nw)) { alert('Ce compte existe déjà.'); return render(); }
+  const a = ACCS.find(x => x.n === old); if (a) a.n = nw; else ACCS.push({ n: nw, p: '' });
+  for (const s of DB.stock) {
+    if ((s.acc || []).includes(old)) s.acc = s.acc.map(x => x === old ? nw : x);
+    if ((s.toRemove || []).includes(old)) s.toRemove = s.toRemove.map(x => x === old ? nw : x);
+    if (s.soldAcc === old) s.soldAcc = nw;
+  }
+  if (fAcc === old) fAcc = nw;
+  saveAccs(); save(); render();
+}
+function dataFile(p, i) {
+  const m = p.match(/^data:(image\/(\w+));base64,(.*)$/), b = atob(m[3]), u = new Uint8Array(b.length);
+  for (let k = 0; k < b.length; k++) u[k] = b.charCodeAt(k);
+  return new File([u], 'photo_' + (i + 1) + '.' + (m[2] === 'jpeg' ? 'jpg' : m[2]), { type: m[1] });
+}
+/* partage : texte copié ; PC = photos dans un dossier ouvert + Vinted dans le profil Chrome du compte ; téléphone = menu Partager */
+async function shareListing(photos, titre, desc, acc) {
+  const txt = titre + '\n\n' + desc;
+  const cp = navigator.clipboard ? navigator.clipboard.writeText(txt).then(() => true, () => false) : Promise.resolve(false);
+  if (DESK) {
+    const r = await fetch('/partage', { method: 'POST', headers: { 'X-Token': window.RESELL_APP.token, 'Content-Type': 'application/json' }, body: JSON.stringify({ nom: titre, titre, desc, photos, profil: accProf(acc) }) });
+    const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.erreur || 'erreur');
+    return ((await cp) ? 'Texte copié · ' : '') + 'photos dans le dossier ouvert' + (accProf(acc) ? ' · Vinted ouvert sur ' + acc : '');
+  }
+  const files = photos.map(dataFile);
+  if (files.length && navigator.canShare && navigator.canShare({ files })) {
+    try { await navigator.share({ files, title: titre, text: txt }); } catch (e) { if (e.name === 'AbortError') return ''; throw e; }
+    return ((await cp) ? 'Texte copié : colle-le dans la description' : '') + (acc ? ' · compte : ' + acc : '');
+  }
+  files.forEach((f, i) => setTimeout(() => { const a = document.createElement('a'); a.href = photos[i]; a.download = f.name; a.click(); }, i * 300));
+  return (files.length ? 'Photos enregistrées' : 'Aucune photo') + ((await cp) ? ' · texte copié' : '') + (acc ? ' · compte : ' + acc : '');
+}
+
+/* ---------- historique des prix ---------- */
+// s.prices = [{d, p}] : chaque prix demandé (prix espéré), le premier = prix de mise en vente
+function notePrice(o, p) {
+  p = r2(num(p)); if (!(p > 0)) return;
+  const L = o.prices || [], last = L[L.length - 1];
+  if (last && last.p === p) return;
+  if (o.status === 'vendu' && last) return; // le prix de vente réel n'est pas un prix demandé
+  o.prices = L.concat([{ d: today(), p }]).slice(-20);
+}
+function priceHistCard() {
+  const S = DB.stock.filter(s => s.status === 'vendu' && s.soldDate && (s.prices || []).length);
+  if (!S.length) return '';
+  const avg = a => a.length ? a.reduce((t, x) => t + x, 0) / a.length : null;
+  const nDrop = s => s.prices.filter((x, i) => i && x.p < s.prices[i - 1].p).length;
+  const withDrop = S.filter(s => nDrop(s) > 0), noDrop = S.filter(s => !nDrop(s));
+  const days = L => avg(L.map(s => Math.max(0, daysBetween(s.online || s.prices[0].d, s.soldDate))));
+  const ofFirst = L => avg(L.filter(s => s.prices[0].p > 0).map(s => num(s.real) / s.prices[0].p * 100));
+  const line = (l, v) => `<div class="row s" style="padding:3px 0"><span>${l}</span><b>${v}</b></div>`;
+  const j = v => v === null ? '—' : Math.round(v) + ' j', pc = v => v === null ? '—' : Math.round(v) + ' %';
+  const grp = L => L.length + (L.length ? ' · en ' + j(days(L)) + ' · à ' + pc(ofFirst(L)) + ' du 1er prix' : '');
+  return `<div class="card"><h3>💸 Prix et délais de vente</h3>${line('Vendus sans baisse', grp(noDrop))}${line('Vendus après baisse', grp(withDrop))}${line('Baisses par article vendu', (avg(S.map(nDrop)) || 0).toFixed(1).replace('.', ','))}</div>`;
+}
+
+/* ---------- quoi racheter ---------- */
+let QR = 'mod';
+function rebuyCard() {
+  const key = { mod: s => (s.brand || '—') + ' · ' + (noBrand(baseModel(s.model) || artName(s), s.brand) || s.type || '—'), brand: s => s.brand || '—', size: s => sizeOf(s) || '—' }[QR];
+  const G = {};
+  for (const s of DB.stock) {
+    if (s.status !== 'vendu' && s.status !== 'stock') continue;
+    const k = key(s), g = G[k] = G[k] || { n: 0, ca: 0, buy: 0, del: [], st: 0, dort: 0 }, q = s.qty || 1;
+    if (s.status === 'vendu') { g.n += q; g.ca += num(s.real) * q; g.buy += num(s.buy) * q; const d = stockSince(s); if (d && s.soldDate) g.del.push(Math.max(0, daysBetween(d, s.soldDate))); }
+    else { g.st += q; if (ageDays(s) >= 60) g.dort += q; }
+  }
+  const R = Object.entries(G).map(([k, g]) => { const pct = g.buy > 0 ? g.ca / g.buy * 100 : null, del = g.del.length ? g.del.reduce((t, x) => t + x, 0) / g.del.length : null;
+    return { k, ...g, pct, del, score: g.n * ((pct || 60) / 100) * 30 / Math.max(10, del === null ? 60 : del) / (1 + g.dort) }; });
+  const top = R.filter(x => x.n >= 2 && x.k !== '—').sort((a, b) => b.score - a.score).slice(0, 8);
+  const sleep = R.filter(x => x.dort > 0).sort((a, b) => b.dort - a.dort || a.n - b.n).slice(0, 6);
+  const row = (x, last) => `<tr><td>${esc(x.k)}</td><td>${x.n}</td><td>${x.pct === null ? '—' : Math.round(x.pct) + ' %'}</td><td>${x.del === null ? '—' : Math.round(x.del) + ' j'}</td><td>${last || ''}</td></tr>`;
+  return `<div class="card"><h3>🛒 Quoi racheter</h3><div class="chips">${[['mod', 'Modèles'], ['brand', 'Marques'], ['size', 'Tailles']].map(([k, l]) => `<span class="chip ${QR === k ? 'on' : ''}" data-qr="${k}">${l}</span>`).join('')}</div>
+  ${top.length ? `<table class="tbl"><tr><th>✅ Se vend bien</th><th>Vendus</th><th>% achat</th><th>Délai</th><th>Stock</th></tr>${top.map(x => row(x, x.st)).join('')}</table>` : '<p>Pas encore assez de ventes (2 minimum).</p>'}
+  ${sleep.length ? `<table class="tbl" style="margin-top:10px"><tr><th>💤 Dort (+60 j)</th><th>Vendus</th><th>% achat</th><th>Délai</th><th>Dort</th></tr>${sleep.map(x => row(x, x.dort)).join('')}</table>` : ''}</div>`;
+}
+
+/* ---------- ajout express (déballage) ---------- */
+let XP = { brand: '', order: '' };
+function formExpress() {
+  const cnt = {}; DB.stock.slice(0, 300).forEach(s => { if (s.brand) cnt[s.brand] = (cnt[s.brand] || 0) + 1; });
+  const brands = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a]).slice(0, 8);
+  const orders = DB.achats.slice().sort((x, y) => (y.date || '').localeCompare(x.date || '')).slice(0, 15);
+  let photos = [];
+  dlg.innerHTML = `<form method="dialog" id="f"><h3 style="margin:0">⚡ Ajout express</h3>
+  <div class="phgal" id="phg"></div><div class="btns" style="margin-top:6px"><button type="button" class="b" id="xCam">📷 Photo</button></div><input type="file" id="xph" accept="image/*" capture="environment" hidden><input type="file" id="xph2" accept="image/*" multiple hidden>
+  <label>Marque</label><div class="chips">${brands.map(b => `<span class="chip ${XP.brand === b ? 'on' : ''}" data-xb="${esc(b)}">${esc(b)}</span>`).join('')}</div><input name="brand" value="${esc(XP.brand)}" autocomplete="off">
+  <label>Taille</label><div class="chips">${TAILLES.map(t => `<span class="chip" data-xs="${t}">${t}</span>`).join('')}</div><input name="size" autocomplete="off">
+  <div class="g2"><div><label>Type / modèle</label><input name="model" placeholder="facultatif"></div><div><label>Prix d'achat €</label><input name="buy" inputmode="decimal" placeholder="facultatif"></div></div>
+  <label>Commande</label><select name="orderId"><option value="">— aucune —</option>${orders.map(o => `<option value="${o.id}" ${o.id === XP.order ? 'selected' : ''}>${esc(o.site)} · ${dfr(o.date)}${o.num ? ' · ' + esc(o.num) : ''}</option>`).join('')}</select>
+  <div class="s" id="xMsg"></div>
+  <div class="btns"><button type="button" class="b sec" id="cx">Fermer</button><button type="button" class="b sec" id="xNext">Ajouter + suivant</button><button class="b">Ajouter</button></div></form>`;
+  const f = $('#f');
+  const drawPh = () => { $('#phg').innerHTML = photos.map((p, i) => `<div class="ph${i ? '' : ' main'}"><img src="${p}" alt=""><button type="button" class="phb phr" data-rot="${i}">⟳</button><button type="button" class="phb" data-rm="${i}">✕</button></div>`).join(''); $('#phg').querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { photos.splice(+b.dataset.rm, 1); drawPh(); }); $('#phg').querySelectorAll('[data-rot]').forEach(b => b.onclick = async () => { const i = +b.dataset.rot; photos[i] = await rotatePhoto(photos[i]); drawPh(); }); };
+  const take = async files => { for (const file of files) { if (!file || photos.length >= MAXPH) break; try { photos.push(await readPhoto(file)); } catch (e) { alert('Image illisible.'); } } drawPh(); };
+  $('#xCam').onclick = () => (matchMedia('(pointer:coarse)').matches ? $('#xph') : $('#xph2')).click();
+  $('#xph').onchange = $('#xph2').onchange = e => { take([...e.target.files]); e.target.value = ''; };
+  f.addEventListener('paste', e => { const it = [...((e.clipboardData || {}).items || [])].filter(x => x.type.startsWith('image/')); if (it.length) { e.preventDefault(); take(it.map(x => x.getAsFile())); } });
+  f.querySelectorAll('[data-xb]').forEach(c => c.onclick = () => { f.elements.brand.value = c.dataset.xb; f.querySelectorAll('[data-xb]').forEach(x => x.classList.toggle('on', x === c)); });
+  f.querySelectorAll('[data-xs]').forEach(c => c.onclick = () => { f.elements.size.value = c.dataset.xs; f.querySelectorAll('[data-xs]').forEach(x => x.classList.toggle('on', x === c)); });
+  const add = () => {
+    const d = Object.fromEntries(new FormData(f)), brand = (d.brand || '').trim().toUpperCase();
+    if (!brand) { $('#xMsg').textContent = 'Choisis une marque.'; f.elements.brand.focus(); return null; }
+    const o = DB.achats.find(x => x.id === d.orderId), model = (d.model || '').trim(), ty = (TYPES.find(([k]) => fold(' ' + model).includes(k)) || [])[1] || '';
+    const it = { id: uid(), brand, type: ty, model, size: (d.size || '').trim(), buy: num(d.buy), expected: 0, real: 0, qty: 1, status: o && !isReceived(o) ? 'attente' : 'stock', soldDate: '', orderId: d.orderId || '', added: today(), photo: photos[0] || '', etat: '' };
+    if (photos.length > 1) it.photos = photos.slice();
+    DB.stock.unshift(it); XP = { brand, order: d.orderId || '' }; save();
+    return it;
+  };
+  f.onsubmit = () => { if (!add()) return false; render(); };
+  $('#xNext').onclick = () => { const it = add(); if (!it) return; photos = []; drawPh(); ['size', 'model', 'buy'].forEach(k => f.elements[k].value = ''); f.querySelectorAll('[data-xs]').forEach(x => x.classList.remove('on')); $('#xMsg').textContent = '✓ ' + it.brand + (it.size ? ' · ' + it.size : '') + ' ajouté'; render(); };
+  $('#cx').onclick = () => dlg.close();
+  openPanel();
 }
 
 /* ---------- photo ---------- */
@@ -659,6 +870,10 @@ function bigPhoto(list, i) {
   const show = () => { o.innerHTML = `<img src="${list[i]}" alt="">${list.length > 1 ? `<button type="button" class="phnav" data-d="-1">‹</button><button type="button" class="phnav r" data-d="1">›</button><div class="phcount">${i + 1} / ${list.length}</div>` : ''}`; o.querySelectorAll('[data-d]').forEach(b => b.onclick = e => { e.stopPropagation(); i = (i + +b.dataset.d + list.length) % list.length; show(); }); };
   show(); o.onclick = () => o.remove();
   (dlg.open ? dlg : document.body).appendChild(o);
+}
+/* tourne une photo d'un quart de tour vers la droite */
+function rotatePhoto(p) {
+  return new Promise((res, rej) => { const img = new Image(); img.onload = () => { const c = document.createElement('canvas'); c.width = img.height; c.height = img.width; const x = c.getContext('2d'); x.translate(c.width, 0); x.rotate(Math.PI / 2); x.drawImage(img, 0, 0); res(c.toDataURL('image/jpeg', 0.85)); }; img.onerror = rej; img.src = p; });
 }
 function readPhoto(file) {
   return new Promise((res, rej) => {
@@ -752,7 +967,7 @@ function vAccueil() {
   <div><small>Bénéfice en ${mois}</small><b class="pos">${eur(x.ben)}</b></div>
   <div><small>En stock</small><b>${qte(inStock)}</b><div class="s" style="font-size:11px">≈ ${eur(pot)} à vendre</div></div>
   <div><small>Remb. en attente</small><b class="${reste > 0 ? 'neg' : ''}">${eur(reste)}</b>${perdu ? `<div class="s" style="font-size:11px">perdu ${eur(perdu)}</div>` : ''}</div></div>` +
-  alertsCard() + postCard() + goalCard() +
+  alertsCard() + removeCard() + postCard() + goalCard() +
   (att.length ? `<div class="card"><h3>🚚 En attente de livraison (${qte(att)})</h3>${[...new Set(att.map(s => s.orderId))].map(oid => { const o = DB.achats.find(a => a.id === oid); const n = att.filter(s => s.orderId === oid).length; return o ? `<div class="res" data-oa="${o.id}"><div class="row"><span><b>${esc(o.site)}</b>${o.num ? ' · ' + esc(o.num) : ''} · ${dfr(o.date)}</span><span>${n} article${n > 1 ? 's' : ''}</span></div></div>` : ''; }).join('')}</div>` : '') +
   `<div class="card"><h3>💤 Stock qui dort${dort.length ? ' (' + qte(dort) + ')' : ''}</h3>${dort.length ? dort.slice(0, 6).map(s => artRow(s, `<b class="${ageDays(s) >= 60 ? 'dort2' : 'dort'}">${ageDays(s)} j</b>`, 'À vendre ≈ ' + eur(prixFinal(s)))).join('') + (dort.length > 6 ? `<button class="b sec" data-go-dort style="width:100%;margin-top:8px">Voir les ${qte(dort)} articles</button>` : '') : '<p>Rien ne dort depuis plus de 30 jours.</p>'}</div>
   <div class="card"><h3>✅ Dernières ventes</h3>${recent.length ? recent.map(s => artRow(s, `<span>${dfr(s.soldDate)} · <b class="pos">${eur(num(s.real) * (s.qty || 1))}</b></span>`)).join('') : '<p>Aucune vente pour l’instant.</p>'}</div>`;
@@ -847,7 +1062,7 @@ function pcard(s) {
   const pill = { vendu: ['ok', 'Vendu'], retourne: ['off', 'Retourné'], retire: ['off', 'Retiré'], attente: ['bl', 'En attente'] }[st] || (s.online ? ['on', 'En ligne'] : ['st', 'En stock']);
   const price = st === 'vendu' ? `<span class="s ${p < 0 ? 'neg' : 'pos'}">${p >= 0 ? '+' : ''}${eur(p)}</span><b>${eur(num(s.real))}</b>` : st === 'stock' ? `${baisse(s) ? `<span class="s">−${baisse(s)} %</span>` : ''}<b>${eur(prixFinal(s))}</b>` : `<b class="mut">${eur(num(s.buy))}</b>`;
   return `<div class="item pc${LOT && LOT.has(s.id) ? ' sel' : ''}${st === 'retourne' || st === 'retire' ? ' pc-off' : ''}" data-id="${s.id}"><div class="pimg">${ph.length ? `<img src="${ph[0]}" alt="" loading="lazy">` : `<div class="pnoimg">${esc((s.brand || '?').slice(0, 1))}</div>`}<span class="pill p-${pill[0]}">${pill[1]}</span>${st === 'stock' && ageDays(s) >= 30 ? '<span class="pz">💤</span>' : ''}${s.qty > 1 ? `<span class="pq">×${s.qty}</span>` : ''}${ph.length > 1 ? `<span class="pn">📷 ${ph.length}</span>` : ''}</div>
-  <div class="pb"><div class="pbrand">${esc(s.brand)}</div><div class="pname">${esc(noBrand(baseModel(s.model) || artName(s), s.brand))}</div><div class="pmeta">${s.size ? `<span class="psize">${esc(s.size)}</span>` : ''}${price}</div></div></div>`;
+  <div class="pb"><div class="pbrand">${esc(s.brand)}</div><div class="pname">${esc(noBrand(baseModel(s.model) || artName(s), s.brand))}</div>${accTags(s)}<div class="pmeta">${s.size ? `<span class="psize">${esc(s.size)}</span>` : ''}${price}</div></div></div>`;
 }
 function stockList(list, card) {
   return `<div class="pgrid">${stockCards(list, card)}</div>`;
@@ -871,7 +1086,7 @@ function stockCards(list, card) {
 }
 let LOT = null;
 function lotBar() {
-  if (!LOT) return `<div class="btns" style="margin:0 0 10px"><button class="b sec" data-lot="start">🧺 Vendre en lot</button></div>`;
+  if (!LOT) return `<div class="btns" style="margin:0 0 10px"><button class="b" data-a="express">⚡ Ajout express</button><button class="b sec" data-lot="start">🧺 Vendre en lot</button></div>`;
   const L = DB.stock.filter(s => LOT.has(s.id)), base = L.reduce((t, s) => t + prixFinal(s), 0);
   return `<div class="card lotbar"><b>🧺 Vente en lot : ${L.length} article${L.length > 1 ? 's' : ''} choisi${L.length > 1 ? 's' : ''}</b>${L.length ? ` · prix conseillé du lot ≈ ${eur(base)}` : ''}<div class="s">Clique sur les articles en stock pour les ajouter ou les retirer.</div>
   <div class="btns" style="margin-top:10px"><button class="b sec" data-lot="cancel">Annuler</button><button class="b" data-lot="sell" ${L.length < 2 ? 'disabled' : ''}>Vendre ce lot</button></div></div>`;
@@ -883,6 +1098,7 @@ function lotAction(a) {
   const base = L.reduce((t, s) => t + prixFinal(s), 0);
   dlg.innerHTML = `<form method="dialog" id="f"><h3 style="margin:0">🧺 Vendre ${L.length} articles en lot</h3>
   <div class="g2"><div><label>Prix total du lot €</label><input name="total" inputmode="decimal" required value="${Math.round(base)}"></div><div><label>Date de vente</label><input name="date" type="date" value="${today()}"></div></div>
+  ${accNames().length ? `<label>Vendu sur</label><select name="soldAcc"><option value="">—</option>${accNames().map(n => `<option>${esc(n)}</option>`).join('')}</select>` : ''}
   <div class="auto" id="lotDet"></div>
   <div class="btns"><button type="button" class="b sec" id="cx">Annuler</button><button class="b">Vendre</button></div></form>`;
   const f = $('#f');
@@ -891,10 +1107,10 @@ function lotAction(a) {
   const upd = () => { const p = split(); $('#lotDet').innerHTML = '<b>Répartition (selon le prix conseillé de chaque article)</b>' + L.map((s, i) => `<div class="row s"><span>${esc(s.brand)} · ${esc(artName(s))}${s.qty > 1 ? ' (1 sur ' + s.qty + ')' : ''}</span><b>${eur(p[i])}</b></div>`).join(''); };
   f.oninput = upd; upd();
   f.onsubmit = () => {
-    const p = split(), date = f.elements.date.value || today(), lot = uid();
+    const p = split(), date = f.elements.date.value || today(), lot = uid(), sa = f.elements.soldAcc ? f.elements.soldAcc.value : '';
     L.forEach((s, i) => {
-      if ((s.qty || 1) > 1) { s.qty--; DB.stock.push({ ...s, id: uid(), qty: 1, status: 'vendu', real: p[i], soldDate: date, lot }); s.online = ''; }
-      else Object.assign(s, { status: 'vendu', real: p[i], soldDate: date, lot });
+      if ((s.qty || 1) > 1) { s.qty--; const c = { ...s, id: uid(), qty: 1, status: 'vendu', real: p[i], soldDate: date, lot }; delete c.acc; delete c.toRemove; if (sa) c.soldAcc = sa; DB.stock.push(c); if (!(s.acc || []).length) s.online = ''; }
+      else { Object.assign(s, { status: 'vendu', real: p[i], soldDate: date, lot }); if (sa) s.soldAcc = sa; if ((s.acc || []).length) { closeListing(s, sa); delete s.acc; } }
     });
     LOT = null; save(); render();
   };
