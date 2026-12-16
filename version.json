@@ -1,6 +1,6 @@
 {
-  "version": "1.32",
-  "sha256": "0f68d5ebe27638339b5f27f5c94d0508cde7a4a898fd3acdbc3d5803c1e8629d",
-  "signature": "WRgGxAPT1c+6xCJZymIhIowe120NOknMly6qhB3UhQrRxx5NqsrBOeLP37kxQAgx3k7U8IlKINKDIQX9t8mGINXPjKqf7HKr2Ea/b0hCjgDw2et9lWscX//QvwV6/WDdXrLRylR9BPfzbBA1g9EVpLic5geyeTq1eFrR8ab4veZmwm6DxUYH8v3cJlB58d3cxc/LG7vZsJ/A23jOkR+s578gpzgxy9z1JTAhrWhS/yPqcYiwtvLUJxZ6qxKYW0fNa2tHLV9pLdbMOIySqdA/6pHlfsWcwcaNhcCRTGn2axbtO4Au2V/XZjhQTdPevqxB7+nN/XjaclS6vxpqKGYG58RMi7ngIIm13JyONCjXf8nHDcCfZZ7FVqTf1I6ASk1nWfID4i7VfS/uF5vQU50rZmNgK18mB3D9T7lryxA5hsFz1FMJKuIZkIteRrzOke5Gw5l5c6dilym/yMNftflnS2DD0VYak+TuzdXvYfjdZteGju4cDXY2EZXobhrTJN6p",
-  "notes": "Comptes Vinted multiples (rappel À retirer, filtre, stats, DAC7 par compte), Partager vers Vinted (dossier photos + bon profil Chrome), Quoi racheter, Ajout express, historique des prix, rotation des photos"
+  "version": "1.33",
+  "sha256": "dcc6d71a0508a93c857c227436b304d21f4cf662f71293c7a92526f684553b95",
+  "signature": "MeEabRNuXM8oXx7dujAIN40uYPtOPVQxEiInnpCwEzswvl8CznCBDRd1MN0fislKuzPQ6LcEhmwmDEqUWs18bRy+W8KqOcv/bylS1bebsdEQEo2WdonN7+bvppsGGoQCQDu0f5Oagyod2N7ADuJAU3jvvstJ25cTPhe29d8Z4a80W2DKNcTw7LcB90Ol1xXGOZf5YTmnF9J4jKjezgpMv4KkbtoDlf71jSO9DDT/W33TzcezMTcvpXX/Exc9pmUytvwbLHPhLSR9qFl0rLlQuTqNUWYuoY675BgSYcddMDLJxkvLrBLF1J3e7KCTJj0mZynueXoONnl2/FyBO/WPSSsgeD0apfg5HO7b2LhSY9s5zNbNJgLQV5lfgd1lXxqAwL+rf2xhN9fZe1KXAMhjVvKWK+oxvqdMgNNfc2D3RC9pkHpYab0Ri5EvCA1/xmwLeU6UAOfxX+w509zg3/n1RuiVZeKhPTqxJvqr52Wdi5NH5LtR23ScPzS/9vAASRdZ",
+  "notes": "Nouveau design : fiche article plein écran, glisser les cartes, couleurs par compte, accueil tableau de bord, barre flottante, achats avec barre de remboursement"
 }
