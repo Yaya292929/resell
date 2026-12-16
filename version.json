@@ -1,6 +1,6 @@
 {
-  "version": "1.27",
-  "sha256": "d65b4d3c75f292b3c7b6605a2670d38f6bdf647568771c8d789926f925804186",
-  "signature": "C7MJUHRpDLTnUgS7Awz7McRhgucyM2nD6ZBHPpRbeCy/EA03c6wn2jV3jOFgSzV4CNCaXLy4arU1dI+tr3KRNSEjmrZ90wtlMBCAoR30OVWBD/tqtT9XQ2y1HCpMqzw/+lEtEs2VLA4YF43a1fjG2rDavi12YAyZwu45uauI1+EddOKDDJTXHPT52Jh7sx9pTwsfajSHU8pNYTruWhddXB2EX6Y5O86Q7KDgP3P0LD9s8sdgXEZ8xlaGewSBmvkBAKU3C6Tu+Kohsz3khRO94asBF6ZLbSAQmZerqsfMxavzL5iDkR0gJn3JmLibxvAeV3zbjfpfKmazXlqSVJA34cc2uir/yDrueh9J4Lxf6m6erfXpsMBoIHxsW9S4ASi9/dGO4NPphIY4zKrC4PHUg4Zs9yk0iWKXf/AbQNBGz4OXJ0lgPPLTgXadLRic2xKpvS3o/+R4xHireHqpUAk7B7f1QUHmKVWDx+P0jhdcB9UH7TtILQfvEb1lV3r6cE3B",
-  "notes": "Alerte « À mettre en vente » : te prévient quand un article, dans une taille, est en stock sans aucun exemplaire en ligne."
+  "version": "1.28",
+  "sha256": "bd5805e89ecddb9c7b1e5a180ee4755769feefc22a82421b956c7aef965afc25",
+  "signature": "o/QtTqnAOs6c8xQv50TsK7upLauB8/lTNhiMpKFkEvT9KLwSG1Qh+nZcKNuCzMJtSy5Ix6OBXTIzc4rp96SRtZIWWmx9y+Yby4jZWBSk0jgRzRfto/v+5AifQmiLyx6E72PipwV72nO0L5df8TgsVL93TIqDYNe0Syj+aIhWRO4a2DkClbkqAf/asK+a1R/I2m2VN/yJgdWjQEbBEGB/ezgrwQLuOG/QNH13gi96Q/8qHpPu/xDMaXrsXTvi641oy8f+ZbJTjjeShOHfeWeSUvq6ETtq9vYnPZR0Gkt5v1A7yk+wCyjxfUfzLF5CeYkXIoR/kIK6eYBlsbJS68lbf3HuhixCKc5QtVaYqrd/5suEWyEWkXD+BUEAMP2Sn/17+A7qM+lsl9vcUdAG0CbYjuofuA9xkLn4ZYoLz4IGQS2xpkI/o+ecdtmv/9KIcngATklnhq2SQ9VIZ69t+1xCrnz7lwMAYHxB23ADDQKufDIupgVzlOYKhA/UfXtzvF7f",
+  "notes": "Compte en ligne (Google ou email) : tes données sur PC et téléphone, synchronisées. Version téléphone : https://yaya292929.github.io/resell/ . Graphique des pertes : ajout des remboursements à traiter."
 }
