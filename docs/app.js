@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '1.29';
+const VERSION = '1.30';
 // ---------- Données ----------
 const KEY = 'resell-data-v1';
 let DB = { stock: [], achats: [] };
@@ -161,7 +161,7 @@ function render() {
   const gate = CLOUD && !CSTATE.email && CSTATE.phase !== 'nocloud';
   document.querySelector('nav').style.display = gate ? 'none' : '';
   $('#gs').style.display = gate ? 'none' : '';
-  if (gate) { $('#title').textContent = 'Resell'; $('#fab').style.display = 'none'; $('#app').innerHTML = `<div class="card"><h3>☁️ Connexion</h3>${CSTATE.phase === 'init' ? '<p>Connexion…</p>' : loginForm()}</div>${DESK ? `<div class="card"><p>Version ${VERSION}</p><div class="btns"><button class="b sec" id="updChk">Vérifier les mises à jour</button></div><div class="s" id="updMsg"></div></div>` : ''}`; bind(); return; }
+  if (gate) { $('#title').textContent = 'Resell'; $('#fab').style.display = 'none'; $('#app').innerHTML = `<div class="card"><h3>☁️ Connexion</h3>${CSTATE.phase === 'init' ? '<p>Connexion…</p>' : loginForm()}</div>${installCard()}${DESK ? `<div class="card"><p>Version ${VERSION}</p><div class="btns"><button class="b sec" id="updChk">Vérifier les mises à jour</button></div><div class="s" id="updMsg"></div></div>` : ''}`; bind(); return; }
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.v === view));
   $('#title').textContent = { accueil: 'Accueil', stock: 'Stock', achats: 'Achats & remboursements', ventes: 'Ventes', data: 'Données' }[view];
   $('#fab').style.display = view === 'stock' || view === 'achats' ? '' : 'none';
@@ -263,7 +263,7 @@ function vData() {
   <div class="card"><h3>📈 Bénéfice potentiel</h3><p>Taux de revente estimé : % du prix d’achat auquel tu comptes vendre. Le bénéfice potentiel = prix d’achat des articles en stock × ce taux.</p>
   <div class="g2"><input id="rate" type="number" inputmode="decimal" min="0" max="300" value="${RATE}"><button class="b" data-a="rate">Enregistrer</button></div>
   <div class="s" style="margin-top:8px">Moyenne réelle de tes ventes : ${(() => { const so = DB.stock.filter(x => x.status === 'vendu'), b = so.reduce((t, x) => t + num(x.buy) * (x.qty || 1), 0); return b > 0 ? Math.round(so.reduce((t, x) => t + num(x.real) * (x.qty || 1), 0) / b * 100) + ' %' : 'aucune vente'; })()}</div></div>
-  ${cloudCard()}<div class="card"><h3>💾 Sauvegarde complète</h3><p>${CLOUD && CSTATE.email ? 'Fichier de sauvegarde de toutes tes données.' : 'Les données restent uniquement sur cet appareil. Exporte régulièrement.'}</p>
+  ${cloudCard()}${installCard()}<div class="card"><h3>💾 Sauvegarde complète</h3><p>${CLOUD && CSTATE.email ? 'Fichier de sauvegarde de toutes tes données.' : 'Les données restent uniquement sur cet appareil. Exporte régulièrement.'}</p>
   <div class="btns"><button class="b sec" data-a="bak">Sauvegarde JSON</button><button class="b sec" data-a="res">Restaurer JSON</button><button class="b sec" data-a="rst">Tout effacer</button></div></div>`;
 }
 
@@ -531,6 +531,7 @@ function download(name, content, type = 'text/csv;charset=utf-8') {
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([content], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 function action(a, t) {
+  if (a === 'inst') return installApp();
   if (['cgo', 'cin', 'cup', 'cfg', 'cout'].includes(a)) { if (!window.cloudAct) return alert('Connexion impossible : vérifie internet.'); return window.cloudAct(a, ($('#cEmail') || {}).value, ($('#cPass') || {}).value); }
   if (a === 'rappels') { const r = parseInt($('#retd').value), f = parseInt($('#refd').value); if (!(r > 0 && f > 0)) return alert('Nombre de jours invalide.'); RETDAYS = r; REFDAYS = f; localStorage.setItem('resell-retdays', r); localStorage.setItem('resell-refdays', f); render(); return; }
   if (a === 'recap') return exportRecap();
@@ -961,6 +962,18 @@ function parseMail(txt) {
   r.items.forEach(x => { x.price = String(r2(perUnit ? x.v : x.v / x.qty)).replace('.', ','); delete x.v; });
   if (!r.total && r.items.length) r.total = r2(perUnit ? sumUnit : sumLine);
   return r;
+}
+
+/* ---------- installer l'app sur le téléphone (icône sur l'écran d'accueil) ---------- */
+let installEvt = null;
+const IOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const installed = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; if (!dlg.open) render(); });
+addEventListener('appinstalled', () => { installEvt = null; if (!dlg.open) render(); });
+const installCard = () => DESK || installed() || (!installEvt && !IOS) ? '' : `<div class="card"><div class="btns" style="margin:0"><button class="b" data-a="inst" style="flex:1">📲 Installer l'app</button></div></div>`;
+async function installApp() {
+  if (installEvt) { const e = installEvt; e.prompt(); try { await e.userChoice; } catch (x) {} installEvt = null; render(); return; }
+  if (IOS) return alert('Dans Safari : touche le bouton Partager (carré avec une flèche), puis « Sur l’écran d’accueil ».');
 }
 
 /* ---------- compte en ligne ---------- */
