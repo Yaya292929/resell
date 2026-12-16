@@ -1,6 +1,6 @@
 {
-  "version": "1.45",
-  "sha256": "53542ef76b88d954c6c2f24556bcf5e846e1c25e932376e5dcaa690228c799d4",
-  "signature": "O/0e1IWSseX29oHisHl+pg7dutu15H21ManL62L5MOcg+9yXk7O3bXMShbKkIZJxhtE+r/ccVpvgsQfKqZ8wJcwziFPVdHAviG51Ax3o93hrwwkEnVpTfg1qaXr2CL7EmNg4Drx4WXXgIZZNh1sf3JBxPTDapx5iup+NH1bVeK+mo182UWr7u6XNRo/5JbqhxxFBx35NHkqjlY9t2xk0BwtEfypRm3myhSMlKf/dA3uLztF3yBef0gvS3ezNhHL0uYMH0f9iS4WaMo85fe0nRV8tLFn4jaGarCmgr6bfYDU85qLSXAB8nI+B5R8RwLEXn6M69viqx1z4C5/+ieg7RYmnbwUiu0IhV0v0VePWgggTOEG/Rv+MMYgbG9jLdJVhGAFsQvf48kMfWrY3zSoO6l/EMJLAf4B3HiE8MoQcISbnF5kooOfMXACe4UzStGSlVilmSE9dJIUYnmDUBJeCvLf92xUYnkIg24utYB+CQMlN1TQ/bsAfxxbHIbluB9Fw",
-  "notes": "Propositions des e-mails synchronisées : visibles et validables sur le téléphone"
+  "version": "1.46",
+  "sha256": "d9cc84062cca96e302fd6d04c4fc779ce47fb936fb356f3eb8bc0eeaf8dcdad7",
+  "signature": "BZhayRzyowSERzmDLFQ7pLXNy6cxdeuPKUoqgUkqTUfneTIm039WpESx3yNwMWChnrbRsluezO9eaA7h+qYuBOYBVWfU3yisv7V1a1Y0uOnGkvc3ydLKWkBCAszhJVsZxtSWoA82hico2dWTBKOWXGbVGwbgi3CqeLaLmeu7t3S13Y8wNNsFrkC1N22tSK+h8s0dVWLNsfySpZdsVIE1NO99jdLG7GvW5C0TLXWh6fxWtE4qx5pVKjRdq/STQBXGHRRBx+P+tduZ4Qyoqxh5O4y8IyA7P0xpwvvf/+Myw0qcoSZNbhvr+3ZvpfZANuUzcmlbIg4UwYOdev9TeghEIhP/UxNNWnlwkLcy3PKhtYTQyQUi1FUVY2ALaHqToibIWnb6EL3JGYixMclR4X2PkinRKXFLyVPwGmBAMNaBIYyxFIFEKObo631c8TPRaaW1PgsvyHr0Fob0xWuMeuwXtie5ZvSQI289e25koqbY/InM0KA5pIS+mFJhGwzXx4Zj",
+  "notes": "Alerte à retirer d'un autre compte Vinted après une vente (notification + rappel quotidien)"
 }
