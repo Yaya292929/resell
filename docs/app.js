@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '1.32';
+const VERSION = '1.33';
 // ---------- Données ----------
 const KEY = 'resell-data-v1';
 let DB = { stock: [], achats: [] };
@@ -164,7 +164,7 @@ function render() {
   if (gate) { $('#title').textContent = 'Resell'; $('#fab').style.display = 'none'; $('#app').innerHTML = `<div class="card"><h3>☁️ Connexion</h3>${CSTATE.phase === 'init' ? '<p>Connexion…</p>' : loginForm()}</div>${installCard()}${DESK ? `<div class="card"><p>Version ${VERSION}</p><div class="btns"><button class="b sec" id="updChk">Vérifier les mises à jour</button></div><div class="s" id="updMsg"></div></div>` : ''}`; bind(); return; }
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.v === view));
   $('#title').textContent = { accueil: 'Accueil', stock: 'Stock', achats: 'Achats & remboursements', ventes: 'Ventes', data: 'Données' }[view];
-  $('#fab').style.display = view === 'stock' || view === 'achats' ? '' : 'none';
+  $('#fab').style.display = '';
   $('#app').innerHTML = { accueil: vAccueil, stock: vStock, achats: vAchats, ventes: vVentes, data: vData }[view]();
   const nA = alerts().length, nb = $('#nbAch'); if (nb) { nb.textContent = nA; nb.style.display = nA ? '' : 'none'; }
   bind();
@@ -231,12 +231,13 @@ function vAchats() {
     (list.length ? list.map(a => {
       const c = calcAchat(a);
       return `<div class="item ${c.cls}" data-id="${a.id}">
-      <div class="row"><span class="t">${esc(a.site)}</span><b>${eur(num(a.paid))}</b></div>
+      <div class="row"><span class="t">${siteLogo(a.site)}${esc(a.site)}</span><b>${eur(num(a.paid))}</b></div>
       <div class="s">N° ${esc(a.num)} · ${dfr(a.date)}</div>${a.email ? `<div class="s">✉️ ${esc(a.email)}</div>` : ''}${retLine(a)}
       ${a.returned ? '<div class="s"><b>↩️ Retour effectué</b></div>' : ''}
       ${!isReceived(a) ? `<div class="row s"><span><b>🚚 En attente de livraison</b></span><button type="button" class="b recv" data-recv="${a.id}" style="flex:0 0 auto;padding:6px 14px">✅ Reçue</button></div>` : (a.receivedDate ? `<div class="s">✅ Reçue le ${dfr(a.receivedDate)}</div>` : '')}
       <div class="row s"><span>${c.statut}${c.type ? ' · ' + c.type : ''}${a.waiting ? ' · ⏳ solde attendu' : ''}</span>
       <span>Remb. ${eur(num(a.refunded))}${c.reste ? ` · reste <b>${eur(c.reste)}</b>` : ''}${c.perdu ? ` · perdu <b>${eur(c.perdu)}</b>` : ''}</span></div>
+      ${num(a.paid) > 0 && (a.returned || num(a.refunded) > 0 || a.waiting) ? (r => `<div class="rbar"><i style="width:${r}%${r >= 100 ? ';background:var(--ok)' : ''}"></i></div>`)(Math.min(100, Math.round(num(a.refunded) / num(a.paid) * 100))) : ''}
       ${a.notes ? `<div class="s">📝 ${esc(a.notes)}</div>` : ''}${nArt(a.id)}</div>`;
     }).join('') : '<div class="empty">Aucune commande.<br>Appuie sur + pour en ajouter.</div>');
 }
@@ -280,8 +281,11 @@ function bind() {
   document.querySelectorAll('.chip[data-grp]').forEach(c => c.onclick = () => { GRP = c.dataset.grp === '1'; localStorage.setItem('resell-grp', GRP ? '1' : '0'); render(); });
   document.querySelectorAll('.item').forEach(i => i.onclick = () => {
     if (view === 'stock' && LOT) { const s = DB.stock.find(x => x.id === i.dataset.id); if (s && s.status === 'stock') { LOT.has(s.id) ? LOT.delete(s.id) : LOT.add(s.id); render(); } return; }
-    view === 'stock' ? formStock(i.dataset.id) : formAchat(i.dataset.id);
+    if (i._sw) return;
+    view === 'stock' ? ficheStock(i.dataset.id) : formAchat(i.dataset.id);
   });
+  if (view === 'stock' && !LOT && matchMedia('(pointer:coarse)').matches) document.querySelectorAll('.pgrid .item.pc').forEach(swipeable);
+  if (dlg.open && dlg.classList.contains('fdlg') && CURF) markCur(CURF);
   document.querySelectorAll('[data-lot]').forEach(b => b.onclick = () => lotAction(b.dataset.lot));
   document.querySelectorAll('[data-recv]').forEach(b => b.onclick = e => { e.stopPropagation(); setReceived(b.dataset.recv, true); save(); render(); });
   document.querySelectorAll('[data-a]').forEach(b => b.onclick = () => action(b.dataset.a, b.dataset.t));
@@ -294,12 +298,12 @@ function bind() {
     ['#gBen', '#gN'].forEach(id => { const el = $(id); el.oninput = keep; el.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); keep(); render(); } }; });
     $('#goalOk').onclick = () => { keep(); render(); };
   }
-  document.querySelectorAll('[data-os]').forEach(b => b.onclick = () => formStock(b.dataset.os));
+  document.querySelectorAll('[data-os]').forEach(b => b.onclick = () => ficheStock(b.dataset.os));
   document.querySelectorAll('[data-go-dort]').forEach(b => b.onclick = () => { view = 'stock'; fStatus = 'dort'; render(); window.scrollTo(0, 0); });
   document.querySelectorAll('[data-mute]').forEach(b => b.onclick = e => { e.stopPropagation(); const [id, k] = b.dataset.mute.split('|'), a = DB.achats.find(x => x.id === id); if (a) { a.mute = Object.assign({}, a.mute, { [k]: true }); save(); render(); } });
 }
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => { if (dlg.open) dlg.close(); view = b.dataset.v; q = ''; render(); window.scrollTo(0, 0); });
-$('#fab').onclick = () => view === 'stock' ? formStock() : formAchat();
+$('#fab').onclick = () => view === 'stock' ? formStock() : view === 'achats' ? formAchat() : formExpress();
 $('#gs').onclick = () => globalSearch();
 $('#ver').textContent = 'v' + VERSION;
 document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'f') && (!dlg.open || dlg.classList.contains('side'))) { e.preventDefault(); globalSearch(); } if (e.key === 'Escape' && dlg.open && dlg.classList.contains('side')) dlg.close(); });
@@ -319,7 +323,7 @@ function formStock(id) {
   <div><label>Quantité</label><input name="qty" type="number" min="1" value="${s.qty || 1}"></div>
   <div><label>Statut</label><select name="status"><option value="attente" ${s.status === 'attente' ? 'selected' : ''}>En attente de livraison</option><option value="stock" ${s.status === 'stock' ? 'selected' : ''}>En stock</option><option value="vendu" ${s.status === 'vendu' ? 'selected' : ''}>Vendu</option><option value="retourne" ${s.status === 'retourne' ? 'selected' : ''}>Retourné</option><option value="retire" ${s.status === 'retire' ? 'selected' : ''}>Retiré du stock (sans vente)</option></select></div>
   <div><label>Date de vente</label><input name="soldDate" type="date" value="${s.soldDate || ''}"></div></div>
-  ${s.status !== 'vendu' && s.status !== 'retourne' && s.status !== 'retire' ? (NAMES.length ? `<label>🟢 En ligne sur${s.online ? ' (depuis le ' + dfr(s.online) + ')' : ''}</label><div class="chips accs">${NAMES.map(n => `<label class="chip acck"><input type="checkbox" name="acc" value="${esc(n)}" ${(s.acc || []).includes(n) ? 'checked' : ''}>${esc(n)}</label>`).join('')}</div>` : `<label class="chk"><input type="checkbox" name="online" id="onl" ${s.online ? 'checked' : ''}> 🟢 En ligne sur Vinted${s.online ? ' depuis le ' + dfr(s.online) : ''}</label>`) : ''}
+  ${s.status !== 'vendu' && s.status !== 'retourne' && s.status !== 'retire' ? (NAMES.length ? `<label>🟢 En ligne sur${s.online ? ' (depuis le ' + dfr(s.online) + ')' : ''}</label><div class="chips accs">${NAMES.map(n => `<label class="chip acck"><input type="checkbox" name="acc" value="${esc(n)}" ${(s.acc || []).includes(n) ? 'checked' : ''}>${accDot(n)}${esc(n)}</label>`).join('')}</div>` : `<label class="chk"><input type="checkbox" name="online" id="onl" ${s.online ? 'checked' : ''}> 🟢 En ligne sur Vinted${s.online ? ' depuis le ' + dfr(s.online) : ''}</label>`) : ''}
   ${NAMES.length ? `<div id="soldBox"><label>Vendu sur</label><select name="soldAcc"><option value="">—</option>${NAMES.concat(s.soldAcc && !NAMES.includes(s.soldAcc) ? [s.soldAcc] : []).map(n => `<option ${(s.soldAcc || ((s.acc || []).length === 1 ? s.acc[0] : '')) === n ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div>` : ''}
   ${(s.toRemove || []).length ? `<div class="auto">⚠️ Encore en ligne sur : <b>${esc(s.toRemove.join(', '))}</b><div class="btns" style="margin-top:6px">${s.toRemove.map(n => `<button type="button" class="b sec" data-rmacc="${s.id}|${esc(n)}">✓ Retiré de ${esc(n)}</button>`).join('')}</div></div>` : ''}
   <label>Commande d'origine</label><select name="orderId"><option value="">— aucune —</option>${DB.achats.slice().sort((x, y) => (y.date || '').localeCompare(x.date || '')).map(o => `<option value="${o.id}" ${o.id === s.orderId ? 'selected' : ''}>${esc(o.site)} · ${dfr(o.date)}${o.num ? ' · ' + esc(o.num) : ''} · ${eur(num(o.paid))}</option>`).join('')}</select>
@@ -668,7 +672,7 @@ function vVentes() {
   <div class="card"><h3>📅 Détail par mois</h3><table class="tbl"><tr><th>Mois</th><th>Ventes</th><th>CA</th><th>Bénéfice</th></tr>${months.slice().reverse().map(m => { const x = st.by[m]; return `<tr class="${x.n ? '' : 'mut'}"><td>${mLabel(m)}</td><td>${x.n}</td><td>${eur(x.ca)}</td><td>${eur(x.ben)}</td></tr>`; }).join('')}<tr class="totr"><td>Total</td><td>${T.n}</td><td>${eur(T.ca)}</td><td>${eur(T.ben)}</td></tr></table>${sansDate ? `<div class="s" style="margin-top:6px">${sansDate} vente${sansDate > 1 ? 's' : ''} sans date de vente, non comptée${sansDate > 1 ? 's' : ''} ici.</div>` : ''}</div>
   <div class="card"><h3>🏷️ Par marque</h3>${marques.length ? `<table class="tbl"><tr><th>Marque</th><th>Ventes</th><th>CA</th><th>% achat</th><th>Vendu en</th></tr>${marques.map(([b, x]) => `<tr><td>${esc(b)}</td><td>${x.n}</td><td>${eur(x.ca)}</td><td>${x.buy > 0 ? Math.round(x.ca / x.buy * 100) + ' %' : '—'}</td><td>${(d => d === null ? '—' : d + ' j')(brandDelay(b))}</td></tr>`).join('')}</table><div class="s" style="margin-top:6px">Vendu en : nombre moyen de jours entre la réception et la vente, sur toutes tes ventes de la marque.</div>` : `<p>Aucune vente ${per}.</p>`}</div>
   ${rebuyCard()}${priceHistCard()}
-  ${accNames().length || Object.keys(st.accs).some(Boolean) ? `<div class="card"><h3>👤 Par compte Vinted</h3><table class="tbl"><tr><th>Compte</th><th>Ventes</th><th>CA</th><th>Bénéfice</th></tr>${Object.entries(st.accs).sort((a, b) => b[1].ca - a[1].ca).map(([k, x]) => `<tr><td>${k ? esc(k) : 'Sans compte'}</td><td>${x.n}</td><td>${eur(x.ca)}</td><td>${eur(x.ben)}</td></tr>`).join('')}</table></div>` : ''}${dac7Card()}
+  ${accNames().length || Object.keys(st.accs).some(Boolean) ? `<div class="card"><h3>👤 Par compte Vinted</h3><table class="tbl"><tr><th>Compte</th><th>Ventes</th><th>CA</th><th>Bénéfice</th></tr>${Object.entries(st.accs).sort((a, b) => b[1].ca - a[1].ca).map(([k, x]) => `<tr><td>${accDot(k)}${k ? esc(k) : 'Sans compte'}</td><td>${x.n}</td><td>${eur(x.ca)}</td><td>${eur(x.ben)}</td></tr>`).join('')}</table></div>` : ''}${dac7Card()}
   <div class="card"><h3>🧾 Récap ${vYear || 'des 12 derniers mois'}</h3>
   ${line('Ventes', T.n + ' · ' + eur(T.ca))}${line('Panier moyen', T.n ? eur(T.ca / T.n) : '—')}${line('Vendus en moyenne à', T.buy > 0 ? Math.round(T.ca / T.buy * 100) + ' % du prix d’achat' : '—')}
   ${line('Commandes passées', st.ach.n + ' · ' + eur(st.ach.paid))}${line('Remboursé sur ces commandes', eur(st.ach.ref), 'pos')}${line('Reste à rembourser', eur(st.ach.reste))}${line('À traiter', eur(st.ach.trait))}${line('Jamais remboursé', eur(st.ach.perdu), st.ach.perdu ? 'neg' : '')}
@@ -708,7 +712,7 @@ function rmAcc(v) {
 }
 const accMatch = s => !fAcc || (s.acc || []).includes(fAcc) || s.soldAcc === fAcc || (s.toRemove || []).includes(fAcc);
 const accTags = s => {
-  const t = (s.status === 'vendu' ? (s.soldAcc ? [s.soldAcc] : []) : (s.acc || [])).map(n => `<span class="ptag">${esc(n)}</span>`).join('') + ((s.toRemove || []).length ? `<span class="ptag warn">⚠️ retirer : ${esc(s.toRemove.join(', '))}</span>` : '');
+  const t = (s.status === 'vendu' ? (s.soldAcc ? [s.soldAcc] : []) : (s.acc || [])).map(n => `<span class="ptag" style="--c:${accColor(n)}">${esc(n)}</span>`).join('') + ((s.toRemove || []).length ? `<span class="ptag warn">⚠️ retirer : ${esc(s.toRemove.join(', '))}</span>` : '');
   return t ? `<div class="ptags">${t}</div>` : '';
 };
 function removeCard() {
@@ -731,12 +735,12 @@ function dac7Card() {
   const names = accNames(); if (!names.length) return '';
   const y = vYear || today().slice(0, 4), by = dac7(y), keys = names.concat(Object.keys(by).filter(k => !names.includes(k)).sort());
   return `<div class="card"><h3>🧾 Seuil DAC7 ${y} · par compte</h3>${keys.map(k => { const x = by[k] || { n: 0, ca: 0 }, hit = x.n >= 30 || x.ca >= 2000, p = Math.max(x.n / 30, x.ca / 2000);
-    return `<div class="row s" style="margin-top:10px"><span><b>${k ? esc(k) : 'Sans compte'}</b> · ${x.n}/30 ventes · ${eur(x.ca)} / 2 000 €</span><b class="${hit ? 'neg' : ''}">${hit ? '⚠️ seuil atteint' : Math.round(p * 100) + ' %'}</b></div><div class="prog"><i style="width:${Math.min(100, Math.round(p * 100))}%${hit ? ';background:var(--ko)' : p >= .8 ? ';background:var(--wa)' : ''}"></i></div>`; }).join('')}</div>`;
+    return `<div class="row s" style="margin-top:10px"><span>${accDot(k)}<b>${k ? esc(k) : 'Sans compte'}</b> · ${x.n}/30 ventes · ${eur(x.ca)} / 2 000 €</span><b class="${hit ? 'neg' : ''}">${hit ? '⚠️ seuil atteint' : Math.round(p * 100) + ' %'}</b></div><div class="prog"><i style="width:${Math.min(100, Math.round(p * 100))}%${hit ? ';background:var(--ko)' : p >= .8 ? ';background:var(--wa)' : ''}"></i></div>`; }).join('')}</div>`;
 }
 function accCard() {
   const names = accNames();
   const opt = (n, cur) => PROFS && PROFS.length ? `<select data-accprof="${esc(n)}" style="width:auto;flex:1"><option value="">Profil Chrome…</option>${PROFS.map(p => `<option value="${esc(p.dir)}" ${cur === p.dir ? 'selected' : ''}>${esc(p.nom)}${PROFS.filter(x => x.nom === p.nom).length > 1 ? ' (' + esc(p.dir) + ')' : ''}</option>`).join('')}</select>` : '';
-  return `<div class="card"><h3>👤 Comptes Vinted</h3>${names.map(n => `<div class="accrow"><input data-accren="${esc(n)}" value="${esc(n)}">${DESK ? opt(n, accProf(n)) : ''}<button type="button" class="b sec" data-accdel="${esc(n)}">✕</button></div>`).join('')}
+  return `<div class="card"><h3>👤 Comptes Vinted</h3>${names.map(n => `<div class="accrow">${accDot(n)}<input data-accren="${esc(n)}" value="${esc(n)}">${DESK ? opt(n, accProf(n)) : ''}<button type="button" class="b sec" data-accdel="${esc(n)}">✕</button></div>`).join('')}
   <div class="accrow"><input id="accNew" placeholder="Nom du compte" autocomplete="off"><button type="button" class="b" data-a="accAdd">Ajouter</button></div></div>`;
 }
 let PROFS = null;
@@ -862,6 +866,138 @@ function formExpress() {
   openPanel();
 }
 
+/* ---------- couleurs des comptes ---------- */
+const ACOL = ['#8b5cf6', '#0ea5e9', '#10b981', '#f59e0b', '#ec4899', '#ef4444', '#14b8a6', '#64748b'];
+function accColor(n) {
+  const i = accNames().indexOf(n);
+  if (i >= 0) return ACOL[i % ACOL.length];
+  let h = 0; for (const c of String(n)) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return ACOL[h % ACOL.length];
+}
+const accDot = n => n ? `<span class="adot" style="--c:${accColor(n)}"></span>` : '';
+
+/* ---------- fiche article ---------- */
+const pillOf = s => ({ vendu: ['ok', 'Vendu'], retourne: ['off', 'Retourné'], retire: ['off', 'Retiré'], attente: ['bl', 'En attente'] }[s.status] || (s.online ? ['on', 'En ligne'] : ['st', 'En stock']));
+function markCur(id) { document.querySelectorAll('.item.pc.cur').forEach(x => x.classList.remove('cur')); const el = document.querySelector(`.item.pc[data-id="${id}"]`); if (el) el.classList.add('cur'); }
+function setOnline(s, acc) {
+  if (acc) s.acc = [...new Set([...(s.acc || []), acc])];
+  s.online = s.online || today();
+  const pr = Math.ceil(prixFinal(s)); if (pr > 0 && (!num(s.expected) || baisse(s))) s.expected = pr;
+  notePrice(s, s.expected);
+}
+let CURF = '';
+function ficheStock(id) {
+  const s = DB.stock.find(x => x.id === id); if (!s) return;
+  CURF = id;
+  const ph = photosOf(s), st = s.status, NAMES = accNames(), o = DB.achats.find(x => x.id === s.orderId), pill = pillOf(s), live = st === 'stock' || st === 'attente';
+  const info = (l, v) => v ? `<div class="row s"><span>${l}</span><b>${v}</b></div>` : '';
+  const defAcc = NAMES.find(n => !(s.acc || []).includes(n)) || NAMES[0];
+  dlg.innerHTML = `<div class="fiche">
+  <div class="fgal" id="fgal">${ph.length ? ph.map((p, i) => `<img src="${p}" data-big="${i}" alt="">`).join('') : `<div class="pnoimg">${esc((s.brand || '?').slice(0, 1))}</div>`}</div>
+  ${ph.length > 1 ? `<div class="fdots">${ph.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>` : ''}
+  <button type="button" class="fx" id="fx" aria-label="Fermer">✕</button>
+  <div class="fbody">
+    <div class="pbrand">${esc(s.brand)}</div><h2 class="fname">${esc(noBrand(String(s.model || '').trim() || artName(s), s.brand) || s.brand)}</h2>
+    <div class="fmeta"><span class="pill static p-${pill[0]}">${pill[1]}</span>${s.size ? `<span class="psize">${esc(s.size)}</span>` : ''}${s.qty > 1 ? `<span class="psize">×${s.qty}</span>` : ''}${st === 'stock' && ageDays(s) >= 30 ? `<span class="psize">💤 ${ageDays(s)} j</span>` : ''}</div>
+    ${accTags(s)}
+    <div class="fprice">${st === 'vendu' ? `<b>${eur(num(s.real))}</b><span class="s">vendu le ${dfr(s.soldDate)}${s.soldAcc ? ' sur ' + esc(s.soldAcc) : ''}</span>` : live ? `<b>${eur(prixFinal(s))}</b><span class="s">prix conseillé${baisse(s) ? ' (−' + baisse(s) + ' %)' : ''}</span>` : `<b class="mut">${eur(num(s.buy))}</b><span class="s">prix d’achat</span>`}</div>
+    ${(s.toRemove || []).length ? `<div class="auto">⚠️ Encore en ligne sur : <div class="btns" style="margin-top:6px">${s.toRemove.map(n => `<button type="button" class="b sec" data-frm="${esc(n)}">✓ Retiré de ${esc(n)}</button>`).join('')}</div></div>` : ''}
+    <div class="finfo">${info('Prix d’achat', num(s.buy) ? eur(num(s.buy)) : '')}${info('Prix espéré', num(s.expected) ? eur(num(s.expected)) : '')}${info('Bénéfice', st === 'vendu' ? eur(profit(s)) : '')}${info('En stock depuis', st === 'stock' && ageDays(s) !== null ? ageDays(s) + ' j' : '')}${info('En ligne depuis', st === 'stock' && s.online ? daysBetween(s.online, today()) + ' j' : '')}${info('Commande', o ? esc(o.site) + ' · ' + dfr(o.date) : '')}${(s.prices || []).length > 1 ? info('Prix', s.prices.map(x => eur(x.p)).join(' → ')) : ''}</div>
+    ${live && NAMES.length ? `<div class="row s facc"><span>Partager sur</span><select id="fAcc">${NAMES.map(n => `<option ${n === defAcc ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div>` : ''}
+    <div class="s" id="shMsg"></div>
+  </div>
+  <div class="fbar"><button type="button" class="b sec" id="fEdit">✏️ Modifier</button>${live ? `<button type="button" class="b sec" id="fShare">📤 Partager</button>${st === 'stock' ? '<button type="button" class="b" id="fSell">✅ Vendu</button>' : ''}` : ''}</div></div>`;
+  const gal = $('#fgal');
+  gal.querySelectorAll('[data-big]').forEach(im => im.onclick = () => bigPhoto(ph, +im.dataset.big));
+  gal.onscroll = () => { const i = Math.round(gal.scrollLeft / gal.clientWidth); dlg.querySelectorAll('.fdots i').forEach((d, k) => d.classList.toggle('on', k === i)); };
+  $('#fx').onclick = () => dlg.close();
+  $('#fEdit').onclick = () => formStock(id);
+  dlg.querySelectorAll('[data-frm]').forEach(b => b.onclick = () => { rmAcc(s.id + '|' + b.dataset.frm); render(); ficheStock(id); });
+  if ($('#fSell')) $('#fSell').onclick = () => quickSell(s);
+  if ($('#fShare')) $('#fShare').onclick = async () => {
+    const acc = $('#fAcc') ? $('#fAcc').value : '', a = annonce(s, s.etat || ETATS[0], baisse(s)), m = $('#shMsg');
+    m.textContent = '…';
+    try {
+      const r = await shareListing(ph, a.titre, a.desc, acc);
+      m.innerHTML = esc(r) + (s.status === 'stock' && (acc ? !(s.acc || []).includes(acc) : !s.online) ? `<div class="btns" style="margin-top:8px"><button type="button" class="b" id="fOnl">🟢 Marquer en ligne${acc ? ' sur ' + esc(acc) : ''}</button></div>` : '');
+      if ($('#fOnl')) $('#fOnl').onclick = () => { setOnline(s, acc); save(); render(); ficheStock(id); };
+    } catch (e) { m.textContent = 'Partage impossible : ' + e.message; }
+  };
+  markCur(id);
+  openPanel(true);
+}
+/* vente rapide : depuis la fiche ou en glissant la carte vers la gauche */
+function quickSell(s) {
+  const NAMES = accNames(), acc = s.acc || [], def = acc.length === 1 ? acc[0] : '';
+  dlg.innerHTML = `<form method="dialog" id="f"><h3 style="margin:0">✅ Vendu${s.qty > 1 ? ' (1 exemplaire)' : ''}</h3><div class="s">${esc(s.brand)} · ${esc(artName(s))}${s.size ? ' · ' + esc(s.size) : ''}</div>
+  <div class="g2"><div><label>Prix de vente €</label><input name="real" inputmode="decimal" required value="${Math.ceil(prixFinal(s)) || ''}"></div><div><label>Date</label><input name="date" type="date" value="${today()}"></div></div>
+  ${NAMES.length ? `<label>Vendu sur</label><div class="chips">${NAMES.map(n => `<label class="chip acck"><input type="radio" name="acc" value="${esc(n)}" ${n === def ? 'checked' : ''}>${accDot(n)}${esc(n)}</label>`).join('')}</div>` : ''}
+  <div class="s" id="qsMsg"></div><div class="btns"><button type="button" class="b sec" id="cx">Annuler</button><button class="b">Vendu</button></div></form>`;
+  const f = $('#f');
+  f.onsubmit = () => {
+    const real = num(f.elements.real.value), date = f.elements.date.value || today(), sa = NAMES.length ? (new FormData(f).get('acc') || '') : '';
+    if (NAMES.length && acc.length > 1 && !sa) { $('#qsMsg').textContent = 'Choisis le compte où il a été vendu.'; return false; }
+    if ((s.qty || 1) > 1) { const c = { ...s, id: uid(), qty: 1, status: 'vendu', real, soldDate: date }; delete c.acc; delete c.toRemove; if (sa) c.soldAcc = sa; else delete c.soldAcc; s.qty--; DB.stock.push(c); }
+    else { s.status = 'vendu'; s.real = real; s.soldDate = date; if (sa) s.soldAcc = sa; if (acc.length) { closeListing(s, sa); delete s.acc; } }
+    save(); render();
+  };
+  $('#cx').onclick = () => dlg.close();
+  openPanel();
+}
+/* glisser une carte : droite = en ligne, gauche = vendu (écran tactile) */
+function quickOnline(s) {
+  const NAMES = accNames();
+  if (NAMES.length > 1) {
+    dlg.innerHTML = `<form method="dialog" id="f"><h3 style="margin:0">🟢 En ligne sur</h3><div class="s">${esc(s.brand)} · ${esc(artName(s))}${s.size ? ' · ' + esc(s.size) : ''}</div>
+    <div class="btns" style="flex-wrap:wrap">${NAMES.map(n => `<button type="button" class="b ${(s.acc || []).includes(n) ? 'sec' : ''}" data-qo="${esc(n)}" ${(s.acc || []).includes(n) ? 'disabled' : ''}>${accDot(n)}${esc(n)}${(s.acc || []).includes(n) ? ' ✓' : ''}</button>`).join('')}</div>
+    <div class="btns"><button type="button" class="b sec" id="cx">Fermer</button></div></form>`;
+    dlg.querySelectorAll('[data-qo]').forEach(b => b.onclick = () => { setOnline(s, b.dataset.qo); save(); dlg.close(); render(); });
+    $('#cx').onclick = () => dlg.close();
+    return openPanel();
+  }
+  setOnline(s, NAMES[0] || ''); save(); render();
+}
+function swipeable(el) {
+  let x0 = 0, y0 = 0, dx = 0, mode = '';
+  el.addEventListener('touchstart', e => { const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; dx = 0; mode = ''; el.style.transition = 'none'; }, { passive: true });
+  el.addEventListener('touchmove', e => {
+    const t = e.touches[0], ddx = t.clientX - x0, ddy = t.clientY - y0;
+    if (!mode) { if (Math.abs(ddx) > 12 && Math.abs(ddx) > Math.abs(ddy) * 1.5) mode = 'h'; else if (Math.abs(ddy) > 10) mode = 'v'; }
+    if (mode !== 'h') return;
+    e.preventDefault(); dx = ddx;
+    el.style.transform = `translateX(${dx}px) rotate(${dx / 40}deg)`;
+    el.classList.toggle('swr', dx > 70); el.classList.toggle('swl', dx < -70);
+  }, { passive: false });
+  el.addEventListener('touchend', () => {
+    el.style.transition = ''; el.style.transform = ''; el.classList.remove('swr', 'swl');
+    if (mode !== 'h') return;
+    el._sw = true; setTimeout(() => el._sw = false, 400);
+    const s = DB.stock.find(x => x.id === el.dataset.id); if (!s || s.status !== 'stock') return;
+    if (dx > 70) quickOnline(s); else if (dx < -70) quickSell(s);
+  });
+}
+
+/* ---------- accueil : tableau de bord ---------- */
+function ring(v, g, lab, sub) {
+  const p = g > 0 ? Math.min(1, v / g) : 0, C = 2 * Math.PI * 30;
+  return `<div class="ring"><svg viewBox="0 0 76 76"><circle cx="38" cy="38" r="30" class="rbg"/><circle cx="38" cy="38" r="30" class="rfg" style="stroke-dasharray:${C};stroke-dashoffset:${C * (1 - p)}${p >= 1 ? ';stroke:var(--ok)' : ''}"/><text x="38" y="43" text-anchor="middle">${Math.round(p * 100)}%</text></svg><div><b>${lab}</b><div class="s">${sub}</div></div></div>`;
+}
+function heroCard() {
+  const x = monthSales(curMonth()), d = new Date(), ms = [];
+  for (let i = 5; i >= 0; i--) { const y = new Date(d.getFullYear(), d.getMonth() - i, 1); ms.push(y.getFullYear() + '-' + String(y.getMonth() + 1).padStart(2, '0')); }
+  const vals = ms.map(m => monthSales(m).ben), max = Math.max(1, ...vals), prev = vals[4];
+  const diff = prev > 0 ? Math.round((x.ben - prev) / prev * 100) : null;
+  const bars = `<svg viewBox="0 0 180 70" class="spark" aria-hidden="true">${vals.map((v, i) => { const h = Math.max(3, Math.round(v / max * 52)); return `<rect x="${i * 30 + 6}" y="${56 - h}" width="18" height="${h}" rx="4" class="${i === 5 ? 'cur' : ''}"/><text x="${i * 30 + 15}" y="68" text-anchor="middle">${MOIS[+ms[i].slice(5) - 1].slice(0, 3)}</text>`; }).join('')}</svg>`;
+  return `<div class="hero"><div class="hl"><small>Bénéfice en ${moisLong()}</small><b>${eur(x.ben)}</b><div class="s">${x.n} vente${x.n > 1 ? 's' : ''} · CA ${eur(x.ca)}${diff !== null ? ` · <span class="${diff >= 0 ? 'pos' : 'neg'}">${diff >= 0 ? '▲' : '▼'} ${Math.abs(diff)} %</span>` : ''}</div></div>${bars}</div>`;
+}
+
+/* ---------- achats : logo du site ---------- */
+function siteLogo(site) {
+  const n = String(site || '?').trim(); let h = 0; for (const c of n.toLowerCase()) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  const ini = n.split(/[\s.-]+/).filter(Boolean).map(w => w[0]).join('').slice(0, 2).toUpperCase() || '?';
+  return `<span class="slogo" style="--c:${ACOL[h % ACOL.length]}">${esc(ini)}</span>`;
+}
+
 /* ---------- photo ---------- */
 const MAXPH = 6; // une ligne en ligne doit rester sous 1 Mo
 const photosOf = s => { const a = (Array.isArray(s.photos) && s.photos.length ? s.photos : [s.photo]).filter(okPhoto); return a; };
@@ -906,7 +1042,8 @@ function globalSearch() {
 
 /* ---------- fiche : fenêtre, ou panneau à droite sur grand écran ---------- */
 const WIDE = () => window.matchMedia('(min-width: 1100px)').matches;
-function openPanel() {
+function openPanel(fiche) {
+  dlg.classList.toggle('fdlg', !!fiche);
   if (WIDE()) {
     if (dlg.open && !dlg.classList.contains('side')) dlg.close();
     dlg.classList.add('side'); document.body.classList.add('withside');
@@ -918,7 +1055,7 @@ function openPanel() {
     dlg.showModal();
   }
 }
-dlg.addEventListener('close', () => { if (!dlg.open) { dlg.classList.remove('side'); document.body.classList.remove('withside'); } });
+dlg.addEventListener('close', () => { if (!dlg.open) { dlg.classList.remove('side', 'fdlg'); document.body.classList.remove('withside'); markCur(''); } });
 
 /* ---------- annonce Vinted ---------- */
 const ETATS = ['Neuf avec étiquette', 'Neuf sans étiquette', 'Très bon état', 'Bon état'];
@@ -949,8 +1086,8 @@ const progBar = (v, g, lab) => { const p = g > 0 ? Math.min(100, Math.round(v / 
 function goalCard() {
   const x = monthSales(curMonth()), has = GOAL.ben > 0 || GOAL.n > 0;
   return `<div class="card"><h3>🎯 Objectif de ${moisLong()}</h3>` +
-    (has ? (GOAL.ben > 0 ? progBar(x.ben, GOAL.ben, `Bénéfice : ${eur(x.ben)} / ${eur(GOAL.ben)}`) : '') + (GOAL.n > 0 ? progBar(x.n, GOAL.n, `Ventes : ${x.n} / ${GOAL.n}`) : '') : '<p>Aucun objectif fixé.</p>') +
-    `<div id="goalF" class="goalf"><div><label>Bénéfice visé (€)</label><input id="gBen" type="text" autocomplete="off" inputmode="decimal" placeholder="ex. 500" value="${GOAL.ben || ''}"></div><div><label>Nombre de ventes visé</label><input id="gN" type="text" autocomplete="off" inputmode="numeric" placeholder="ex. 30" value="${GOAL.n || ''}"></div><button type="button" class="b" id="goalOk">OK</button></div><div class="s" id="goalMsg" style="margin-top:6px"></div></div>`;
+    (has ? `<div class="rings">${GOAL.ben > 0 ? ring(x.ben, GOAL.ben, 'Bénéfice', `${eur(x.ben)} / ${eur(GOAL.ben)}`) : ''}${GOAL.n > 0 ? ring(x.n, GOAL.n, 'Ventes', `${x.n} / ${GOAL.n}`) : ''}</div>` : '<p>Aucun objectif fixé.</p>') +
+    `<details class="more"${has ? '' : ' open'}><summary>Modifier l’objectif</summary><div id="goalF" class="goalf"><div><label>Bénéfice visé (€)</label><input id="gBen" type="text" autocomplete="off" inputmode="decimal" placeholder="ex. 500" value="${GOAL.ben || ''}"></div><div><label>Nombre de ventes visé</label><input id="gN" type="text" autocomplete="off" inputmode="numeric" placeholder="ex. 30" value="${GOAL.n || ''}"></div><button type="button" class="b" id="goalOk">OK</button></div></details><div class="s" id="goalMsg" style="margin-top:6px"></div></div>`;
 }
 
 /* ---------- accueil ---------- */
@@ -962,11 +1099,7 @@ function vAccueil() {
   const pot = inStock.reduce((t, s) => t + prixConseille(s) * (s.qty || 1), 0);
   const recent = DB.stock.filter(s => s.status === 'vendu' && s.soldDate).sort((a, b) => b.soldDate.localeCompare(a.soldDate)).slice(0, 5);
   const artRow = (s, right, sub) => `<div class="res" data-os="${s.id}">${okPhoto(s.photo) ? `<img class="thumb sm" src="${s.photo}" alt="">` : ''}<div class="row"><span><b>${esc(s.brand)}</b> · ${esc(artName(s))}${s.size ? ' · ' + esc(s.size) : ''}</span>${right}</div>${sub ? `<div class="s">${sub}</div>` : ''}</div>`;
-  return `<div class="tot" style="grid-template-columns:repeat(4,1fr)">
-  <div><small>Ventes en ${mois}</small><b>${x.n}</b></div>
-  <div><small>Bénéfice en ${mois}</small><b class="pos">${eur(x.ben)}</b></div>
-  <div><small>En stock</small><b>${qte(inStock)}</b><div class="s" style="font-size:11px">≈ ${eur(pot)} à vendre</div></div>
-  <div><small>Remb. en attente</small><b class="${reste > 0 ? 'neg' : ''}">${eur(reste)}</b>${perdu ? `<div class="s" style="font-size:11px">perdu ${eur(perdu)}</div>` : ''}</div></div>` +
+  return heroCard() + `<div class="kpis"><div><small>En stock</small><b>${qte(inStock)}</b><div class="s" style="font-size:11px">≈ ${eur(pot)}</div></div><div><small>Remb. en attente</small><b class="${reste > 0 ? 'neg' : ''}">${eur(reste)}</b>${perdu ? `<div class="s" style="font-size:11px">perdu ${eur(perdu)}</div>` : ''}</div><div><small>En ligne</small><b class="acc">${qte(inStock.filter(s => s.online))}</b><div class="s" style="font-size:11px">sur ${qte(inStock)}</div></div></div>` +
   alertsCard() + removeCard() + postCard() + goalCard() +
   (att.length ? `<div class="card"><h3>🚚 En attente de livraison (${qte(att)})</h3>${[...new Set(att.map(s => s.orderId))].map(oid => { const o = DB.achats.find(a => a.id === oid); const n = att.filter(s => s.orderId === oid).length; return o ? `<div class="res" data-oa="${o.id}"><div class="row"><span><b>${esc(o.site)}</b>${o.num ? ' · ' + esc(o.num) : ''} · ${dfr(o.date)}</span><span>${n} article${n > 1 ? 's' : ''}</span></div></div>` : ''; }).join('')}</div>` : '') +
   `<div class="card"><h3>💤 Stock qui dort${dort.length ? ' (' + qte(dort) + ')' : ''}</h3>${dort.length ? dort.slice(0, 6).map(s => artRow(s, `<b class="${ageDays(s) >= 60 ? 'dort2' : 'dort'}">${ageDays(s)} j</b>`, 'À vendre ≈ ' + eur(prixFinal(s)))).join('') + (dort.length > 6 ? `<button class="b sec" data-go-dort style="width:100%;margin-top:8px">Voir les ${qte(dort)} articles</button>` : '') : '<p>Rien ne dort depuis plus de 30 jours.</p>'}</div>
