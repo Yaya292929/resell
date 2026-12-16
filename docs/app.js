@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '1.30';
+const VERSION = '1.31';
 // ---------- Données ----------
 const KEY = 'resell-data-v1';
 let DB = { stock: [], achats: [] };
@@ -198,29 +198,15 @@ function vStock() {
   const bwStock = bw.filter(s => s.status === 'stock'), potentiel = bwStock.reduce((t, x) => t + prixConseille(x) * (x.qty || 1), 0), potEsp = bwStock.reduce((t, x) => t + (num(x.expected) > 0 ? num(x.expected) : prixVentes(x)) * (x.qty || 1), 0), potVen = bwStock.reduce((t, x) => t + prixVentes(x) * (x.qty || 1), 0);
   const bRate = fBrand ? brandRate(fBrand) : null;
   const nStock = qte(bw.filter(s => s.status === 'stock')), nVendu = qte(bw.filter(s => s.status === 'vendu')), nRet = qte(bw.filter(s => s.status === 'retourne')), nAtt = qte(bw.filter(s => s.status === 'attente')), nRetire = qte(bw.filter(s => s.status === 'retire')), nDort = qte(bw.filter(s => s.status === 'stock' && ageDays(s) >= 60));
-  return `<div class="card" style="display:flex;align-items:center;gap:14px;padding:12px 16px"><div style="font-size:34px;font-weight:800;line-height:1">${nStock}</div>
-  <div><b>article${nStock > 1 ? 's' : ''} en stock${fBrand ? ' · ' + esc(fBrand) : ''}</b><div class="s">${nVendu} vendu${nVendu > 1 ? 's' : ''} · ${nRet} retourné${nRet > 1 ? 's' : ''}${nAtt ? ' · ' + nAtt + ' en attente de livraison' : ''}${nRetire ? ' · ' + nRetire + ' retiré' + (nRetire > 1 ? 's' : '') : ''}${nDort ? ' · 💤 ' + nDort + ' depuis plus de 60 j' : ''}${fBrand ? (bRate !== null ? ` · vendus en moyenne à ${bRate} % du prix d’achat` : '') : (moy !== null ? ` · vendus en moyenne à ${moy} % du prix d’achat` : '')}</div></div></div>
-  <div class="tot" style="grid-template-columns:1fr 1fr"><div><small>Valeur stock (achat)</small><b>${eur(val)}</b></div>
-  <div style="background:var(--accbg)"><small>Prix espéré</small><b style="color:var(--acc2)">${eur(esp)}</b><div class="s" style="font-size:11px">${nEsp}/${nStock} articles avec prix espéré</div></div>
-  <div><small>CA</small><b>${eur(ca)}</b></div>
-  <div><small>Bénéfice</small><b class="${ben < 0 ? 'neg' : 'pos'}">${eur(ben)}</b></div></div>
-  <div class="card" style="padding:12px 16px;background:var(--accbg)"><div class="row"><span><small style="color:var(--mut);text-transform:uppercase;font-size:11px">Bénéfice potentiel</small><div class="s">${nStock} article${nStock > 1 ? 's' : ''} en stock${fBrand ? ' · ' + esc(fBrand) : ''} · le plus haut entre ton prix espéré et tes ventes passées<br>prix espérés : ${eur(potEsp)} · selon tes ventes${fBrand ? ' (' + rateTxt(fBrand) + ')' : ''} : ${eur(potVen)}</div></span><b style="font-size:20px;color:var(--acc2)">${eur(potentiel)}</b></div></div>
+  return `<div class="kpis"><div><small>En stock${fBrand ? ' · ' + esc(fBrand) : ''}</small><b>${nStock}</b></div><div><small>À vendre ≈</small><b class="acc">${eur(potentiel)}</b></div><div><small>Bénéfice</small><b class="${ben < 0 ? 'neg' : 'pos'}">${eur(ben)}</b></div></div>
+  <details class="card more"><summary>Détails</summary><div class="s" style="margin-top:8px">${nVendu} vendu${nVendu > 1 ? 's' : ''} · ${nRet} retourné${nRet > 1 ? 's' : ''}${nAtt ? ' · ' + nAtt + ' en attente de livraison' : ''}${nRetire ? ' · ' + nRetire + ' retiré' + (nRetire > 1 ? 's' : '') : ''}${nDort ? ' · 💤 ' + nDort + ' depuis plus de 60 j' : ''}${fBrand ? (bRate !== null ? ` · vendus en moyenne à ${bRate} % du prix d’achat` : '') : (moy !== null ? ` · vendus en moyenne à ${moy} % du prix d’achat` : '')}</div>
+  <div class="tot" style="grid-template-columns:1fr 1fr;margin:10px 0 0"><div><small>Valeur stock (achat)</small><b>${eur(val)}</b></div><div><small>Prix espéré</small><b>${eur(esp)}</b><div class="s" style="font-size:11px">${nEsp}/${nStock} articles</div></div><div><small>CA</small><b>${eur(ca)}</b></div><div><small>Prix espérés / selon tes ventes</small><b style="font-size:14px">${eur(potEsp)} / ${eur(potVen)}</b></div></div></details>
   <div class="bar"><input id="q" type="search" placeholder="Rechercher : nom, taille, couleur, n° de commande…" value="${esc(q)}"></div>
   ${sortBar('stock', STOCK_SORTS)}
   ${lotBar()}
   <div class="chips"><span class="chl">Statut</span>${chip('fStatus', '', 'Tous')}${chip('fStatus', 'stock', 'En stock')}${chip('fStatus', 'attente', '🚚 En attente')}${chip('fStatus', 'dort', '💤 +30 j')}${chip('fStatus', 'aposter', '📣 À poster')}${chip('fStatus', 'enligne', '🟢 En ligne')}${chip('fStatus', 'vendu', 'Vendu')}${chip('fStatus', 'retourne', 'Retourné')}${DB.stock.some(x => x.status === 'retire') ? chip('fStatus', 'retire', '🚫 Retiré') : ''}
   </div>
-  <div class="chips"><span class="chl">Marque</span>${chip('fBrand', '', 'Toutes')}${brands.map(b => chip('fBrand', b, b)).join('')}
-  </div>
-  <div class="chips"><span class="chl">Affichage</span><span class="chip ${GRP ? 'on' : ''}" data-grp="1">🗂️ Regroupé</span><span class="chip ${GRP ? '' : 'on'}" data-grp="0">Un par un</span></div>` + (list.length ? stockList(list, s => {
-    const p = profit(s);
-    return `<div class="item ${LOT && LOT.has(s.id) ? 'sel ' : ''}${s.status === 'vendu' ? 'ok' : s.status === 'retourne' || s.status === 'retire' ? 'ret' : s.status === 'attente' ? 'bl' : 'st'}" data-id="${s.id}">
-    ${okPhoto(s.photo) ? `<img class="thumb" src="${s.photo}" alt="">` : ''}<div class="row"><span class="t">${esc(s.brand)} · ${esc(s.type)}${s.size ? ' · ' + esc(s.size) : ''}${s.qty > 1 ? ` <span class="badge">×${s.qty}</span>` : ''}</span>
-    <span class="badge ${s.status === 'retourne' || s.status === 'retire' ? 'b-ret' : s.status === 'stock' ? 'b-st' : ''}">${s.status === 'vendu' ? 'Vendu' + (s.soldDate ? ' ' + dfr(s.soldDate) : '') : s.status === 'retourne' ? '↩️ Retourné' : s.status === 'retire' ? '🚫 Retiré' + (s.removedDate ? ' ' + dfr(s.removedDate) : '') : s.status === 'attente' ? '🚚 En attente' : 'En stock'}</span></div>
-    <div class="s">${esc(s.model)}${s.orderId ? ' · 📦 ' + esc((DB.achats.find(o => o.id === s.orderId) || {}).num || 'commande') : ''}${dortTxt(s)}${onlineTxt(s)}${s.lot ? ' · 🧺 vendu en lot' : ''}</div>
-    <div class="row s"><span>Achat ${eur(num(s.buy))} · Espéré ${num(s.expected) > 0 ? eur(num(s.expected)) : '—'}${s.status === 'stock' || s.status === 'attente' ? ` · Selon tes ventes ${eur(prixVentes(s))} (${rateTxt(s.brand)})` : ''}</span>
-    ${s.status === 'vendu' ? `<b class="${p < 0 ? 'neg' : 'pos'}">${p >= 0 ? '+' : ''}${eur(p)}${pct(s) !== null ? ' · ' + pct(s) + ' %' : ''}</b>` : s.status === 'stock' ? `<b style="color:var(--acc2)">À vendre ≈ ${eur(prixFinal(s))}${baisse(s) ? ` <span class="badge">−${baisse(s)} %</span>` : ''}</b>` : ''}</div></div>`;
-  }) : '<div class="empty">Aucun article.<br>Appuie sur + pour en ajouter.</div>');
+  <div class="chips"><select id="fBrandSel" class="selchip"><option value="">Toutes les marques</option>${brands.map(b => `<option${fBrand === b ? ' selected' : ''}>${esc(b)}</option>`).join('')}</select><span class="chip ${GRP ? 'on' : ''}" data-grp="1">🗂️ Regroupé</span><span class="chip ${GRP ? '' : 'on'}" data-grp="0">Un par un</span></div>` + (list.length ? stockList(list, pcard) : '<div class="empty">Aucun article.<br>Appuie sur + pour en ajouter.</div>');
 }
 function chip(k, v, label) {
   const cur = k === 'fBrand' ? fBrand : fStatus;
@@ -281,6 +267,7 @@ function bind() {
   document.querySelectorAll('.swatch[data-acc]').forEach(b => b.onclick = () => { localStorage.setItem('resell-acc', b.dataset.acc); applyTheme(); render(); });
   document.querySelectorAll('.chip[data-mode]').forEach(c => c.onclick = () => { localStorage.setItem('resell-mode', c.dataset.mode); applyTheme(); render(); });
   document.querySelectorAll('details.grp').forEach(d => d.ontoggle = () => { d.open ? GOPEN.add(d.dataset.g) : GOPEN.delete(d.dataset.g); });
+  const fbs = $('#fBrandSel'); if (fbs) fbs.onchange = () => { fBrand = fbs.value; render(); };
   document.querySelectorAll('.chip[data-grp]').forEach(c => c.onclick = () => { GRP = c.dataset.grp === '1'; localStorage.setItem('resell-grp', GRP ? '1' : '0'); render(); });
   document.querySelectorAll('.item').forEach(i => i.onclick = () => {
     if (view === 'stock' && LOT) { const s = DB.stock.find(x => x.id === i.dataset.id); if (s && s.status === 'stock') { LOT.has(s.id) ? LOT.delete(s.id) : LOT.add(s.id); render(); } return; }
@@ -315,7 +302,7 @@ function formStock(id) {
   <div class="g2"><div><label>Marque</label><input name="brand" list="bl" required value="${esc(s.brand)}"><datalist id="bl">${['AYBL', 'ON', 'ALO YOGA', 'GYMSHARK', 'TEVEO'].map(b => `<option>${b}`).join('')}</datalist></div>
   <div><label>Type</label><input name="type" placeholder="short, bra, leggings…" value="${esc(s.type)}"></div></div>
   <div class="g2"><div><label>Couleur / modèle</label><input name="model" value="${esc(s.model)}"></div><div><label>Taille</label><input name="size" placeholder="S, M, 38…" value="${esc(s.size)}"></div></div>
-  <label>Photo</label><div class="phbox"><img id="phv" alt=""${okPhoto(s.photo) ? ` src="${s.photo}"` : ' hidden'}><div class="btns" style="margin:0;flex:1"><button type="button" class="b sec" id="phAdd">📷 ${okPhoto(s.photo) ? 'Changer' : 'Ajouter'}</button><button type="button" class="b del" id="phDel"${okPhoto(s.photo) ? '' : ' hidden'}>Retirer</button></div><input type="file" id="ph" accept="image/*" hidden></div>
+  <label>Photos</label><div class="phgal" id="phg"></div><div class="btns" style="margin-top:6px"><button type="button" class="b sec" id="phAdd">📷 Ajouter des photos</button></div><input type="file" id="ph" accept="image/*" multiple hidden>
   <div class="g2"><div><label>Prix d'achat €</label><input name="buy" inputmode="decimal" value="${s.buy ?? ''}"></div>
   <div><label>Prix espéré €</label><input name="expected" inputmode="decimal" value="${s.expected ?? ''}"></div>
   <div><label>Prix de vente réel €</label><input name="real" inputmode="decimal" value="${s.real ?? ''}"></div>
@@ -335,13 +322,26 @@ function formStock(id) {
   <label>Description</label><textarea id="annD" rows="9"></textarea><div class="btns" style="margin-top:6px"><button type="button" class="b sec" data-copy="annD">Copier la description</button></div>
   <div class="s" style="margin-top:8px">Prix conseillé : <b id="annP" style="color:var(--acc2)"></b></div>${s.online ? '' : '<div class="btns" style="margin-top:8px"><button type="button" class="b" id="annPost">✅ Annonce postée : marquer en ligne</button></div>'}</div>` : `<input type="hidden" name="etat" value="${esc(s.etat || '')}">`}</form>`;
   const f = $('#f');
-  let photo = okPhoto(s.photo) ? s.photo : '';
-  const setPh = p => { photo = p; const v = $('#phv'); if (p) { v.src = p; v.hidden = false; } else { v.removeAttribute('src'); v.hidden = true; } $('#phDel').hidden = !p; $('#phAdd').textContent = '📷 ' + (p ? 'Changer' : 'Ajouter'); };
-  const takePh = async file => { if (!file || !/^image\//.test(file.type)) return; try { setPh(await readPhoto(file)); } catch (e) { alert('Image illisible.'); } };
+  let photos = photosOf(s);
+  const drawPh = () => {
+    $('#phg').innerHTML = photos.map((p, i) => `<div class="ph${i ? '' : ' main'}"><img src="${p}" alt="" data-big="${i}">${i ? `<button type="button" class="phb phm" data-main="${i}" title="Photo principale">★</button>` : ''}<button type="button" class="phb" data-rm="${i}" title="Retirer">✕</button></div>`).join('');
+    $('#phAdd').hidden = photos.length >= MAXPH;
+    $('#phg').querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { photos.splice(+b.dataset.rm, 1); drawPh(); });
+    $('#phg').querySelectorAll('[data-main]').forEach(b => b.onclick = () => { photos.unshift(photos.splice(+b.dataset.main, 1)[0]); drawPh(); });
+    $('#phg').querySelectorAll('[data-big]').forEach(im => im.onclick = () => bigPhoto(photos, +im.dataset.big));
+  };
+  const takePh = async files => {
+    for (const file of files) {
+      if (!file || !/^image\//.test(file.type)) continue;
+      if (photos.length >= MAXPH) { alert(MAXPH + ' photos maximum.'); break; }
+      try { photos.push(await readPhoto(file)); } catch (e) { alert('Image illisible.'); }
+    }
+    drawPh();
+  };
+  drawPh();
   $('#phAdd').onclick = () => $('#ph').click();
-  $('#ph').onchange = e => takePh(e.target.files[0]);
-  $('#phDel').onclick = () => setPh('');
-  f.addEventListener('paste', e => { const it = [...((e.clipboardData || {}).items || [])].find(x => x.type.startsWith('image/')); if (it) { e.preventDefault(); takePh(it.getAsFile()); } });
+  $('#ph').onchange = e => { takePh([...e.target.files]); e.target.value = ''; };
+  f.addEventListener('paste', e => { const it = [...((e.clipboardData || {}).items || [])].filter(x => x.type.startsWith('image/')); if (it.length) { e.preventDefault(); takePh(it.map(x => x.getAsFile())); } });
   const upd = () => { const d = new FormData(f); const p = d.get('status') === 'vendu' ? num(d.get('real')) * (+d.get('qty') || 1) : null;
     $('#auto').innerHTML = p === null ? `Bénéfice : — (non vendu)${num(d.get('buy')) > 0 ? ` · selon tes ventes (${(r => r === null ? RATE : r)(brandRate((d.get('brand') || '').trim().toUpperCase()))} %) : ${eur(num(d.get('buy')) * ((r => r === null ? RATE : r)(brandRate((d.get('brand') || '').trim().toUpperCase()))) / 100)} · prix conseillé : <b style="color:var(--acc2)">${eur(Math.max(num(d.get('expected')), num(d.get('buy')) * ((r => r === null ? RATE : r)(brandRate((d.get('brand') || '').trim().toUpperCase()))) / 100))}</b>` : ''}` : `Bénéfice : <b class="${p < 0 ? 'neg' : 'pos'}">${eur(p)}</b>` + (num(d.get('buy')) > 0 ? ` · vendu à <b>${Math.round(num(d.get('real')) / num(d.get('buy')) * 100)} %</b> du prix d’achat` : ''); };
   f.oninput = upd; upd();
@@ -351,7 +351,8 @@ function formStock(id) {
   f.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => { const v = $('#' + b.dataset.copy).value, t = b.textContent; navigator.clipboard.writeText(v).then(() => { b.textContent = 'Copié ✓'; setTimeout(() => b.textContent = t, 1500); }, () => alert('Copie impossible : sélectionne le texte et fais Ctrl+C.')); });
   f.onsubmit = () => {
     const d = Object.fromEntries(new FormData(f));
-    const o = { ...s, online: d.online === 'on' ? (s.online || today()) : '', size: (d.size || '').trim(), etat: d.etat || s.etat || '', photo, added: s.added || today(), id: s.id || uid(), orderId: d.orderId, brand: d.brand.trim().toUpperCase(), type: d.type, model: d.model, buy: num(d.buy), expected: num(d.expected), real: num(d.real), qty: Math.max(1, +d.qty || 1), status: d.status, soldDate: d.soldDate };
+    const o = { ...s, online: d.online === 'on' ? (s.online || today()) : '', size: (d.size || '').trim(), etat: d.etat || s.etat || '', photo: photos[0] || '', photos: photos.length > 1 ? photos.slice() : undefined, added: s.added || today(), id: s.id || uid(), orderId: d.orderId, brand: d.brand.trim().toUpperCase(), type: d.type, model: d.model, buy: num(d.buy), expected: num(d.expected), real: num(d.real), qty: Math.max(1, +d.qty || 1), status: d.status, soldDate: d.soldDate };
+    if (!o.photos) delete o.photos;
     if (o.status === 'vendu' && !o.soldDate) o.soldDate = new Date().toISOString().slice(0, 10);
     o.removedDate = o.status === 'retire' ? (s.removedDate || today()) : '';
     if (o.status === 'retire') o.online = '';
@@ -651,6 +652,14 @@ function exportRecap() {
 }
 
 /* ---------- photo ---------- */
+const MAXPH = 6; // une ligne en ligne doit rester sous 1 Mo
+const photosOf = s => { const a = (Array.isArray(s.photos) && s.photos.length ? s.photos : [s.photo]).filter(okPhoto); return a; };
+function bigPhoto(list, i) {
+  const o = document.createElement('div'); o.className = 'phbig';
+  const show = () => { o.innerHTML = `<img src="${list[i]}" alt="">${list.length > 1 ? `<button type="button" class="phnav" data-d="-1">‹</button><button type="button" class="phnav r" data-d="1">›</button><div class="phcount">${i + 1} / ${list.length}</div>` : ''}`; o.querySelectorAll('[data-d]').forEach(b => b.onclick = e => { e.stopPropagation(); i = (i + +b.dataset.d + list.length) % list.length; show(); }); };
+  show(); o.onclick = () => o.remove();
+  (dlg.open ? dlg : document.body).appendChild(o);
+}
 function readPhoto(file) {
   return new Promise((res, rej) => {
     const img = new Image(), u = URL.createObjectURL(file);
@@ -831,7 +840,19 @@ function notifyPost() {
 }
 let postT = null;
 const postSoon = () => { clearTimeout(postT); postT = setTimeout(notifyPost, 60000); };
+/* carte produit : grande photo, marque, nom, taille, prix */
+const noBrand = (name, brand) => { const b = String(brand || '').trim(); return b && name.toLowerCase().startsWith(b.toLowerCase() + ' ') ? name.slice(b.length).trim() : name; };
+function pcard(s) {
+  const ph = photosOf(s), st = s.status, p = profit(s);
+  const pill = { vendu: ['ok', 'Vendu'], retourne: ['off', 'Retourné'], retire: ['off', 'Retiré'], attente: ['bl', 'En attente'] }[st] || (s.online ? ['on', 'En ligne'] : ['st', 'En stock']);
+  const price = st === 'vendu' ? `<span class="s ${p < 0 ? 'neg' : 'pos'}">${p >= 0 ? '+' : ''}${eur(p)}</span><b>${eur(num(s.real))}</b>` : st === 'stock' ? `${baisse(s) ? `<span class="s">−${baisse(s)} %</span>` : ''}<b>${eur(prixFinal(s))}</b>` : `<b class="mut">${eur(num(s.buy))}</b>`;
+  return `<div class="item pc${LOT && LOT.has(s.id) ? ' sel' : ''}${st === 'retourne' || st === 'retire' ? ' pc-off' : ''}" data-id="${s.id}"><div class="pimg">${ph.length ? `<img src="${ph[0]}" alt="" loading="lazy">` : `<div class="pnoimg">${esc((s.brand || '?').slice(0, 1))}</div>`}<span class="pill p-${pill[0]}">${pill[1]}</span>${st === 'stock' && ageDays(s) >= 30 ? '<span class="pz">💤</span>' : ''}${s.qty > 1 ? `<span class="pq">×${s.qty}</span>` : ''}${ph.length > 1 ? `<span class="pn">📷 ${ph.length}</span>` : ''}</div>
+  <div class="pb"><div class="pbrand">${esc(s.brand)}</div><div class="pname">${esc(noBrand(baseModel(s.model) || artName(s), s.brand))}</div><div class="pmeta">${s.size ? `<span class="psize">${esc(s.size)}</span>` : ''}${price}</div></div></div>`;
+}
 function stockList(list, card) {
+  return `<div class="pgrid">${stockCards(list, card)}</div>`;
+}
+function stockCards(list, card) {
   if (!GRP) return list.map(card).join('');
   const groups = new Map(), post = toPost();
   list.forEach(s => { const k = grpKey(s); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(s); });
@@ -843,10 +864,9 @@ function stockList(list, card) {
       .sort((a, b) => { const i = TAILLES.indexOf(a), j = TAILLES.indexOf(b); return i >= 0 && j >= 0 ? i - j : a.localeCompare(b, 'fr', { numeric: true }); });
     const stk = L.filter(x => x.status === 'stock'), vend = stk.reduce((t, x) => t + prixFinal(x) * (x.qty || 1), 0);
     const ph = L.find(x => okPhoto(x.photo)), f = L[0], live = L.some(x => x.status === 'stock' || x.status === 'attente');
-    return `<details class="grp ${live ? '' : 'grp-off'}" data-g="${esc(k)}" ${GOPEN.has(k) || LOT || q ? 'open' : ''}><summary>${ph ? `<img class="thumb" src="${ph.photo}" alt="">` : ''}
-      <div class="row"><span class="t">${esc(f.brand)} · ${esc(f.type)} <span class="badge b-n">×${n}</span></span>${vend ? `<b style="color:var(--acc2)">À vendre ≈ ${eur(vend)}</b>` : ''}</div>
-      <div class="s">${esc(baseModel(f.model) || f.model)}</div><div class="s">${parts}${sizes.length ? ' · tailles : ' + sizes.map(esc).join(', ') : ''}</div>${(P => P.length ? `<div class="s"><b class="apost">📣 Pas en vente${P.some(b => b.size) ? ' : ' + P.map(b => esc(b.size || 'sans taille') + (b.n > 1 ? ' (×' + b.n + ')' : '')).join(', ') : ''}</b></div>` : '')(post.filter(b => b.gk === k))}</summary>
-      <div class="grp-in">${L.map(card).join('')}</div></details>`;
+    return `<details class="grp gcard ${live ? '' : 'grp-off'}" data-g="${esc(k)}" ${GOPEN.has(k) || LOT || q ? 'open' : ''}><summary class="pc gsum"><div class="pimg">${ph ? `<img src="${ph.photo}" alt="" loading="lazy">` : `<div class="pnoimg">${esc((f.brand || '?').slice(0, 1))}</div>`}<span class="pill p-st">×${n}</span></div>
+      <div class="pb"><div class="pbrand">${esc(f.brand)}</div><div class="pname">${esc(noBrand(baseModel(f.model) || f.model, f.brand))}</div><div class="s">${parts}</div><div class="pmeta">${sizes.map(z => `<span class="psize">${esc(z)}</span>`).join('')}${vend ? `<b>${eur(vend)}</b>` : ''}</div>${(P => P.length ? `<div class="s"><b class="apost">📣 Pas en vente${P.some(b => b.size) ? ' : ' + P.map(b => esc(b.size || 'sans taille') + (b.n > 1 ? ' (×' + b.n + ')' : '')).join(', ') : ''}</b></div>` : '')(post.filter(b => b.gk === k))}</div></summary>
+      <div class="pgrid gin">${L.map(card).join('')}</div></details>`;
   }).join('');
 }
 let LOT = null;
