@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '1.43';
+const VERSION = '1.44';
 // ---------- Données ----------
 const KEY = 'resell-data-v1';
 let DB = { stock: [], achats: [], frais: [], cfg: [] };
@@ -252,7 +252,7 @@ function vAchats() {
 const nArt = id => { const L = DB.stock.filter(s => s.orderId === id), n = L.length, rt = L.filter(s => s.status === 'retourne').length; return n ? `<div class="s">👕 ${n} article${n > 1 ? 's' : ''} lié${n > 1 ? 's' : ''}${rt ? ` · ↩️ ${rt} retourné${rt > 1 ? 's' : ''}` : ''}</div>` : ''; };
 function vData() {
   loadProfs();
-  return themeCard() + accCard() + mailCard() + tplCard() + `<div class="card"><h3>ℹ️ Resell</h3><p>Version ${VERSION}${DESK ? ' · application de bureau' : ''}</p>${DESK ? '<div class="btns"><button class="b sec" id="updChk">Vérifier les mises à jour</button></div><div class="s" id="updMsg"></div>' : ''}</div>` + rappelsCard() + `<div class="card"><h3>👕 Stock</h3><p>${DB.stock.length} lignes. Colonnes : marque, type, modèle, prix achat, prix souhaité, prix vente, statut, date vente, quantité.</p>
+  return themeCard() + accCard() + mailCard() + fondCard() + tplCard() + `<div class="card"><h3>ℹ️ Resell</h3><p>Version ${VERSION}${DESK ? ' · application de bureau' : ''}</p>${DESK ? '<div class="btns"><button class="b sec" id="updChk">Vérifier les mises à jour</button></div><div class="s" id="updMsg"></div>' : ''}</div>` + rappelsCard() + `<div class="card"><h3>👕 Stock</h3><p>${DB.stock.length} lignes. Colonnes : marque, type, modèle, prix achat, prix souhaité, prix vente, statut, date vente, quantité.</p>
   <div class="btns"><button class="b" data-a="imp" data-t="stock">Importer CSV</button><button class="b sec" data-a="exp" data-t="stock">Exporter</button></div></div>
   <div class="card"><h3>📦 Achats</h3><p>${DB.achats.length} commandes. Colonnes : n° commande, site, date, montant payé, retour, remboursé, solde attendu, notes.</p>
   <div class="btns"><button class="b" data-a="imp" data-t="achats">Importer CSV</button><button class="b sec" data-a="exp" data-t="achats">Exporter</button></div></div>
@@ -607,6 +607,7 @@ function action(a, t) {
   if (a === 'codeGo') return globalSearch();
   if (a === 'vmail') return formVintedMail();
   if (a === 'mailGo') return mailRelever(true);
+  if (a === 'fondToggle') { const on = !(FOND && FOND.on); if (on && !confirm('Lancer Resell au démarrage de Windows, en arrière-plan ?\nUne icône Resell apparaîtra près de l’horloge. Tu pourras le désactiver ici.')) return; return mailApi('/fond', { on }).then(f => { FOND = f; render(); toast(on ? '✅ Arrière-plan activé : effectif au prochain démarrage de Resell' : 'Arrière-plan désactivé'); }).catch(e => alert('Réglage impossible : ' + e.message)); }
   if (a === 'mailRe') { MAILLOG = []; saveMail(); return mailRelever(true, true); }
   if (a === 'mailOff') { if (!confirm('Débrancher la boîte mail ?\nLe mot de passe d’application est effacé de ce PC.')) return; return mailApi('/mail/debrancher', {}).then(st => { MAILST = st; render(); }); }
   if (a === 'mailOn') { const m = $('#mMsg'); m.textContent = 'Connexion…'; return mailApi('/mail/brancher', { adresse: $('#mAdr').value, motdepasse: $('#mPw').value }).then(st => { MAILST = st; render(); mailRelever(true); }).catch(e => { m.textContent = '⚠️ ' + e.message; }); }
@@ -1509,7 +1510,9 @@ function tipCard() {
 /* ---------- e-mails Vinted (PC) : détection des ventes, envois et livraisons ---------- */
 const lsj = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v === null ? d : v; } catch (e) { return d; } };
 let MAILST = null, MAILMAP = lsj('resell-mailmap', {}), MAILSUG = lsj('resell-mailsug', []), MAILADDR = lsj('resell-mailaddr', []), MAILLOG = lsj('resell-maillog', []), MAILBUSY = false;
-const saveMail = () => { localStorage.setItem('resell-mailmap', JSON.stringify(MAILMAP)); localStorage.setItem('resell-mailsug', JSON.stringify(MAILSUG.slice(-60))); localStorage.setItem('resell-mailaddr', JSON.stringify(MAILADDR.slice(0, 12))); localStorage.setItem('resell-maillog', JSON.stringify(MAILLOG.slice(0, 20))); };
+let mapT = null;
+const pushMap = () => { if (!DESK) return; clearTimeout(mapT); mapT = setTimeout(() => mailApi('/mail/map', { map: MAILMAP }).catch(() => {}), 500); };
+const saveMail = () => { pushMap(); localStorage.setItem('resell-mailmap', JSON.stringify(MAILMAP)); localStorage.setItem('resell-mailsug', JSON.stringify(MAILSUG.slice(-60))); localStorage.setItem('resell-mailaddr', JSON.stringify(MAILADDR.slice(0, 12))); localStorage.setItem('resell-maillog', JSON.stringify(MAILLOG.slice(0, 20))); };
 const mailApi = (path, body) => fetch(path, { method: body === undefined ? 'GET' : 'POST', headers: { 'X-Token': window.RESELL_APP.token, 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) })
   .then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.erreur || 'erreur'); return j; });
 const MTYPE = { offre: '💬 offre', favori: '❤️ favori', vendu: '💰 vendu', etiquette: '🏷️ étiquette', envoye: '📦 envoyé', relais: '📍 en point relais', livre: '✅ livré', fini: '✅ terminé', annule: '↩️ annulé', '': '—' };
@@ -1588,6 +1591,7 @@ async function mailRelever(manual, again) {
 }
 function mailStart() {
   if (!DESK) return;
+  pushMap();
   mailApi('/mail/etat').then(st => { MAILST = st; if (st.branche) { setTimeout(() => mailRelever(false), 25000); setInterval(() => mailRelever(false), 2 * 3600e3); } }).catch(() => {});
 }
 /* suggestions dans « À faire » */
@@ -1612,6 +1616,13 @@ function mailApply(i) {
   if (x.kind === 'annule' && s) { MAILSUG.splice(i, 1); saveMail(); return buyerReturn(s); }
   if (s) { if (x.kind === 'envoye') { s.ship = 'e'; s.shipDate = s.shipDate || x.date || today(); if (x.track && !s.track) { s.track = x.track; s.carrier = x.carrier || guessCarrier(x.track); } } else { s.ship = 'l'; s.shipDate = s.shipDate || x.date || today(); s.delivered = x.date || today(); } buzz(15); }
   MAILSUG.splice(i, 1); saveMail(); save(); render();
+}
+let FOND = null;
+function fondCard() {
+  if (!DESK) return '';
+  if (!FOND) { mailApi('/fond').then(f => { FOND = f; if (view === 'data' && !dlg.open) render(); }).catch(() => {}); return ''; }
+  return `<div class="card"><h3>🖥️ Arrière-plan</h3><div class="row s"><span>Démarrer avec Windows, icône près de l’horloge, e-mails relevés toutes les 10 min, notifications même fenêtre fermée</span></div>
+  <div class="btns"><button class="b ${FOND.on ? 'sec' : ''}" data-a="fondToggle">${FOND.on ? 'Désactiver' : 'Activer'}</button></div><div class="s">${FOND.on ? '✅ Activé' : 'Désactivé'}${FOND.on && !FOND.exe ? ' (effectif avec Resell.exe)' : ''}</div></div>`;
 }
 function mailCard() {
   if (!DESK) return '';
