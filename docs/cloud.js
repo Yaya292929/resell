@@ -1,0 +1,136 @@
+/* Resell en ligne : compte (email + mot de passe) et synchronisation des données avec Firebase.
+   Chaque compte ne lit et n'écrit que users/{uid}/rec/* (règles Firestore).
+   Un document par article ou commande : { c: 'stock' | 'achats', d: JSON de la ligne, n: ordre, t: date }. */
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js';
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, onSnapshot, writeBatch, terminate, clearIndexedDbPersistence } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
+
+const RS = window.RS;
+const fapp = initializeApp(window.FIREBASE_CONFIG);
+const auth = getAuth(fapp);
+const fdb = initializeFirestore(fapp, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
+const COLLS = ['stock', 'achats'];
+
+/* empreinte courte d'une ligne (cyrb53) */
+const hash = s => { let h1 = 0xdeadbeef, h2 = 0x41c6ce57; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); } h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909); h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909); return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36); };
+const keyOf = (c, id) => c + '_' + id;
+
+let U = null, S = {}, N = {}, ready = false, unsub = null, timer = null, pushing = Promise.resolve();
+const store = () => RS.desk && U && localStorage.setItem('resell-cloud-' + U.uid, JSON.stringify({ S, N }));
+const status = (phase, msg) => RS.cloud({ phase, email: U ? U.email : '', msg: msg || '' });
+
+/* lignes locales : clé -> { c, r, j } (une ligne sans id en reçoit un) */
+function localMap() {
+  const L = {}, db = RS.db;
+  for (const c of COLLS) for (const r of db[c]) { if (!r.id) r.id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6); L[keyOf(c, r.id)] = { c, r, j: JSON.stringify(r) }; }
+  return L;
+}
+/* ordre : chaque ligne a un rang n (plus grand = plus haut dans la liste) */
+function rankFor(c, i) {
+  const a = RS.db[c], up = i > 0 ? N[keyOf(c, a[i - 1].id)] : undefined, dn = i < a.length - 1 ? N[keyOf(c, a[i + 1].id)] : undefined;
+  if (up === undefined) return Math.max(Date.now(), dn === undefined ? 0 : dn + 1);
+  if (dn === undefined) return up - 1;
+  return (up + dn) / 2;
+}
+const sortAll = () => { for (const c of COLLS) RS.db[c].sort((a, b) => (N[keyOf(c, b.id)] || 0) - (N[keyOf(c, a.id)] || 0)); };
+
+/* envoi des lignes modifiées / supprimées depuis la dernière synchro */
+function push() {
+  if (!U || !ready) return;
+  const L = localMap(), ops = [];
+  for (const c of COLLS) RS.db[c].forEach((r, i) => { const k = keyOf(c, r.id); if (N[k] === undefined) N[k] = rankFor(c, i); });
+  for (const [k, v] of Object.entries(L)) { const h = hash(v.j); if (S[k] !== h) { S[k] = h; ops.push(['set', k, { c: v.c, d: v.j, n: N[k], t: Date.now() }]); } }
+  for (const k of Object.keys(S)) if (!L[k]) { delete S[k]; delete N[k]; ops.push(['del', k]); }
+  if (!ops.length) return;
+  store();
+  const uid = U.uid, col = collection(fdb, 'users', uid, 'rec');
+  pushing = pushing.then(async () => {
+    for (let i = 0; i < ops.length;) {
+      const b = writeBatch(fdb); let n = 0, size = 0;
+      while (i < ops.length && n < 400 && size < 4e6) { const o = ops[i++]; if (o[0] === 'set') { b.set(doc(col, o[1]), o[2]); size += o[2].d.length; } else b.delete(doc(col, o[1])); n++; }
+      await b.commit();
+    }
+  }).catch(e => status('err', 'Synchronisation impossible : ' + (e.code || e.message)));
+}
+window.cloudSoon = () => { clearTimeout(timer); timer = setTimeout(push, 800); };
+
+/* première synchro : fusionne ce qui est sur l'appareil et ce qui est en ligne */
+function reconcile(docs) {
+  const R = {}; for (const d of docs) { const x = d.data(); R[d.id] = x; }
+  const L = localMap(), keep = { stock: [], achats: [] };
+  const fresh = RS.desk && !Object.keys(S).length; // premier lien de ce PC : son fichier fait foi en cas de différence
+  for (const [k, x] of Object.entries(R)) {
+    const h = hash(x.d), loc = L[k];
+    if (loc) {
+      if (hash(loc.j) === h || (S[k] !== h && !fresh)) { keep[x.c].push(hash(loc.j) === h ? loc.r : JSON.parse(x.d)); S[k] = h; } // identique, ou modifiée en ligne : la version en ligne gagne
+      else keep[x.c].push(loc.r); // modifiée seulement sur cet appareil : sera renvoyée
+      N[k] = x.n;
+    } else if (S[k] === h) { /* supprimée sur cet appareil : S[k] reste, push() la supprimera en ligne */ }
+    else { keep[x.c].push(JSON.parse(x.d)); S[k] = h; N[k] = x.n; }
+  }
+  for (const [k, v] of Object.entries(L)) if (!R[k]) {
+    if (S[k]) { delete S[k]; delete N[k]; } // supprimée en ligne
+    else keep[v.c].push(v.r); // nouvelle sur cet appareil : sera envoyée
+  }
+  // les lignes nouvelles sur cet appareil gardent leur place relative
+  for (const c of COLLS) { const loc = RS.db[c].map(r => keyOf(c, r.id)); loc.forEach((k, i) => { if (N[k] === undefined) { const prev = loc.slice(0, i).reverse().find(x => N[x] !== undefined); N[k] = prev ? N[prev] - 1e-3 * (i + 1) : Date.now() + loc.length - i; } }); }
+  for (const k of Object.keys(S)) if (!R[k] && !L[k]) delete S[k];
+  RS.db = { ...RS.db, stock: keep.stock, achats: keep.achats };
+  sortAll();
+  ready = true;
+  RS.synced();
+  push();
+  store();
+}
+
+/* changements reçus en direct (autre appareil) */
+function live(snap) {
+  let changed = false;
+  for (const ch of snap.docChanges()) {
+    if (ch.doc.metadata.hasPendingWrites) continue;
+    const k = ch.doc.id;
+    if (ch.type === 'removed') {
+      if (S[k] === undefined) continue;
+      const x = k.indexOf('_'), c = k.slice(0, x), id = k.slice(x + 1);
+      RS.db[c] = RS.db[c].filter(r => r.id !== id); delete S[k]; delete N[k]; changed = true; continue;
+    }
+    const v = ch.doc.data(), h = hash(v.d);
+    if (S[k] === h) continue;
+    const r = JSON.parse(v.d), a = RS.db[v.c], i = a.findIndex(x => x.id === r.id);
+    S[k] = h; N[k] = v.n;
+    if (i >= 0) a[i] = r; else { a.push(r); }
+    changed = true;
+  }
+  if (changed) { sortAll(); store(); RS.synced(); }
+}
+
+function start(user) {
+  U = user; ready = false; S = {}; N = {};
+  if (RS.desk) try { const o = JSON.parse(localStorage.getItem('resell-cloud-' + user.uid) || '{}'); S = o.S || {}; N = o.N || {}; } catch (e) {}
+  status('sync');
+  unsub = onSnapshot(collection(fdb, 'users', user.uid, 'rec'), { includeMetadataChanges: true }, snap => {
+    if (!ready) { if (RS.desk && snap.metadata.fromCache) return; reconcile(snap.docs); }
+    else live(snap);
+    status(snap.metadata.fromCache ? 'offline' : 'ok');
+  }, e => status('err', 'Synchronisation impossible : ' + (e.code || e.message)));
+}
+function stop() { if (unsub) unsub(); unsub = null; U = null; ready = false; S = {}; N = {}; }
+
+const FR = { 'auth/invalid-credential': 'Email ou mot de passe incorrect.', 'auth/wrong-password': 'Email ou mot de passe incorrect.', 'auth/user-not-found': 'Email ou mot de passe incorrect.', 'auth/invalid-email': 'Email invalide.', 'auth/missing-password': 'Mot de passe manquant.', 'auth/email-already-in-use': 'Un compte existe déjà avec cet email.', 'auth/weak-password': 'Mot de passe trop court (6 caractères minimum).', 'auth/network-request-failed': 'Pas de connexion internet.', 'auth/too-many-requests': 'Trop d’essais : réessaie plus tard.', 'auth/missing-email': 'Email manquant.' };
+window.cloudAct = async (a, email, pass) => {
+  email = (email || '').trim();
+  try {
+    if (a === 'cin') { status('out', 'Connexion…'); await signInWithEmailAndPassword(auth, email, pass || ''); }
+    else if (a === 'cup') { status('out', 'Création du compte…'); await createUserWithEmailAndPassword(auth, email, pass || ''); }
+    else if (a === 'cfg') { await sendPasswordResetEmail(auth, email); status('out', 'Email envoyé à ' + email + '.'); }
+    else if (a === 'cout') {
+      await pushing; stop(); await signOut(auth);
+      if (!RS.desk) { await terminate(fdb); await clearIndexedDbPersistence(fdb).catch(() => {}); location.reload(); }
+    }
+  } catch (e) { status(U ? 'err' : 'out', FR[e.code] || ('Erreur : ' + (e.code || e.message))); }
+};
+
+onAuthStateChanged(auth, user => {
+  if (user && (!U || U.uid !== user.uid)) { stop(); start(user); }
+  else if (!user) { stop(); status('out'); }
+});
