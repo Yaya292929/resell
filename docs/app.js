@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '1.37';
+const VERSION = '1.38';
 // ---------- Données ----------
 const KEY = 'resell-data-v1';
 let DB = { stock: [], achats: [], frais: [], cfg: [] };
@@ -600,6 +600,7 @@ function action(a, t) {
   if (a === 'recap') return exportRecap();
   if (a === 'express') return formExpress();
   if (a === 'home') return formHome();
+  if (a === 'codeGo') return globalSearch();
   if (a === 'tplAdd') return formTpl('*');
   if (a === 'mailOrder') return formAchat(null, true);
   if (a === 'fraisAdd') return formFrais();
@@ -1033,7 +1034,7 @@ function heroCard() {
   const diff = prev > 0 ? Math.round((x.ben - prev) / prev * 100) : null;
   const bars = `<svg viewBox="0 0 180 70" class="spark" aria-hidden="true">${vals.map((v, i) => { const h = Math.max(3, Math.round(v / max * 52)); return `<rect x="${i * 30 + 6}" y="${56 - h}" width="18" height="${h}" rx="4" class="${i === 5 ? 'cur' : ''}"/><text x="${i * 30 + 15}" y="68" text-anchor="middle">${MOIS[+ms[i].slice(5) - 1].slice(0, 3)}</text>`; }).join('')}</svg>`;
   const fm = sumFrais(fraisIn([curMonth()]));
-  return `<div class="hero"><div class="hl"><small>Bénéfice en ${moisLong()}</small><b data-count="${x.ben}">${eur(x.ben)}</b><div class="s">${x.n} vente${x.n > 1 ? 's' : ''} · CA ${eur(x.ca)}${fm ? ' · net ' + eur(x.ben - fm) : ''}${diff !== null ? ` · <span class="${diff >= 0 ? 'pos' : 'neg'}">${diff >= 0 ? '▲' : '▼'} ${Math.abs(diff)} %</span>` : ''}</div></div>${bars}</div>`;
+  return `<div class="hero"><div class="hl"><small>Bénéfice en ${moisLong()}</small><b data-count="${x.ben}">${eur(x.ben)}</b><div class="s">${x.n} vente${x.n > 1 ? 's' : ''} · CA ${eur(x.ca)}${fm ? ' · net ' + eur(x.ben - fm) : ''}${diff !== null ? ` · <span class="${diff >= 0 ? 'pos' : 'neg'}">${diff >= 0 ? '▲' : '▼'} ${Math.abs(diff)} %</span>` : ''}</div>${forecast()}</div>${bars}</div>`;
 }
 
 /* ---------- achats : logo du site ---------- */
@@ -1156,11 +1157,11 @@ function bilanPdf() {
 }
 
 /* ---------- accueil personnalisable ---------- */
-const HOME = [['kpis', 'Chiffres clés'], ['alerts', '🔔 Retours et remboursements'], ['ship', '📦 À expédier'], ['remove', '⚠️ À retirer de Vinted'], ['drop', '📉 À baisser'], ['post', '📣 À mettre en vente'], ['goal', '🎯 Objectif du mois'], ['att', '🚚 En attente de livraison'], ['dort', '💤 Stock qui dort'], ['recent', '✅ Dernières ventes']];
+const HOME = [['shortcuts', '⚡ Raccourcis'], ['kpis', 'Chiffres clés'], ['todo', '✅ À faire'], ['tip', '💡 Conseil du jour'], ['week', '🗓️ Cette semaine'], ['carousel', '🆕 Derniers ajouts'], ['alerts', '🔔 Retours et remboursements', false], ['ship', '📦 À expédier', false], ['remove', '⚠️ À retirer de Vinted', false], ['drop', '📉 À baisser', false], ['post', '📣 À mettre en vente', false], ['goal', '🎯 Objectif du mois'], ['att', '🚚 En attente de livraison'], ['dort', '💤 Stock qui dort'], ['recent', '✅ Dernières ventes']];
 function homeOrder() {
   let L = []; try { L = JSON.parse(localStorage.getItem('resell-home') || '[]'); } catch (e) {}
   L = L.filter(x => x && HOME.some(h => h[0] === x.k));
-  for (const [k] of HOME) if (!L.some(x => x.k === k)) L.push({ k, on: true });
+  for (const [k, , on] of HOME) if (!L.some(x => x.k === k)) L.push({ k, on: on !== false });
   return L;
 }
 function formHome() {
@@ -1171,7 +1172,7 @@ function formHome() {
     <div class="btns"><button type="button" class="b sec" id="hreset">Par défaut</button><button type="button" class="b" id="cx">OK</button></div></div>`;
     dlg.querySelectorAll('[data-hon]').forEach(c => c.onchange = () => { L[+c.dataset.hon].on = c.checked; keep(); });
     dlg.querySelectorAll('[data-hmv]').forEach(b => b.onclick = () => { const [i, d] = b.dataset.hmv.split('|').map(Number); [L[i], L[i + d]] = [L[i + d], L[i]]; keep(); });
-    $('#hreset').onclick = () => { L = HOME.map(([k]) => ({ k, on: true })); keep(); };
+    $('#hreset').onclick = () => { L = HOME.map(([k, , on]) => ({ k, on: on !== false })); keep(); };
     $('#cx').onclick = () => dlg.close();
   };
   draw(); openPanel();
@@ -1427,6 +1428,69 @@ function listTable(list) {
     return `<tr class="lrow${LOT && LOT.has(s.id) ? ' sel' : ''}" data-lr="${s.id}"><td class="lth">${ph ? `<img src="${ph}" alt="" loading="lazy">` : `<div class="lno">${esc((s.brand || '?').slice(0, 1))}</div>`}</td><td class="lcode">${esc(s.code || '')}</td><td class="lbr">${esc(s.brand)}</td><td class="lnm">${esc(noBrand(baseModel(s.model) || artName(s), s.brand))}<div class="lsub">${esc(s.brand)}${sizeOf(s) ? ' · ' + esc(sizeOf(s)) : ''}${s.code ? ' · ' + esc(s.code) : ''}</div></td><td class="lsz">${esc(sizeOf(s))}</td><td class="lpr">${eur(priceOf(s))}</td><td class="lst"><span class="pill static p-${p[0]}">${p[1]}</span></td></tr>`; }).join('')}</table>`;
 }
 
+/* ---------- accueil : raccourcis ---------- */
+const shortcutsCard = () => `<div class="shorts"><button data-a="express"><span>⚡</span>Ajout express</button><button data-a="mailOrder"><span>📧</span>Mail de commande</button><button data-a="codeGo"><span>🔢</span>Ouvrir un code</button><button data-gsf="aposter|"><span>📤</span>À poster</button></div>`;
+
+/* ---------- accueil : une seule liste « À faire », par urgence ---------- */
+function todoList() {
+  const T = [], td = today();
+  for (const s of DB.stock) {
+    if (s.status === 'vendu' && s.ship === 'a') { const d = s.soldDate ? daysBetween(s.soldDate, td) : 0; T.push({ u: 100 + d, ic: '📦', t: `Expédier ${s.code ? '<b>' + esc(s.code) + '</b> · ' : ''}${esc(s.brand)} · ${esc(artName(s))}${s.size ? ' · ' + esc(s.size) : ''}`, sub: d ? `vendu il y a ${d} j` : 'vendu aujourd’hui', btn: `<button type="button" class="tdo" data-ship="${s.id}">✓</button>`, os: s.id }); }
+    for (const n of s.toRemove || []) T.push({ u: 90, ic: '⚠️', t: `Retirer ${s.code ? '<b>' + esc(s.code) + '</b> ' : ''}de ${accDot(n)}${esc(n)}`, sub: `${esc(s.brand)} · ${esc(artName(s))}`, btn: `<button type="button" class="tdo" data-rmacc="${s.id}|${esc(n)}">✓</button>`, os: s.id });
+  }
+  for (const x of alerts()) T.push({ u: x.urgent ? 95 : 60, ic: x.k === 'ret' ? '↩️' : '💶', t: `${esc(x.a.site)}${x.a.num ? ' · ' + esc(x.a.num) : ''}`, sub: esc(x.txt), btn: `<button type="button" class="tdo" data-mute="${x.a.id}|${x.k}" title="Ignorer">✓</button>`, oa: x.a.id });
+  for (const { s, cur, to } of dropList()) T.push({ u: 40 + Math.min(20, onlineDays(s) / 10), ic: '📉', t: `Baisser ${s.code ? '<b>' + esc(s.code) + '</b> · ' : ''}${esc(s.brand)} à <b>${eur(to)}</b>`, sub: `${eur(cur)} · ${onlineDays(s)} j sans vente`, btn: `<button type="button" class="tdo" data-drop="${s.id}|${to}">✓</button>`, os: s.id });
+  for (const b of toPost().slice(0, 8)) { const f = b.items[0]; T.push({ u: 20, ic: '📣', t: `Poster ${esc(postName(b))}`, sub: `${b.n} en stock`, btn: '', os: f.id }); }
+  return T.sort((a, b) => b.u - a.u);
+}
+function todoCard() {
+  const T = todoList();
+  if (!T.length) return `<div class="card"><h3>✅ À faire</h3><p>Rien à faire pour l’instant 🎉</p></div>`;
+  const row = x => `<div class="todo${x.u >= 95 ? ' urg' : ''}" ${x.os ? `data-os="${x.os}"` : `data-oa="${x.oa}"`}><span class="tic">${x.ic}</span><div class="ttx"><div>${x.t}</div><div class="s">${x.sub}</div></div>${x.btn}</div>`;
+  return `<div class="card"><h3>✅ À faire (${T.length})</h3>${T.slice(0, 7).map(row).join('')}${T.length > 7 ? `<details class="more"><summary class="b sec">Voir les ${T.length - 7} autres</summary>${T.slice(7).map(row).join('')}</details>` : ''}</div>`;
+}
+
+/* ---------- prévision du mois ---------- */
+function forecast() {
+  const d = new Date(), day = d.getDate(), nd = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(), x = monthSales(curMonth());
+  if (day < 3 || !x.ben) return '';
+  const p = x.ben / day * nd, pm = new Date(d.getFullYear(), d.getMonth() - 1, 1), last = monthSales(pm.getFullYear() + '-' + String(pm.getMonth() + 1).padStart(2, '0')).ben;
+  return `<div class="fc">📈 À ce rythme : <b>≈ ${eur(Math.round(p))}</b> fin ${moisLong()}${last ? ` · ${MOIS[pm.getMonth()]} : ${eur(last)}` : ''}</div>`;
+}
+
+/* ---------- cette semaine / semaine dernière ---------- */
+function weekCard() {
+  const d0 = new Date(), dow = (d0.getDay() + 6) % 7, iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const mon = new Date(d0.getFullYear(), d0.getMonth(), d0.getDate() - dow), pmon = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() - 7), pend = new Date(pmon.getFullYear(), pmon.getMonth(), pmon.getDate() + dow);
+  const agg = (a, b) => { const r = { n: 0, ca: 0, ben: 0 }; for (const s of DB.stock) if (s.status === 'vendu' && s.soldDate >= a && s.soldDate <= b) { const q = s.qty || 1; r.n += q; r.ca += num(s.real) * q; r.ben += profit(s); } return r; };
+  const A = agg(iso(mon), iso(d0)), B = agg(iso(pmon), iso(pend));
+  const cell = (l, a, b, f) => { const df = b ? Math.round((a - b) / b * 100) : null; return `<div><small>${l}</small><b>${f(a)}</b><span class="s">${df === null ? (a ? 'nouveau' : '—') : `<span class="${df >= 0 ? 'pos' : 'neg'}">${df >= 0 ? '▲' : '▼'} ${Math.abs(df)} %</span>`}</span></div>`; };
+  return `<div class="card"><h3>🗓️ Cette semaine <span class="s">vs semaine dernière</span></h3><div class="wk">${cell('Ventes', A.n, B.n, v => v)}${cell('CA', A.ca, B.ca, eur)}${cell('Bénéfice', A.ben, B.ben, eur)}</div></div>`;
+}
+
+/* ---------- derniers ajouts ---------- */
+function carouselCard() {
+  const L = DB.stock.filter(s => s.status === 'stock' || s.status === 'attente').slice().sort((a, b) => (b.added || '').localeCompare(a.added || '')).slice(0, 14);
+  if (!L.length) return '';
+  return `<div class="card"><h3>🆕 Derniers ajouts</h3><div class="caro">${L.map(s => { const ph = photosOf(s)[0]; return `<div class="ci" data-os="${s.id}">${ph ? `<img src="${ph}" alt="" loading="lazy">` : `<div class="pnoimg">${esc((s.brand || '?').slice(0, 1))}</div>`}${s.code ? `<span class="pcode">${esc(s.code)}</span>` : ''}<div class="s">${esc(s.brand)}${s.size ? ' · ' + esc(s.size) : ''}</div></div>`; }).join('')}</div></div>`;
+}
+
+/* ---------- conseil du jour ---------- */
+function tipCard() {
+  const T = [], S = DB.stock, sold = S.filter(s => s.status === 'vendu' && s.soldDate);
+  if (sold.length >= 5) { const d = [0, 0, 0, 0, 0, 0, 0]; sold.forEach(s => d[(new Date(s.soldDate + 'T12:00').getDay() + 6) % 7] += s.qty || 1); const b = d.indexOf(Math.max(...d)), j = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'][b], t = (new Date().getDay() + 6) % 7;
+    T.push(t === b ? `C’est <b>${j}</b>, ton meilleur jour de vente : c’est le moment de poster ou de remonter tes annonces.` : `Ton meilleur jour de vente est le <b>${j}</b> : garde tes nouvelles annonces pour ce jour-là.`); }
+  const dz = {}; S.filter(s => s.status === 'stock' && ageDays(s) >= 60).forEach(s => dz[s.brand] = (dz[s.brand] || 0) + (s.qty || 1));
+  const db = Object.entries(dz).sort((a, b) => b[1] - a[1])[0]; if (db && db[1] >= 2) T.push(`<b>${db[1]} articles ${esc(niceBrand(db[0]))}</b> dorment depuis plus de 60 j : un lot ou une baisse de prix peut les débloquer.`);
+  const tp = toPost().length; if (tp) T.push(`<b>${tp}</b> modèle${tp > 1 ? 's' : ''} en stock ne ${tp > 1 ? 'sont' : 'est'} pas en ligne : chaque annonce postée, c’est une chance de vente en plus.`);
+  const y = today().slice(0, 4), dc = dac7(y); for (const [k, x] of Object.entries(dc)) if (k && (x.n >= 25 || x.ca >= 1700) && x.n < 30 && x.ca < 2000) T.push(`Le compte <b>${esc(k)}</b> approche du seuil DAC7 (${x.n}/30 ventes · ${eur(x.ca)}/2 000 €).`);
+  const R = sold.map(sizeOf);
+  const sz = {}; R.filter(Boolean).forEach(z => sz[z] = (sz[z] || 0) + 1); const bz = Object.entries(sz).sort((a, b) => b[1] - a[1])[0]; if (bz && bz[1] >= 5) T.push(`La taille <b>${esc(bz[0])}</b> est celle qui se vend le plus (${bz[1]} ventes) : privilégie-la à l’achat.`);
+  if (!T.length) return '';
+  const k = Math.floor(Date.parse(today()) / 864e5) % T.length;
+  return `<div class="card tip"><h3>💡 Conseil du jour</h3><p>${T[k]}</p></div>`;
+}
+
 /* ---------- photo ---------- */
 const MAXPH = 6; // une ligne en ligne doit rester sous 1 Mo
 const photosOf = s => { const a = (Array.isArray(s.photos) && s.photos.length ? s.photos : [s.photo]).filter(okPhoto); return a; };
@@ -1536,6 +1600,7 @@ function vAccueil() {
   const recent = DB.stock.filter(s => s.status === 'vendu' && s.soldDate).sort((a, b) => b.soldDate.localeCompare(a.soldDate)).slice(0, 5);
   const artRow = (s, right, sub) => `<div class="res" data-os="${s.id}">${okPhoto(s.photo) ? `<img class="thumb sm" src="${s.photo}" alt="">` : ''}<div class="row"><span><b>${esc(s.brand)}</b> · ${esc(artName(s))}${s.size ? ' · ' + esc(s.size) : ''}</span>${right}</div>${sub ? `<div class="s">${sub}</div>` : ''}</div>`;
   const H = { kpis: `<div class="kpis"><div><small>En stock</small><b>${qte(inStock)}</b><div class="s" style="font-size:11px">≈ ${eur(pot)}</div></div><div><small>Remb. en attente</small><b class="${reste > 0 ? 'neg' : ''}">${eur(reste)}</b>${perdu ? `<div class="s" style="font-size:11px">perdu ${eur(perdu)}</div>` : ''}</div><div><small>En ligne</small><b class="acc">${qte(inStock.filter(s => s.online))}</b><div class="s" style="font-size:11px">sur ${qte(inStock)}</div></div></div>`,
+  shortcuts: shortcutsCard(), todo: todoCard(), tip: tipCard(), week: weekCard(), carousel: carouselCard(),
   alerts: alertsCard(), ship: shipCard(), remove: removeCard(), drop: dropCard(), post: postCard(), goal: goalCard(),
   att: (att.length ? `<div class="card"><h3>🚚 En attente de livraison (${qte(att)})</h3>${[...new Set(att.map(s => s.orderId))].map(oid => { const o = DB.achats.find(a => a.id === oid); const n = att.filter(s => s.orderId === oid).length; return o ? `<div class="res" data-oa="${o.id}"><div class="row"><span><b>${esc(o.site)}</b>${o.num ? ' · ' + esc(o.num) : ''} · ${dfr(o.date)}</span><span>${n} article${n > 1 ? 's' : ''}</span></div></div>` : ''; }).join('')}</div>` : ''),
   dort: `<div class="card"><h3>💤 Stock qui dort${dort.length ? ' (' + qte(dort) + ')' : ''}</h3>${dort.length ? dort.slice(0, 6).map(s => artRow(s, `<b class="${ageDays(s) >= 60 ? 'dort2' : 'dort'}">${ageDays(s)} j</b>`, 'À vendre ≈ ' + eur(prixFinal(s)))).join('') + (dort.length > 6 ? `<button class="b sec" data-go-dort style="width:100%;margin-top:8px">Voir les ${qte(dort)} articles</button>` : '') : '<p>Rien ne dort depuis plus de 30 jours.</p>'}</div>`,

@@ -299,6 +299,21 @@ body{font-variant-numeric:tabular-nums}
 .ltbl th.lpr{text-align:right}
 .lsub{display:none;font-size:11.5px;color:var(--mut)}
 @media (max-width:700px){.ltbl .lcode,.ltbl .lbr,.ltbl .lsz{display:none}.lsub{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ltbl .lst{width:92px}.ltbl .lpr{width:78px}.ltbl td{font-size:13.5px}}
+/* ===== 1.38 : accueil ===== */
+.shorts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.shorts button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 4px;border:0;border-radius:16px;background:var(--card);color:var(--ink);font:inherit;font-size:11.5px;font-weight:600;box-shadow:0 1px 3px var(--shadow);cursor:pointer;line-height:1.2}
+.shorts button span{font-size:22px;width:42px;height:42px;display:flex;align-items:center;justify-content:center;border-radius:12px;background:var(--accbg)}
+.shorts button:active{transform:scale(.96)}
+.todo{display:flex;align-items:center;gap:10px;padding:9px 2px;border-bottom:1px solid var(--line);cursor:pointer}.todo:last-child{border-bottom:0}
+.todo.urg .tic{background:var(--kobg)}.tic{width:34px;height:34px;flex:none;border-radius:10px;display:flex;align-items:center;justify-content:center;background:var(--field);font-size:17px}
+.ttx{flex:1;min-width:0}.ttx>div:first-child{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ttx .s{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tdo{flex:none;width:36px;height:36px;border-radius:50%;border:2px solid var(--line);background:transparent;color:var(--ok);font-size:16px;font-weight:800;cursor:pointer}.tdo:hover{border-color:var(--ok);background:var(--okbg)}
+.fc{margin-top:8px;font-size:12.5px;color:#ffffffd9}.fc b{color:#fff}
+.wk{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.wk>div{background:var(--field);border-radius:12px;padding:10px}.wk small{display:block;font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}.wk b{display:block;font-size:18px;margin:2px 0}
+.card h3 .s{font-weight:500;font-size:12px}
+.caro{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:4px;scrollbar-width:thin;margin:0 -4px}
+.ci{flex:0 0 108px;scroll-snap-align:start;position:relative;cursor:pointer}.ci img,.ci .pnoimg{width:108px;height:135px;object-fit:cover;border-radius:12px;display:flex;background:var(--field)}.ci .pcode{position:absolute;top:6px;right:6px;float:none}.ci .s{margin-top:4px;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tip{background:linear-gradient(135deg,var(--accbg),var(--card))}.tip p{margin:4px 0 0;font-size:14.5px;line-height:1.45}
 </style>
 </head>
 <body>
