@@ -1,6 +1,6 @@
 {
-  "version": "1.38",
-  "sha256": "9fcce283dc186647986c7c19beae1870d2e6e9c8f7405b9082927f7739e61340",
-  "signature": "TyG9rGj5r+HS1DNf00E7T0LKx9p4ggHK00p8R89j4zwxrdKZr/wLcQPgDdjhPUlRgJjsnnxL9lkTka7sGj5OTl9DJB+qU5CArWrf9hXvx8pQgoj/tYIQgeEV9GgheGFfRgHPyiD0dEteQTOVIN2XnMfvZug/gA6TCHQ5Dw9ob7LHFyzqGMFQtbg44zMJAXjzYN1BmSa9RzX5OleZ98quGGdhWN7LDAspLyZbFIX2naiwtoJDjuSARDQK/3B0zEC1XqMgvGtBblvLA9FdOyWeC885pfCGFTycWB9K0sq07DlZ0hsqtsuJvBPImK6HbkbFE4AXWsRSwhBmyn1uWdDFJ+lbDX9dzua8C+hB4YFDjbSdRKLUaN+wUXXl/pXkn9S90b8Zf011JVkwlhTSzLCJ/trj1hEreoAw6neEf9h23wrOuWjkUdgfwb4gSPPbqD8DukgLCLYkXN/MoxoXkDXUN7ObrysrBQAqGQKXnEmC89IAZG+OAdEGJ2XERMl9XNNG",
-  "notes": "Nouvel accueil : raccourcis, liste À faire, prévision du mois, cette semaine, derniers ajouts, conseil du jour"
+  "version": "1.40",
+  "sha256": "f784916c1dbfc9fe74cbbc7520bd33132671df7aaa162fe27aa1dbbbcd4b028d",
+  "signature": "ftSJ7pBzxHadrUTjqsC/z+D2FtU7mlmQqmRKWJ/Ou8s3A5CBfCm/FzU43a+OuuLGd/VYKESz4LlXMPBjoKPCdgIK0SjbdxZ7o87bfwPHHKaoKRo6kUuLtMPc6kpujzm9PEJ3Im00aqcf+jF/hOYL4aHIVm1yYmBckhJYQbEYO1YNBYEZcMslgCiD3idMDL7foMGEt4urp/sAWaQG8DygkNdHbnYIeACtaOAIWBTTFq0PiqrNnHVQT3mln14xoN6wuX0piCM1LwIF/G6uCRc7lpEUzdlipOdYqUZ6K7TnwK7UDPTwS1gQkVPysVM73iY++rFD99vrLfN6ebyjOBqDxCTucjXQnfjKBIKF+eN6lYHxR6ENyUueY5bCtBsEN+SMzyXQzoRqu4PAxh0O5ca5jtRExSG6jeIxyE8Qp/9t46qSND/jxcLLbxvh2rhSLnacD2ty0/vJcZc9lOThjneAgv+K3tC/vlPNkOWCj9wOSBU6F7FrisNWUY/cn9AtwI7c",
+  "notes": "E-mails Vinted lus par le PC (avec tutoriel), coller un mail Vinted, n° de suivi et Livré, retour acheteur, rentabilité en cours, case En attente"
 }
