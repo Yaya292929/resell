@@ -1,4 +1,4 @@
 {
-  "version": "1.40",
-  "notes": "Coller un mail Vinted, n° de suivi et Livré, retour acheteur, rentabilité en cours, case En attente"
+  "version": "1.41",
+  "notes": "Lecture des e-mails Vinted, offres et favoris sur les articles"
 }

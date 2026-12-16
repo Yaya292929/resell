@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '1.40';
+const VERSION = '1.41';
 // ---------- Données ----------
 const KEY = 'resell-data-v1';
 let DB = { stock: [], achats: [], frais: [], cfg: [] };
@@ -136,7 +136,7 @@ let view = 'accueil', q = '', fBrand = '', fStatus = '', fAch = '', vYear = '';
 let SORT = { stock: { k: 'recent', d: 'desc' }, achats: { k: 'date', d: 'desc' } };
 try { Object.assign(SORT, JSON.parse(localStorage.getItem('resell-sort') || '{}')); } catch (e) {}
 const orderDate = s => (DB.achats.find(o => o.id === s.orderId) || {}).date || '';
-const STOCK_SORTS = { recent: ['Ajout récent', null], pct: ['% du prix d’achat', s => s.status === 'vendu' ? pct(s) : null], benef: ['Bénéfice', s => s.status === 'vendu' ? profit(s) : null],
+const STOCK_SORTS = { recent: ['Ajout récent', null], favs: ['Favoris / offres', s => (s.favs || 0) + 2 * (s.offers || []).length], pct: ['% du prix d’achat', s => s.status === 'vendu' ? pct(s) : null], benef: ['Bénéfice', s => s.status === 'vendu' ? profit(s) : null],
   buy: ['Prix d’achat', s => num(s.buy)], real: ['Prix de vente', s => s.status === 'vendu' ? num(s.real) : null], achat: ['Date d’achat', s => orderDate(s) || null],
   vente: ['Date de vente', s => s.soldDate || null], age: ['Ancienneté en stock', s => s.status === 'stock' ? ageDays(s) : null], brand: ['Marque', s => (s.brand || '').toLowerCase()], model: ['Modèle', s => (s.model || '').toLowerCase()] };
 const ACH_SORTS = { date: ['Date d’achat', a => a.date || null], paid: ['Montant payé', a => num(a.paid)], refunded: ['Montant remboursé', a => num(a.refunded)],
@@ -948,7 +948,7 @@ function ficheStock(id, dir) {
     ${accTags(s)}
     <div class="fprice">${st === 'vendu' ? `<b>${eur(num(s.real))}</b><span class="s">vendu le ${dfr(s.soldDate)}${s.soldAcc ? ' sur ' + esc(s.soldAcc) : ''}</span>` : live ? `<b>${eur(prixFinal(s))}</b><span class="s">prix conseillé${baisse(s) ? ' (−' + baisse(s) + ' %)' : ''}</span>` : `<b class="mut">${eur(num(s.buy))}</b><span class="s">prix d’achat</span>`}</div>
     ${(s.toRemove || []).length ? `<div class="auto">⚠️ Encore en ligne sur : <div class="btns" style="margin-top:6px">${s.toRemove.map(n => `<button type="button" class="b sec" data-frm="${esc(n)}">✓ Retiré de ${esc(n)}</button>`).join('')}</div></div>` : ''}
-    <div class="finfo">${info('Prix d’achat', num(s.buy) ? eur(num(s.buy)) : '')}${info('Prix espéré', num(s.expected) ? eur(num(s.expected)) : '')}${info('Bénéfice', st === 'vendu' ? eur(profit(s)) : '')}${info('En stock depuis', st === 'stock' && ageDays(s) !== null ? ageDays(s) + ' j' : '')}${info('En ligne depuis', st === 'stock' && s.online ? daysBetween(s.online, today()) + ' j' : '')}${info('Commande', o ? esc(o.site) + ' · ' + dfr(o.date) : '')}${(s.prices || []).length > 1 ? info('Prix', s.prices.map(x => eur(x.p)).join(' → ')) : ''}${info('Expédié le', s.shipDate ? dfr(s.shipDate) : '')}${info('Livré le', s.delivered ? dfr(s.delivered) : '')}${info('Retours acheteur', (s.returns || []).length ? s.returns.map(r => dfr(r.d)).join(', ') : '')}</div>
+    <div class="finfo">${info('Prix d’achat', num(s.buy) ? eur(num(s.buy)) : '')}${info('Prix espéré', num(s.expected) ? eur(num(s.expected)) : '')}${info('Bénéfice', st === 'vendu' ? eur(profit(s)) : '')}${info('En stock depuis', st === 'stock' && ageDays(s) !== null ? ageDays(s) + ' j' : '')}${info('En ligne depuis', st === 'stock' && s.online ? daysBetween(s.online, today()) + ' j' : '')}${info('Commande', o ? esc(o.site) + ' · ' + dfr(o.date) : '')}${(s.prices || []).length > 1 ? info('Prix', s.prices.map(x => eur(x.p)).join(' → ')) : ''}${info('Expédié le', s.shipDate ? dfr(s.shipDate) : '')}${info('Livré le', s.delivered ? dfr(s.delivered) : '')}${info('Favoris', s.favs ? '❤️ ' + s.favs : '')}${info('Offres reçues', (s.offers || []).length ? s.offers.slice(-4).map(o => (o.p ? eur(o.p) : '?') + ' (' + dfr(o.d) + ')').join(' · ') : '')}${info('Retours acheteur', (s.returns || []).length ? s.returns.map(r => dfr(r.d)).join(', ') : '')}</div>
     ${st === 'vendu' ? `<div class="btns" style="margin-top:12px;flex-wrap:wrap"><button type="button" class="b sec" id="fTrack">🚚 ${s.track ? 'N° ' + esc(s.track) : 'N° de suivi'}</button>${s.track ? `<a class="b sec" href="${trackUrl(s.track, s.carrier)}" target="_blank" rel="noopener">🔗 Suivre</a>` : ''}${s.ship === 'e' ? '<button type="button" class="b" id="fDeliv">✅ Livré</button>' : ''}<button type="button" class="b sec" id="fRet">🔁 Retour acheteur</button></div>` : ''}
     <div class="btns" style="margin-top:12px"><a class="b sec" href="${marketUrl(s)}" target="_blank" rel="noopener">🔎 Prix sur Vinted</a></div>
     ${live && NAMES.length ? `<div class="row s facc"><span>Partager sur</span><select id="fAcc">${NAMES.map(n => `<option ${n === defAcc ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div>` : ''}
@@ -1509,43 +1509,69 @@ let MAILST = null, MAILMAP = lsj('resell-mailmap', {}), MAILSUG = lsj('resell-ma
 const saveMail = () => { localStorage.setItem('resell-mailmap', JSON.stringify(MAILMAP)); localStorage.setItem('resell-mailsug', JSON.stringify(MAILSUG.slice(-60))); localStorage.setItem('resell-mailaddr', JSON.stringify(MAILADDR.slice(0, 12))); localStorage.setItem('resell-maillog', JSON.stringify(MAILLOG.slice(0, 20))); };
 const mailApi = (path, body) => fetch(path, { method: body === undefined ? 'GET' : 'POST', headers: { 'X-Token': window.RESELL_APP.token, 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) })
   .then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.erreur || 'erreur'); return j; });
-const MTYPE = { vendu: '💰 vendu', envoye: '📦 envoyé', relais: '📍 en point relais', livre: '✅ livré', fini: '✅ terminé', '': '—' };
+const MTYPE = { offre: '💬 offre', favori: '❤️ favori', vendu: '💰 vendu', etiquette: '🏷️ étiquette', envoye: '📦 envoyé', relais: '📍 en point relais', livre: '✅ livré', fini: '✅ terminé', annule: '↩️ annulé', '': '—' };
 function mailType(m) {
-  const test = t => /(commande|transaction|vente)\s+(est\s+)?(terminee|finalisee|completee)|a confirme (la )?reception|order (is )?complete|transaction (is )?complete/.test(t) ? 'fini'
-    : /\blivre\b|a ete livre|delivered|a recupere|recupere (le|ton) colis/.test(t) ? 'livre'
-    : /point relais|pret a etre retire|disponible (au|en|dans)/.test(t) ? 'relais'
-    : /\bvendu\b|\bsold\b|nouvelle vente|a achete|a ete achete|bordereau d.envoi/.test(t) ? 'vendu'
-    : /envoye|expedie|shipped|en route|en chemin|a ete depose/.test(t) ? 'envoye' : '';
-  return test(fold(m.objet)) || test(fold(m.texte.slice(0, 800)));
+  // d'après les vrais e-mails Vinted (vendeur) ; les e-mails sur tes propres achats, offres et nouveautés sont ignorés
+  const t = fold(m.objet + ' \n ' + m.texte.slice(0, 900));
+  if (/ton recu pour|a mis en ligne un nouvel article|ta commande est en cours|cours d.acheminement|ta commande .{0,40}(en route|arrive|livree)|ton colis .{0,20}en route|tu as achete/.test(fold(m.objet)) || /ton recu pour la commande|ton paiement a ete recu/.test(t)) return '';
+  if (/nouvelle offre|te propose d.acheter|t.a fait une offre|offre de \d/.test(t)) return 'offre';
+  if (/favori/.test(t)) return 'favori';
+  if (/transaction a ete annulee|vente (a ete )?annulee|commande (a ete )?annulee/.test(t)) return 'annule';
+  if (/transaction est finalisee|a ete realisee avec succes/.test(t)) return 'fini';
+  if (/a recu sa commande|a bien recu/.test(t)) return 'livre';
+  if (/attendons que .{1,40} recupere|disponible (au|en) point relais|commande mise a jour/.test(t)) return 'relais';
+  if (/s.est vendu|a achete .{3}|nouvelle vente/.test(t)) return 'vendu';
+  if (/etiquette d.expedition/.test(t)) return 'etiquette';
+  if (/colis (a ete )?depose|tu as envoye|a ete expedie/.test(t)) return 'envoye';
+  return '';
 }
 const mailAcc = m => { for (const a of m.to || []) if (MAILMAP[a]) return MAILMAP[a]; return ''; };
 const mailPrice = m => { const x = (m.texte.match(/(\d{1,4}[.,]\d{2})\s?€/) || m.texte.match(/€\s?(\d{1,4}[.,]\d{2})/) || [])[1]; return x ? num(x) : 0; };
+const mailTitle = m => { const t = m.objet + '\n' + m.texte, x = t.match(/a achet[ée]\s+(.+?)\s+\d{1,4}[.,]\d{2}\s?€/i) || t.match(/Nouvelle offre pour\s+(.+?)$/im) || t.match(/te propose d.acheter\s+(.+?)(?:\s+(?:pour|à)\s+\d|\s+\d{1,4}[.,]\d{2}|$)/im) || t.match(/(?:ajouté|a ajouté)\s+(?:ton article\s+)?[«"]?(.+?)[»"]?\s+(?:à|a)\s+ses favoris/i) || t.match(/La vente de\s+(.+?)\s+a [ée]t[ée] r[ée]alis[ée]e/i) || t.match(/(?:Commande mise à jour pour|Étiquette d.expédition)\s+(.+?)(?:\s+[-–]\s+à utiliser|$)/im); return x ? x[1].trim() : ''; };
 function mailItem(m, kind, acc) {
-  const T = ' ' + fold(m.objet + ' ' + m.texte).replace(/[^a-z0-9]+/g, ' ') + ' ';
+  const ttl = mailTitle(m), T = ' ' + fold(ttl || (m.objet + ' ' + m.texte)).replace(/[^a-z0-9]+/g, ' ') + ' ';
   const pool = DB.stock.filter(s => kind === 'vendu' ? s.status === 'stock' && (!acc || !(s.acc || []).length || s.acc.includes(acc)) : s.status === 'vendu' && s.ship && s.ship !== 'l' && (!acc || !s.soldAcc || s.soldAcc === acc));
-  let best = null, bs = 0, tie = false;
+  let best = null, bs = 0, tie = false, ties = [];
   for (const s of pool) {
     const words = [...new Set(fold([s.brand, baseModel(s.model) || s.model, s.type].join(' ')).replace(/[^a-z0-9]+/g, ' ').split(' ').filter(w => w.length >= 3))];
     let sc = words.filter(w => T.includes(' ' + w + ' ')).length;
     const z = fold(sizeOf(s)); if (z && T.includes(' ' + z + ' ')) sc += 0.5;
     if (s.code && T.includes(' ' + fold(s.code) + ' ')) sc += 5;
-    if (sc > bs) { bs = sc; best = s; tie = false; } else if (sc === bs && sc > 0) tie = true;
+    if (sc > bs) { bs = sc; best = s; tie = false; ties = [s]; } else if (sc === bs && sc > 0) { tie = true; ties.push(s); }
   }
+  if (tie && ties.every(x => grpKey(x) === grpKey(best) && sizeOf(x) === sizeOf(best))) tie = false; // exemplaires identiques : peu importe lequel
   return bs >= 2 && !tie ? best : null;
 }
+let CHANGED = false;
+function mailNotify(kind, it, price, acc) {
+  if (!canNotif() || Notification.permission !== 'granted' || localStorage.getItem('resell-notif') === 'off') return;
+  const lab = { vendu: '💰 Vendu', offre: '💬 Nouvelle offre', favori: '❤️ Nouveau favori', livre: '✅ Colis livré', fini: '✅ Vente terminée', annule: '↩️ Vente annulée' }[kind]; if (!lab) return;
+  const n = new Notification('Resell · ' + lab, { body: (it ? `${it.code ? it.code + ' · ' : ''}${it.brand} · ${artName(it)}` : 'Article non retrouvé') + (price && kind !== 'favori' ? ' · ' + eur(price) : '') + (acc ? ' · ' + acc : ''), icon: 'icon-192.png', tag: 'mail-' + kind + (it ? it.id : '') });
+  n.onclick = () => { window.focus(); if (it) ficheStock(it.id); else { view = 'accueil'; render(); } n.close(); };
+}
 function mailDigest(list) {
+  CHANGED = false;
   for (const m of list) {
     for (const a of m.to || []) if (!MAILADDR.includes(a)) MAILADDR.push(a);
     const kind = mailType(m), acc = mailAcc(m), price = mailPrice(m);
-    const it = kind ? mailItem(m, kind === 'vendu' ? 'vendu' : 'suivi', acc) : null;
+    const it = kind && kind !== 'relais' && kind !== 'etiquette' ? mailItem(m, kind === 'vendu' || kind === 'offre' || kind === 'favori' ? 'vendu' : 'suivi', acc) : null;
+    const recent = m.date && Date.now() - Date.parse(m.date) < 6 * 3600e3;
+    if ((kind === 'offre' || kind === 'favori') && it && !(it.mu || []).includes(m.uid)) {
+      it.mu = (it.mu || []).concat([m.uid]).slice(-30);
+      if (kind === 'favori') it.favs = (it.favs || 0) + 1;
+      else it.offers = (it.offers || []).concat([{ d: (m.date || today()).slice(0, 10), p: price }]).slice(-15);
+      CHANGED = true;
+    }
+    if (recent && kind) mailNotify(kind, it, price, acc);
+    if (kind === 'offre' && m.date && Date.now() - Date.parse(m.date) < 3 * 864e5 && !MAILSUG.some(x => x.uid === m.uid)) MAILSUG.push({ uid: m.uid, kind, acc, price, item: it ? it.id : '', objet: m.objet.slice(0, 120), date: (m.date || '').slice(0, 10) });
     MAILLOG.unshift({ date: (m.date || '').slice(0, 10), objet: m.objet, to: (m.to || [])[0] || '', kind, acc, item: it ? it.id : '' });
-    if (kind === 'vendu' || kind === 'envoye' || kind === 'livre' || kind === 'fini') {
+    if (kind === 'vendu' || kind === 'envoye' || kind === 'livre' || kind === 'fini' || kind === 'annule') {
       if (MAILSUG.some(x => x.uid === m.uid)) continue;
       if (kind !== 'vendu' && !it) continue; // rien à rattacher
       MAILSUG.push({ uid: m.uid, kind, acc, price, item: it ? it.id : '', objet: m.objet.slice(0, 120), date: (m.date || '').slice(0, 10) });
     }
   }
-  saveMail();
+  saveMail(); if (CHANGED) save(true);
 }
 async function mailRelever(manual) {
   if (!DESK || MAILBUSY || !(MAILST && MAILST.branche)) return;
@@ -1563,8 +1589,10 @@ function mailTodos() {
   return MAILSUG.map((x, i) => {
     const s = x.item && DB.stock.find(y => y.id === x.item);
     if (x.kind === 'vendu' && s && s.status !== 'stock') return null; // déjà fait à la main
-    if (x.kind !== 'vendu' && (!s || s.ship === 'l' || (x.kind === 'envoye' && s.ship !== 'a'))) return null;
-    const lab = { vendu: 'Vente détectée', envoye: 'Colis envoyé', livre: 'Colis livré', fini: 'Commande terminée' }[x.kind];
+    if (x.kind === 'offre') { if (s && s.status !== 'stock') return null; return { u: 115, ic: '💬', t: `Offre${x.price ? ' <b>' + eur(x.price) + '</b>' : ''} sur ${s ? `${s.code ? '<b>' + esc(s.code) + '</b> · ' : ''}${esc(s.brand)} · ${esc(artName(s))}` : esc(x.objet)}`, sub: `${x.acc ? accDot(x.acc) + esc(x.acc) + ' · ' : ''}${s ? 'prix conseillé ' + eur(prixFinal(s)) + ' · ' : ''}${dfr(x.date)} · à traiter sur Vinted`, btn: `<button type="button" class="tdo" data-mdel="${i}" title="Vu">✓</button>`, os: s ? s.id : '' }; }
+    if (x.kind === 'annule' && (!s || s.status !== 'vendu')) return null;
+    if (x.kind !== 'vendu' && x.kind !== 'annule' && (!s || s.ship === 'l' || (x.kind === 'envoye' && s.ship !== 'a'))) return null;
+    const lab = { vendu: 'Vente détectée', envoye: 'Colis envoyé', livre: 'Colis livré', fini: 'Commande terminée', annule: 'Vente annulée' }[x.kind];
     return { u: 120, ic: '📧', t: `${lab} : ${s ? `${s.code ? '<b>' + esc(s.code) + '</b> · ' : ''}${esc(s.brand)} · ${esc(artName(s))}` : esc(x.objet)}`, sub: `${x.acc ? accDot(x.acc) + esc(x.acc) + ' · ' : ''}${x.price && x.kind === 'vendu' ? eur(x.price) + ' · ' : ''}${dfr(x.date)}${x.kind === 'vendu' && !s ? ' · article à choisir' : ''}`, btn: `<button type="button" class="tdo" data-msug="${i}" title="Valider">✓</button><button type="button" class="tdo tno" data-mdel="${i}" title="Ignorer">✕</button>`, os: s ? s.id : '' };
   }).filter(Boolean);
 }
@@ -1575,6 +1603,7 @@ function mailApply(i) {
     if (s) { MAILSUG.splice(i, 1); saveMail(); return quickSell(s, { real: x.price, acc: x.acc }); }
     MAILSUG.splice(i, 1); saveMail(); toast('Choisis l’article vendu dans le stock'); view = 'stock'; fStatus = 'stock'; fAcc = x.acc || ''; render(); return;
   }
+  if (x.kind === 'annule' && s) { MAILSUG.splice(i, 1); saveMail(); return buyerReturn(s); }
   if (s) { if (x.kind === 'envoye') { s.ship = 'e'; s.shipDate = s.shipDate || x.date || today(); } else { s.ship = 'l'; s.shipDate = s.shipDate || x.date || today(); s.delivered = x.date || today(); } buzz(15); }
   MAILSUG.splice(i, 1); saveMail(); save(); render();
 }
@@ -1614,8 +1643,9 @@ function formVintedMail() {
     const kind = mailType(m), acc = $('#vmAcc') ? $('#vmAcc').value : '', price = mailPrice(m), it = kind ? mailItem(m, kind === 'vendu' ? 'vendu' : 'suivi', acc) : null, box = $('#vmRes');
     box.hidden = false;
     if (!kind) { box.innerHTML = 'Type d’e-mail non reconnu.'; return; }
-    box.innerHTML = `<b>${MTYPE[kind]}</b>${price && kind === 'vendu' ? ' · ' + eur(price) : ''}<div class="s">${it ? `${it.code ? '<b>' + esc(it.code) + '</b> · ' : ''}${esc(it.brand)} · ${esc(artName(it))}${it.size ? ' · ' + esc(it.size) : ''}` : 'Article non retrouvé'}</div><div class="btns" style="margin-top:8px">${it ? `<button type="button" class="b" id="vmOk">${kind === 'vendu' ? '✅ Marquer vendu' : kind === 'envoye' ? '📦 Marquer expédié' : '✅ Marquer livré'}</button>` : kind === 'vendu' ? '<button type="button" class="b sec" id="vmPick">Choisir l’article</button>' : ''}</div>`;
-    if ($('#vmOk')) $('#vmOk').onclick = () => { if (kind === 'vendu') return quickSell(it, { real: price, acc }); if (kind === 'envoye') { it.ship = 'e'; it.shipDate = it.shipDate || today(); } else { it.ship = 'l'; it.delivered = today(); } buzz(15); save(); dlg.close(); render(); };
+    if (kind === 'relais' || kind === 'etiquette') { box.innerHTML = `<b>${MTYPE[kind]}</b> · rien à faire`; return; }
+    box.innerHTML = `<b>${MTYPE[kind]}</b>${price && kind === 'vendu' ? ' · ' + eur(price) : ''}<div class="s">${it ? `${it.code ? '<b>' + esc(it.code) + '</b> · ' : ''}${esc(it.brand)} · ${esc(artName(it))}${it.size ? ' · ' + esc(it.size) : ''}` : 'Article non retrouvé'}</div><div class="btns" style="margin-top:8px">${it ? `<button type="button" class="b" id="vmOk">${kind === 'vendu' ? '✅ Marquer vendu' : kind === 'envoye' ? '📦 Marquer expédié' : kind === 'annule' ? '↩️ Annuler la vente' : '✅ Marquer livré'}</button>` : kind === 'vendu' ? '<button type="button" class="b sec" id="vmPick">Choisir l’article</button>' : ''}</div>`;
+    if ($('#vmOk')) $('#vmOk').onclick = () => { if (kind === 'vendu') return quickSell(it, { real: price, acc }); if (kind === 'annule') return buyerReturn(it); if (kind === 'envoye') { it.ship = 'e'; it.shipDate = it.shipDate || today(); } else { it.ship = 'l'; it.delivered = today(); } buzz(15); save(); dlg.close(); render(); };
     if ($('#vmPick')) $('#vmPick').onclick = () => { dlg.close(); view = 'stock'; fStatus = 'stock'; fAcc = acc; ANIM = true; render(); };
   };
   $('#vmGo').onclick = go; $('#vmTxt').addEventListener('paste', () => setTimeout(go, 30)); $('#cx').onclick = () => dlg.close();
@@ -1852,7 +1882,7 @@ function pcard(s) {
   const ph = photosOf(s), st = s.status, p = profit(s);
   const pill = pillOf(s);
   const price = st === 'vendu' ? `<span class="s ${p < 0 ? 'neg' : 'pos'}">${p >= 0 ? '+' : ''}${eur(p)}</span><b>${eur(num(s.real))}</b>` : st === 'stock' ? `${baisse(s) ? `<span class="s">−${baisse(s)} %</span>` : ''}<b>${eur(prixFinal(s))}</b>` : `<b class="mut">${eur(num(s.buy))}</b>`;
-  return `<div class="item pc${LOT && LOT.has(s.id) ? ' sel' : ''}${st === 'retourne' || st === 'retire' ? ' pc-off' : ''}" data-id="${s.id}"><div class="pimg">${ph.length ? `<img src="${ph[0]}" alt="" loading="lazy">` : `<div class="pnoimg">${esc((s.brand || '?').slice(0, 1))}</div>`}<span class="pill p-${pill[0]}">${pill[1]}</span>${st === 'stock' && ageDays(s) >= 30 ? '<span class="pz">💤</span>' : ''}${s.qty > 1 ? `<span class="pq">×${s.qty}</span>` : ''}${ph.length > 1 ? `<span class="pn">📷 ${ph.length}</span>` : ''}</div>
+  return `<div class="item pc${LOT && LOT.has(s.id) ? ' sel' : ''}${st === 'retourne' || st === 'retire' ? ' pc-off' : ''}" data-id="${s.id}"><div class="pimg">${ph.length ? `<img src="${ph[0]}" alt="" loading="lazy">` : `<div class="pnoimg">${esc((s.brand || '?').slice(0, 1))}</div>`}<span class="pill p-${pill[0]}">${pill[1]}</span>${st === 'stock' && ageDays(s) >= 30 ? '<span class="pz">💤</span>' : ''}${s.qty > 1 ? `<span class="pq">×${s.qty}</span>` : ''}${ph.length > 1 ? `<span class="pn">📷 ${ph.length}</span>` : ''}${s.favs || (s.offers || []).length ? `<span class="pfav">${s.favs ? '❤️ ' + s.favs : ''}${s.favs && (s.offers || []).length ? ' · ' : ''}${(s.offers || []).length ? '💬 ' + s.offers.length : ''}</span>` : ''}</div>
   <div class="pb"><div class="pbrand">${esc(s.brand)}${codeTag(s)}</div><div class="pname">${esc(noBrand(baseModel(s.model) || artName(s), s.brand))}</div>${accTags(s)}<div class="pmeta">${s.size ? `<span class="psize">${esc(s.size)}</span>` : ''}${price}</div></div></div>`;
 }
 function stockList(list, card) {
