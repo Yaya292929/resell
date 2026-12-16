@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '1.45';
+const VERSION = '1.46';
 // ---------- Données ----------
 const KEY = 'resell-data-v1';
 let DB = { stock: [], achats: [], frais: [], cfg: [] };
@@ -750,8 +750,27 @@ function accNames() {
 const accProf = n => (ACCS.find(a => a.n === n) || {}).p || '';
 /* l'article quitte la vente : les autres comptes où il est en ligne sont à retirer */
 function closeListing(o, soldOn) {
-  const r = [...new Set([...(o.toRemove || []), ...(o.acc || []).filter(n => n !== soldOn)])];
+  const before = o.toRemove || [], r = [...new Set([...before, ...(o.acc || []).filter(n => n !== soldOn)])], fresh = r.filter(n => !before.includes(n));
   o.acc = []; if (r.length) o.toRemove = r; else delete o.toRemove;
+  if (fresh.length && o.status === 'vendu') setTimeout(() => warnRemove(o, fresh), 600);
+}
+/* vendu sur un compte, encore en ligne ailleurs : prévenir tout de suite */
+function warnRemove(o, accs) {
+  const what = `${o.code ? o.code + ' · ' : ''}${o.brand} · ${artName(o)}`;
+  toast(`⚠️ À retirer de ${accs.join(', ')} : ${what}`); buzz([30, 60, 30]);
+  if (typeof canNotif === 'function' && canNotif() && Notification.permission === 'granted' && localStorage.getItem('resell-notif') !== 'off') {
+    const n = new Notification('Resell · ⚠️ À retirer de Vinted', { body: `${what}\nEncore en ligne sur : ${accs.join(', ')}`, icon: 'icon-192.png', tag: 'rm-' + o.id, requireInteraction: true });
+    n.onclick = () => { window.focus(); ficheStock(o.id); n.close(); };
+  }
+}
+/* rappel tant que ce n'est pas fait : une fois par jour et par article (PC) */
+function notifyRemove() {
+  if (!canNotif() || Notification.permission !== 'granted' || localStorage.getItem('resell-notif') === 'off') return;
+  const seen = lsj('resell-rmnotified', {}), t = today(), L = DB.stock.filter(s => (s.toRemove || []).length && seen[s.id] !== t);
+  if (!L.length) return;
+  const n = new Notification(L.length === 1 ? 'Resell · ⚠️ À retirer de Vinted' : `Resell · ⚠️ ${L.length} articles à retirer de Vinted`, { body: L.slice(0, 3).map(s => `${s.code ? s.code + ' · ' : ''}${s.brand} · ${artName(s)} → ${s.toRemove.join(', ')}`).join('\n'), icon: 'icon-192.png', tag: 'rm-rappel' });
+  n.onclick = () => { window.focus(); view = 'accueil'; render(); n.close(); };
+  L.forEach(s => seen[s.id] = t); localStorage.setItem('resell-rmnotified', JSON.stringify(seen));
 }
 function rmAcc(v) {
   const i = v.indexOf('|'), s = DB.stock.find(x => x.id === v.slice(0, i)), n = v.slice(i + 1); if (!s) return;
@@ -1562,7 +1581,8 @@ let CHANGED = false;
 function mailNotify(kind, it, price, acc) {
   if (!canNotif() || Notification.permission !== 'granted' || localStorage.getItem('resell-notif') === 'off') return;
   const lab = { vendu: '💰 Vendu', offre: '💬 Nouvelle offre', favori: '❤️ Nouveau favori', livre: '✅ Colis livré', fini: '✅ Vente terminée', annule: '↩️ Vente annulée' }[kind]; if (!lab) return;
-  const n = new Notification('Resell · ' + lab, { body: (it ? `${it.code ? it.code + ' · ' : ''}${it.brand} · ${artName(it)}` : 'Article non retrouvé') + (price && kind !== 'favori' ? ' · ' + eur(price) : '') + (acc ? ' · ' + acc : ''), icon: 'icon-192.png', tag: 'mail-' + kind + (it ? it.id : '') });
+  const other = kind === 'vendu' && it ? (it.acc || []).filter(n => n !== acc) : [];
+  const n = new Notification('Resell · ' + lab, { body: (it ? `${it.code ? it.code + ' · ' : ''}${it.brand} · ${artName(it)}` : 'Article non retrouvé') + (price && kind !== 'favori' ? ' · ' + eur(price) : '') + (acc ? ' · ' + acc : '') + (other.length ? '\n⚠️ Retire-le de : ' + other.join(', ') : ''), icon: 'icon-192.png', tag: 'mail-' + kind + (it ? it.id : '') });
   n.onclick = () => { window.focus(); if (it) ficheStock(it.id); else { view = 'accueil'; render(); } n.close(); };
 }
 function mailDigest(list) {
@@ -1837,7 +1857,7 @@ function notifyAlerts(force) {
   const keep = {}; L.forEach(x => keep[x.a.id + '|' + x.k] = t);
   localStorage.setItem('resell-notified', JSON.stringify(keep));
 }
-if (canNotif()) { setTimeout(() => { notifyAlerts(false); notifyPost(); }, 8000); setInterval(() => { notifyAlerts(false); notifyPost(); }, 3600 * 1000); }
+if (canNotif()) { setTimeout(() => { notifyAlerts(false); notifyPost(); notifyRemove(); }, 8000); setInterval(() => { notifyAlerts(false); notifyPost(); notifyRemove(); }, 3600 * 1000); }
 
 /* ---------- en ligne sur Vinted, baisse de prix ---------- */
 function statusMatch(s, f) {
