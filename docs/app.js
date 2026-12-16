@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '1.28';
+const VERSION = '1.29';
 // ---------- Données ----------
 const KEY = 'resell-data-v1';
 let DB = { stock: [], achats: [] };
@@ -161,7 +161,7 @@ function render() {
   const gate = CLOUD && !CSTATE.email && CSTATE.phase !== 'nocloud';
   document.querySelector('nav').style.display = gate ? 'none' : '';
   $('#gs').style.display = gate ? 'none' : '';
-  if (gate) { $('#title').textContent = 'Resell'; $('#fab').style.display = 'none'; $('#app').innerHTML = `<div class="card"><h3>☁️ Connexion</h3>${CSTATE.phase === 'init' ? '<p>Connexion…</p>' : loginForm()}</div>`; bind(); return; }
+  if (gate) { $('#title').textContent = 'Resell'; $('#fab').style.display = 'none'; $('#app').innerHTML = `<div class="card"><h3>☁️ Connexion</h3>${CSTATE.phase === 'init' ? '<p>Connexion…</p>' : loginForm()}</div>${DESK ? `<div class="card"><p>Version ${VERSION}</p><div class="btns"><button class="b sec" id="updChk">Vérifier les mises à jour</button></div><div class="s" id="updMsg"></div></div>` : ''}`; bind(); return; }
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.v === view));
   $('#title').textContent = { accueil: 'Accueil', stock: 'Stock', achats: 'Achats & remboursements', ventes: 'Ventes', data: 'Données' }[view];
   $('#fab').style.display = view === 'stock' || view === 'achats' ? '' : 'none';
@@ -628,8 +628,8 @@ function vVentes() {
   return `<div class="chips"><span class="chip ${vYear ? '' : 'on'}" data-year="">12 derniers mois</span>${years.map(y => `<span class="chip ${vYear === y ? 'on' : ''}" data-year="${y}">${y}</span>`).join('')}</div>
   <div class="tot"><div><small>Ventes</small><b>${T.n}</b></div><div><small>CA</small><b>${eur(T.ca)}</b></div><div><small>Bénéfice</small><b class="${T.ben < 0 ? 'neg' : 'pos'}">${eur(T.ben)}</b></div></div>
   <div class="card"><h3>📊 Chiffre d’affaires par mois</h3>${T.n ? chartSvg(st.by) : `<p>Aucune vente ${per}.</p>`}</div>
-  <div class="card"><h3>📉 Pertes et remboursements à venir</h3><div class="s">Par mois de commande · <span class="lg" style="background:var(--ko)"></span> perdu (jamais ou partiellement remboursé) · <span class="lg" style="background:var(--wa)"></span> en attente de remboursement · <span class="lg" style="background:var(--acc)"></span> à traiter</div>
-  ${st.ach.perdu + st.ach.reste + st.ach.trait > 0 ? lossSvg(st.by) + `<table class="tbl" style="margin-top:8px"><tr><th>Mois</th><th>Perdu</th><th>En attente</th><th>À traiter</th></tr>${months.slice().reverse().filter(m => st.by[m].perdu + st.by[m].reste + st.by[m].trait > 0).map(m => { const x = st.by[m]; return `<tr><td>${mLabel(m)}</td><td class="${x.perdu ? 'neg' : ''}">${eur(x.perdu)}${x.nP ? ` <span class="s">(${x.nP} cde${x.nP > 1 ? 's' : ''})</span>` : ''}</td><td>${eur(x.reste)}${x.nR ? ` <span class="s">(${x.nR} cde${x.nR > 1 ? 's' : ''})</span>` : ''}</td><td>${eur(x.trait)}${x.nT ? ` <span class="s">(${x.nT} cde${x.nT > 1 ? 's' : ''})</span>` : ''}</td></tr>`; }).join('')}<tr class="totr"><td>Total</td><td class="neg">${eur(st.ach.perdu)}</td><td>${eur(st.ach.reste)}</td><td>${eur(st.ach.trait)}</td></tr></table>` : `<p>Aucune perte ${per}.</p>`}</div>
+  <div class="card"><h3>📉 Pertes et remboursements à venir${st.ach.perdu + st.ach.reste + st.ach.trait > 0 ? ` · ${eur(st.ach.perdu + st.ach.reste + st.ach.trait)}` : ''}</h3><div class="s">Par mois de commande · <span class="lg" style="background:var(--ko)"></span> perdu (jamais ou partiellement remboursé) · <span class="lg" style="background:var(--wa)"></span> en attente de remboursement · <span class="lg" style="background:var(--acc)"></span> à traiter</div>
+  ${st.ach.perdu + st.ach.reste + st.ach.trait > 0 ? lossSvg(st.by) + `<table class="tbl" style="margin-top:8px"><tr><th>Mois</th><th>Perdu</th><th>En attente</th><th>À traiter</th><th>Total</th></tr>${months.slice().reverse().filter(m => st.by[m].perdu + st.by[m].reste + st.by[m].trait > 0).map(m => { const x = st.by[m]; return `<tr><td>${mLabel(m)}</td><td class="${x.perdu ? 'neg' : ''}">${eur(x.perdu)}${x.nP ? ` <span class="s">(${x.nP} cde${x.nP > 1 ? 's' : ''})</span>` : ''}</td><td>${eur(x.reste)}${x.nR ? ` <span class="s">(${x.nR} cde${x.nR > 1 ? 's' : ''})</span>` : ''}</td><td>${eur(x.trait)}${x.nT ? ` <span class="s">(${x.nT} cde${x.nT > 1 ? 's' : ''})</span>` : ''}</td><td><b>${eur(x.perdu + x.reste + x.trait)}</b></td></tr>`; }).join('')}<tr class="totr"><td>Total</td><td class="neg">${eur(st.ach.perdu)}</td><td>${eur(st.ach.reste)}</td><td>${eur(st.ach.trait)}</td><td>${eur(st.ach.perdu + st.ach.reste + st.ach.trait)}</td></tr></table>` : `<p>Aucune perte ${per}.</p>`}</div>
   <div class="card"><h3>📅 Détail par mois</h3><table class="tbl"><tr><th>Mois</th><th>Ventes</th><th>CA</th><th>Bénéfice</th></tr>${months.slice().reverse().map(m => { const x = st.by[m]; return `<tr class="${x.n ? '' : 'mut'}"><td>${mLabel(m)}</td><td>${x.n}</td><td>${eur(x.ca)}</td><td>${eur(x.ben)}</td></tr>`; }).join('')}<tr class="totr"><td>Total</td><td>${T.n}</td><td>${eur(T.ca)}</td><td>${eur(T.ben)}</td></tr></table>${sansDate ? `<div class="s" style="margin-top:6px">${sansDate} vente${sansDate > 1 ? 's' : ''} sans date de vente, non comptée${sansDate > 1 ? 's' : ''} ici.</div>` : ''}</div>
   <div class="card"><h3>🏷️ Par marque</h3>${marques.length ? `<table class="tbl"><tr><th>Marque</th><th>Ventes</th><th>CA</th><th>% achat</th><th>Vendu en</th></tr>${marques.map(([b, x]) => `<tr><td>${esc(b)}</td><td>${x.n}</td><td>${eur(x.ca)}</td><td>${x.buy > 0 ? Math.round(x.ca / x.buy * 100) + ' %' : '—'}</td><td>${(d => d === null ? '—' : d + ' j')(brandDelay(b))}</td></tr>`).join('')}</table><div class="s" style="margin-top:6px">Vendu en : nombre moyen de jours entre la réception et la vente, sur toutes tes ventes de la marque.</div>` : `<p>Aucune vente ${per}.</p>`}</div>
   <div class="card"><h3>🧾 Récap ${vYear || 'des 12 derniers mois'}</h3>
@@ -639,9 +639,9 @@ function vVentes() {
 }
 function exportRecap() {
   const months = periodMonths(), st = salesStats(months), T = st.tot;
-  const rows = [['Récap Resell', vYear || '12 derniers mois'], [], ['Mois', 'Ventes', 'CA', 'Bénéfice', 'Prix d’achat des articles vendus', 'Perdu (commandes du mois)', 'En attente de remboursement', 'À traiter'],
-    ...months.map(m => { const x = st.by[m]; return [mLabel(m), x.n, fr(r2(x.ca)), fr(r2(x.ben)), fr(r2(x.buy)), fr(r2(x.perdu)), fr(r2(x.reste)), fr(r2(x.trait))]; }),
-    ['Total', T.n, fr(r2(T.ca)), fr(r2(T.ben)), fr(r2(T.buy)), fr(r2(st.ach.perdu)), fr(r2(st.ach.reste)), fr(r2(st.ach.trait))], [],
+  const rows = [['Récap Resell', vYear || '12 derniers mois'], [], ['Mois', 'Ventes', 'CA', 'Bénéfice', 'Prix d’achat des articles vendus', 'Perdu (commandes du mois)', 'En attente de remboursement', 'À traiter', 'Total pertes + à venir'],
+    ...months.map(m => { const x = st.by[m]; return [mLabel(m), x.n, fr(r2(x.ca)), fr(r2(x.ben)), fr(r2(x.buy)), fr(r2(x.perdu)), fr(r2(x.reste)), fr(r2(x.trait)), fr(r2(x.perdu + x.reste + x.trait))]; }),
+    ['Total', T.n, fr(r2(T.ca)), fr(r2(T.ben)), fr(r2(T.buy)), fr(r2(st.ach.perdu)), fr(r2(st.ach.reste)), fr(r2(st.ach.trait)), fr(r2(st.ach.perdu + st.ach.reste + st.ach.trait))], [],
     ['Marque', 'Ventes', 'CA', 'Bénéfice', '% du prix d’achat'], ...Object.entries(st.brands).sort((a, b) => b[1].ca - a[1].ca).map(([b, x]) => [b, x.n, fr(r2(x.ca)), fr(r2(x.ben)), x.buy > 0 ? Math.round(x.ca / x.buy * 100) + ' %' : '']), [],
     ['Commandes passées', st.ach.n], ['Montant payé', fr(r2(st.ach.paid))], ['Remboursé', fr(r2(st.ach.ref))], ['Reste à rembourser', fr(r2(st.ach.reste))], ['À traiter', fr(r2(st.ach.trait))], ['Jamais remboursé', fr(r2(st.ach.perdu))], [],
     ['Ventes détaillées'], ['Date de vente', 'Marque', 'Type', 'Couleur/Modèle', 'Taille', 'Quantité', 'Prix achat', 'Prix vente', 'Bénéfice'],
