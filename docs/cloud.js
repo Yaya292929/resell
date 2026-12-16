@@ -78,6 +78,7 @@ function reconcile(docs) {
   RS.db = { ...RS.db, stock: keep.stock, achats: keep.achats };
   sortAll();
   ready = true;
+  if (RS.desk) localStorage.setItem('resell-cloud-owner', U.uid);
   RS.synced();
   push();
   store();
@@ -95,7 +96,7 @@ function live(snap) {
       RS.db[c] = RS.db[c].filter(r => r.id !== id); delete S[k]; delete N[k]; changed = true; continue;
     }
     const v = ch.doc.data(), h = hash(v.d);
-    if (S[k] === h) continue;
+    if (S[k] === h) { if (N[k] !== v.n) { N[k] = v.n; changed = true; } continue; } // même contenu : on garde quand même le rang en ligne
     const r = JSON.parse(v.d), a = RS.db[v.c], i = a.findIndex(x => x.id === r.id);
     S[k] = h; N[k] = v.n;
     if (i >= 0) a[i] = r; else { a.push(r); }
@@ -105,6 +106,12 @@ function live(snap) {
 }
 
 function start(user) {
+  // PC déjà lié à un autre compte : on ne mélange jamais les données de deux comptes
+  const owner = RS.desk && localStorage.getItem('resell-cloud-owner');
+  if (owner && owner !== user.uid) {
+    if (!confirm('Ce PC contient les données d’un autre compte Resell.\nLes remplacer par celles de ' + (user.email || 'ce compte') + ' ?')) { signOut(auth); return; }
+    RS.db = { ...RS.db, stock: [], achats: [] };
+  }
   U = user; ready = false; S = {}; N = {};
   if (RS.desk) try { const o = JSON.parse(localStorage.getItem('resell-cloud-' + user.uid) || '{}'); S = o.S || {}; N = o.N || {}; } catch (e) {}
   status('sync');
@@ -130,7 +137,7 @@ window.cloudAct = async (a, email, pass) => {
     else if (a === 'cup') { status('out', 'Création du compte…'); await createUserWithEmailAndPassword(auth, email, pass || ''); }
     else if (a === 'cfg') { await sendPasswordResetEmail(auth, email); status('out', 'Email envoyé à ' + email + '.'); }
     else if (a === 'cout') {
-      await pushing; stop(); await signOut(auth);
+      await pushing; stop(); localStorage.removeItem('resell-cloud-last'); await signOut(auth);
       if (!RS.desk) { await terminate(fdb); await clearIndexedDbPersistence(fdb).catch(() => {}); location.reload(); }
     }
   } catch (e) { status(U ? 'err' : 'out', FR[e.code] || ('Erreur : ' + (e.code || e.message))); }

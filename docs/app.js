@@ -157,7 +157,8 @@ function sortBar(view, table) {
 }
 
 function render() {
-  const gate = CLOUD && !DESK && !CSTATE.email;
+  // connexion obligatoire ; sur PC, sans internet (cloud.js absent) un compte déjà utilisé ici laisse entrer avec le fichier local
+  const gate = CLOUD && !CSTATE.email && CSTATE.phase !== 'nocloud';
   document.querySelector('nav').style.display = gate ? 'none' : '';
   $('#gs').style.display = gate ? 'none' : '';
   if (gate) { $('#title').textContent = 'Resell'; $('#fab').style.display = 'none'; $('#app').innerHTML = `<div class="card"><h3>☁️ Connexion</h3>${CSTATE.phase === 'init' ? '<p>Connexion…</p>' : loginForm()}</div>`; bind(); return; }
@@ -966,8 +967,9 @@ function parseMail(txt) {
 const loginForm = () => `<div class="btns" style="margin-top:0"><button class="b" data-a="cgo" style="flex:1">Continuer avec Google</button></div><div class="s" style="text-align:center;margin:10px 0">ou</div><input id="cEmail" type="email" autocomplete="username" placeholder="Email"><input id="cPass" type="password" autocomplete="current-password" placeholder="Mot de passe" style="margin-top:8px"><div class="btns"><button class="b" data-a="cin">Se connecter</button><button class="b sec" data-a="cup">Créer un compte</button><button class="b sec" data-a="cfg">Mot de passe oublié</button></div><div class="s" id="cMsg">${esc(CSTATE.msg)}</div>`;
 function cloudCard() {
   if (!CLOUD) return '';
-  if (!CSTATE.email) return `<div class="card"><h3>☁️ Compte en ligne</h3>${CSTATE.phase === 'init' ? '<p>Connexion…</p>' : loginForm()}</div>`;
+  if (!CSTATE.email && CSTATE.phase !== 'nocloud') return `<div class="card"><h3>☁️ Compte en ligne</h3>${CSTATE.phase === 'init' ? '<p>Connexion…</p>' : loginForm()}</div>`;
   const st = { sync: '⏳ Synchronisation…', ok: '✓ Synchronisé', offline: '⚠️ Hors ligne', err: '⚠️ ' + CSTATE.msg }[CSTATE.phase] || '';
+  if (CSTATE.phase === 'nocloud') return `<div class="card"><h3>☁️ Compte en ligne</h3><p>${esc(localStorage.getItem('resell-cloud-last') || '')}<br><span class="s">⚠️ Hors ligne</span></p></div>`;
   return `<div class="card"><h3>☁️ Compte en ligne</h3><p>${esc(CSTATE.email)}<br><span class="s">${esc(st)}</span></p><div class="btns"><button class="b sec" data-a="cout">Se déconnecter</button></div></div>`;
 }
 let cloudLater = false;
@@ -979,11 +981,12 @@ window.RS = {
   synced() { LAST = JSON.stringify(DB); if (DESK) pushData(); cloudRender(); },
   cloud(s) {
     const was = CSTATE.email; CSTATE = s;
+    if (s.email) localStorage.setItem('resell-cloud-last', s.email);
     if (view === 'data' && !dlg.open && $('#cMsg') && !s.email && !was) { $('#cMsg').textContent = s.msg; return; } // garde ce qui est tapé
     cloudRender();
   }
 };
-if (CLOUD) setTimeout(() => { if (CSTATE.phase === 'init') { CSTATE = { phase: 'out', email: '', msg: 'Connexion impossible : vérifie internet.' }; cloudRender(); } }, 10000);
+if (CLOUD) setTimeout(() => { if (CSTATE.phase === 'init' && !window.cloudAct) { CSTATE = DESK && localStorage.getItem('resell-cloud-last') ? { phase: 'nocloud', email: '', msg: '' } : { phase: 'out', email: '', msg: 'Connexion impossible : vérifie internet.' }; cloudRender(); } }, 10000);
 render();
 if (!DESK && 'serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js');
 
