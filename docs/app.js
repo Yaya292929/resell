@@ -1,8 +1,8 @@
 'use strict';
-const VERSION = '1.35';
+const VERSION = '1.36';
 // ---------- Données ----------
 const KEY = 'resell-data-v1';
-let DB = { stock: [], achats: [], frais: [] };
+let DB = { stock: [], achats: [], frais: [], cfg: [] };
 const DESK = !!window.RESELL_APP; /* application de bureau : données dans un fichier sur le PC */
 const CLOUD = !!window.FIREBASE_CONFIG; /* compte en ligne (cloud.js) : données synchronisées entre appareils */
 let CSTATE = { phase: CLOUD ? 'init' : 'off', email: '', msg: '' };
@@ -111,7 +111,7 @@ const okPhoto = p => typeof p === 'string' && /^data:image\/(jpeg|png|webp);base
 const fold = v => String(v ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 const hit = (hay, query) => { const x = fold(hay); return fold(query).split(/\s+/).filter(Boolean).every(w => x.includes(w)); };
 const STLAB = { stock: 'en stock', vendu: 'vendu', retourne: 'retourné', attente: 'en attente', retire: 'retiré du stock' };
-const artHay = s => { const o = DB.achats.find(x => x.id === s.orderId) || {}; return [s.brand, s.type, s.model, s.size, STLAB[s.status], o.num, o.site].join(' '); };
+const artHay = s => { const o = DB.achats.find(x => x.id === s.orderId) || {}; return [s.code, s.brand, s.type, s.model, s.size, STLAB[s.status], o.num, o.site].join(' '); };
 const ordHay = a => [a.num, a.site, a.email, a.notes, dfr(a.date), ...DB.stock.filter(s => s.orderId === a.id).map(s => [s.brand, s.type, s.model, s.size].join(' '))].join(' ');
 function alerts() {
   const t = today(), out = [];
@@ -162,6 +162,7 @@ function render() {
   document.querySelector('nav').style.display = gate ? 'none' : '';
   $('#gs').style.display = gate ? 'none' : '';
   if (gate) { $('#title').textContent = 'Resell'; $('#fab').style.display = 'none'; $('#app').innerHTML = `<div class="card"><h3>☁️ Connexion</h3>${CSTATE.phase === 'init' ? '<p>Connexion…</p>' : loginForm()}</div>${installCard()}${DESK ? `<div class="card"><p>Version ${VERSION}</p><div class="btns"><button class="b sec" id="updChk">Vérifier les mises à jour</button></div><div class="s" id="updMsg"></div></div>` : ''}`; bind(); return; }
+  codesMigrate();
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.v === view));
   $('#title').textContent = { accueil: 'Accueil', stock: 'Stock', achats: 'Achats & remboursements', ventes: 'Ventes', data: 'Données' }[view];
   $('#fab').style.display = '';
@@ -227,6 +228,7 @@ function vAchats() {
   <div><small>Remboursé</small><b class="pos">${eur(ref)}</b></div>
   <div><small>Reste</small><b class="${reste > 0 ? 'neg' : ''}">${eur(reste)}</b></div>
   <div><small>Perdu</small><b class="${perdu > 0 ? 'neg' : ''}">${eur(perdu)}</b></div></div>
+  <div class="btns" style="margin:0 0 10px"><button class="b" data-a="mailOrder">📧 Coller un mail de commande</button></div>
   <div class="bar"><input id="q" type="search" placeholder="Rechercher : commande, site, article…" value="${esc(q)}"></div>
   ${sortBar('achats', ACH_SORTS)}
   <div class="chips">${['', 'À traiter', 'Remboursé partiellement', 'Remboursé', 'Non remboursable'].map(s =>
@@ -241,14 +243,14 @@ function vAchats() {
       <div class="row s"><span>${c.statut}${c.type ? ' · ' + c.type : ''}${a.waiting ? ' · ⏳ solde attendu' : ''}</span>
       <span>Remb. ${eur(num(a.refunded))}${c.reste ? ` · reste <b>${eur(c.reste)}</b>` : ''}${c.perdu ? ` · perdu <b>${eur(c.perdu)}</b>` : ''}</span></div>
       ${num(a.paid) > 0 && (a.returned || num(a.refunded) > 0 || a.waiting) ? (r => `<div class="rbar"><i style="width:${r}%${r >= 100 ? ';background:var(--ok)' : ''}"></i></div>`)(Math.min(100, Math.round(num(a.refunded) / num(a.paid) * 100))) : ''}
-      ${a.notes ? `<div class="s">📝 ${esc(a.notes)}</div>` : ''}${nArt(a.id)}</div>`;
+      ${a.notes ? `<div class="s">📝 ${esc(a.notes)}</div>` : ''}${nArt(a.id)}${rentaLine(a)}</div>`;
     }).join('') : '<div class="empty">Aucune commande.<br>Appuie sur + pour en ajouter.</div>');
 }
 
 const nArt = id => { const L = DB.stock.filter(s => s.orderId === id), n = L.length, rt = L.filter(s => s.status === 'retourne').length; return n ? `<div class="s">👕 ${n} article${n > 1 ? 's' : ''} lié${n > 1 ? 's' : ''}${rt ? ` · ↩️ ${rt} retourné${rt > 1 ? 's' : ''}` : ''}</div>` : ''; };
 function vData() {
   loadProfs();
-  return themeCard() + accCard() + `<div class="card"><h3>ℹ️ Resell</h3><p>Version ${VERSION}${DESK ? ' · application de bureau' : ''}</p>${DESK ? '<div class="btns"><button class="b sec" id="updChk">Vérifier les mises à jour</button></div><div class="s" id="updMsg"></div>' : ''}</div>` + rappelsCard() + `<div class="card"><h3>👕 Stock</h3><p>${DB.stock.length} lignes. Colonnes : marque, type, modèle, prix achat, prix souhaité, prix vente, statut, date vente, quantité.</p>
+  return themeCard() + accCard() + tplCard() + `<div class="card"><h3>ℹ️ Resell</h3><p>Version ${VERSION}${DESK ? ' · application de bureau' : ''}</p>${DESK ? '<div class="btns"><button class="b sec" id="updChk">Vérifier les mises à jour</button></div><div class="s" id="updMsg"></div>' : ''}</div>` + rappelsCard() + `<div class="card"><h3>👕 Stock</h3><p>${DB.stock.length} lignes. Colonnes : marque, type, modèle, prix achat, prix souhaité, prix vente, statut, date vente, quantité.</p>
   <div class="btns"><button class="b" data-a="imp" data-t="stock">Importer CSV</button><button class="b sec" data-a="exp" data-t="stock">Exporter</button></div></div>
   <div class="card"><h3>📦 Achats</h3><p>${DB.achats.length} commandes. Colonnes : n° commande, site, date, montant payé, retour, remboursé, solde attendu, notes.</p>
   <div class="btns"><button class="b" data-a="imp" data-t="achats">Importer CSV</button><button class="b sec" data-a="exp" data-t="achats">Exporter</button></div></div>
@@ -298,6 +300,7 @@ function bind() {
   document.querySelectorAll('[data-year]').forEach(c => c.onclick = () => { vYear = c.dataset.year; render(); });
   document.querySelectorAll('[data-qr]').forEach(c => c.onclick = () => { QR = c.dataset.qr; render(); });
   document.querySelectorAll('[data-fr]').forEach(c => c.onclick = () => formFrais(c.dataset.fr));
+  document.querySelectorAll('[data-tpl]').forEach(c => c.onclick = () => formTpl(c.dataset.tpl));
   document.querySelectorAll('[data-ship]').forEach(b => b.onclick = e => { e.stopPropagation(); const s = DB.stock.find(x => x.id === b.dataset.ship); if (s) { s.ship = 'e'; s.shipDate = today(); save(); render(); } });
   document.querySelectorAll('[data-drop]').forEach(b => b.onclick = e => { e.stopPropagation(); const [id, to] = b.dataset.drop.split('|'), s = DB.stock.find(x => x.id === id); if (s) { s.expected = +to; notePrice(s, +to); s.lastDrop = today(); save(); render(); } });
   document.querySelectorAll('[data-oa]').forEach(b => b.onclick = () => formAchat(b.dataset.oa));
@@ -373,7 +376,7 @@ function formStock(id) {
   const upd = () => { const d = new FormData(f); const p = d.get('status') === 'vendu' ? num(d.get('real')) * (+d.get('qty') || 1) : null;
     $('#auto').innerHTML = p === null ? `Bénéfice : — (non vendu)${num(d.get('buy')) > 0 ? ` · selon tes ventes (${(r => r === null ? RATE : r)(brandRate((d.get('brand') || '').trim().toUpperCase()))} %) : ${eur(num(d.get('buy')) * ((r => r === null ? RATE : r)(brandRate((d.get('brand') || '').trim().toUpperCase()))) / 100)} · prix conseillé : <b style="color:var(--acc2)">${eur(Math.max(num(d.get('expected')), num(d.get('buy')) * ((r => r === null ? RATE : r)(brandRate((d.get('brand') || '').trim().toUpperCase()))) / 100))}</b>` : ''}` : `Bénéfice : <b class="${p < 0 ? 'neg' : 'pos'}">${eur(p)}</b>` + (num(d.get('buy')) > 0 ? ` · vendu à <b>${Math.round(num(d.get('real')) / num(d.get('buy')) * 100)} %</b> du prix d’achat` : ''); };
   f.oninput = upd; upd();
-  const annFill = () => { const d = Object.fromEntries(new FormData(f)), dr = baisse(s), a = annonce(d, d.etat || ETATS[0], dr); $('#annT').value = a.titre; $('#annD').value = a.desc; $('#annP').textContent = eur(a.prix) + (dr ? ` (−${dr} % : ${ageDays(s)} j en stock, sans baisse ${eur(a.base)})` : ''); };
+  const annFill = () => { const d = { ...Object.fromEntries(new FormData(f)), code: s.code }, dr = baisse(s), a = annonce(d, d.etat || ETATS[0], dr); $('#annT').value = a.titre; $('#annD').value = a.desc; $('#annP').textContent = eur(a.prix) + (dr ? ` (−${dr} % : ${ageDays(s)} j en stock, sans baisse ${eur(a.base)})` : ''); };
   if ($('#annPost')) $('#annPost').onclick = () => { const pr = Math.ceil(prixFinal(s)); if (pr > 0 && num(f.elements.expected.value) !== pr && (!num(f.elements.expected.value) || baisse(s))) f.elements.expected.value = pr; if (NAMES.length) { const c = [...f.querySelectorAll('input[name=acc]')].find(x => x.value === $('#shAcc').value); if (c) c.checked = true; } else $('#onl').checked = true; f.requestSubmit(); };
   if ($('#shBtn')) $('#shBtn').onclick = async () => { const b = $('#shBtn'); annFill(); b.disabled = true; $('#shMsg').textContent = '…';
     try { $('#shMsg').textContent = await shareListing(photos.slice(), $('#annT').value, $('#annD').value, NAMES.length ? $('#shAcc').value : ''); } catch (e) { $('#shMsg').textContent = 'Partage impossible : ' + e.message; } b.disabled = false; };
@@ -386,6 +389,7 @@ function formStock(id) {
     const d = Object.fromEntries(new FormData(f));
     const o = { ...s, online: d.online === 'on' ? (s.online || today()) : '', size: (d.size || '').trim(), etat: d.etat || s.etat || '', photo: photos[0] || '', photos: photos.length > 1 ? photos.slice() : undefined, added: s.added || today(), id: s.id || uid(), orderId: d.orderId, brand: d.brand.trim().toUpperCase(), type: d.type, model: d.model, buy: num(d.buy), expected: num(d.expected), real: num(d.real), qty: Math.max(1, +d.qty || 1), status: d.status, soldDate: d.soldDate };
     if (!o.photos) delete o.photos;
+    if (!s.id && (o.status === 'stock' || o.status === 'attente')) giveCode(o);
     if (NAMES.length) {
       if (f.querySelector('input[name=acc]')) { o.acc = new FormData(f).getAll('acc'); o.online = o.acc.length ? (s.online || today()) : ''; }
       o.soldAcc = o.status === 'vendu' ? (d.soldAcc || '') : '';
@@ -424,7 +428,7 @@ function formStock(id) {
   openPanel();
 }
 
-function formAchat(id) {
+function formAchat(id, mail) {
   const a = DB.achats.find(x => x.id === id) || { date: new Date().toISOString().slice(0, 10), received: false };
   dlg.innerHTML = `<form method="dialog" id="f"><h3 style="margin:0">${id ? 'Modifier' : 'Nouvelle'} commande</h3>
   ${id ? '' : `<button type="button" class="b sec" id="mailBtn" style="width:100%;margin-top:10px">📋 Remplir depuis le mail de commande</button><div id="mailBox" class="auto" hidden><textarea id="mailTxt" rows="7" placeholder="Ouvre le mail de confirmation, Ctrl+A, Ctrl+C, puis colle ici (Ctrl+V)"></textarea><div class="btns" style="margin-top:8px"><button type="button" class="b" id="mailGo">Remplir la commande</button></div><div class="s" id="mailMsg"></div></div>`}
@@ -473,8 +477,11 @@ function formAchat(id) {
   $('#addArt').onclick = () => addRow();
   if ($('#mailBtn')) {
     $('#mailBtn').onclick = () => { const b = $('#mailBox'); b.hidden = !b.hidden; if (!b.hidden) $('#mailTxt').focus(); };
+    $('#mailTxt').addEventListener('paste', () => setTimeout(() => $('#mailGo').click(), 30));
     $('#mailGo').onclick = () => {
       const r = parseMail($('#mailTxt').value), el = f.elements, done = [];
+      const dup = r.num && DB.achats.find(o => fold(o.num).replace(/[^a-z0-9]/g, '') === fold(r.num).replace(/[^a-z0-9]/g, ''));
+      if (dup && confirm('La commande ' + r.num + ' (' + dup.site + ', ' + dfr(dup.date) + ') existe déjà.\nL’ouvrir au lieu d’en créer une nouvelle ?')) return formAchat(dup.id);
       if (r.site && !el.site.value) { el.site.value = r.site; done.push('site'); }
       if (r.num) { el.num.value = r.num; done.push('n° de commande'); }
       if (r.email) { el.email.value = r.email; done.push('e-mail'); } else if (!el.email.value && el.site.value) el.email.value = lastMail(el.site.value.trim());
@@ -486,6 +493,10 @@ function formAchat(id) {
       if (done.length) $('#mailBox').hidden = true, f.oninput();
     };
   }
+  if (mail && $('#mailBtn')) {
+    $('#mailBox').hidden = false; $('#mailTxt').focus();
+    if (navigator.clipboard && navigator.clipboard.readText) navigator.clipboard.readText().then(t => { if (t && t.trim().length > 60 && !$('#mailTxt').value) { $('#mailTxt').value = t; $('#mailGo').click(); } }, () => {});
+  }
   $('#cx').onclick = () => dlg.close();
   if (id) $('#del').onclick = () => { if (confirm('Supprimer cette commande ?')) { DB.achats = DB.achats.filter(x => x.id !== id); save(); dlg.close(); render(); } };
   openPanel();
@@ -494,7 +505,7 @@ function addArts(d, oid, received) {
   const ab = d.getAll('ab'), at = d.getAll('at'), am = d.getAll('am'), ap = d.getAll('ap'), as = d.getAll('as');
   ab.forEach((_, i) => {
     if (!(at[i] || am[i] || ap[i])) return;
-    DB.stock.unshift({ id: uid(), orderId: oid, brand: (ab[i] || '').trim().toUpperCase(), type: at[i] || '', model: am[i] || '', buy: num(ap[i]), expected: 0, real: 0, qty: 1, status: received ? 'stock' : 'attente', soldDate: '', size: (as[i] || '').trim(), added: today() });
+    DB.stock.unshift(giveCode({ id: uid(), orderId: oid, brand: (ab[i] || '').trim().toUpperCase(), type: at[i] || '', model: am[i] || '', buy: num(ap[i]), expected: 0, real: 0, qty: 1, status: received ? 'stock' : 'attente', soldDate: '', size: (as[i] || '').trim(), added: today() }));
   });
 }
 function setReceived(oid, received) {
@@ -583,6 +594,8 @@ function action(a, t) {
   if (a === 'recap') return exportRecap();
   if (a === 'express') return formExpress();
   if (a === 'home') return formHome();
+  if (a === 'tplAdd') return formTpl('*');
+  if (a === 'mailOrder') return formAchat(null, true);
   if (a === 'fraisAdd') return formFrais();
   if (a === 'bilan') return bilanPdf();
   if (a === 'bakNow') return backupNow(false).then(ok => alert(ok ? 'Sauvegarde faite.' : 'Sauvegarde impossible : ' + (BAK.err || '')));
@@ -619,12 +632,12 @@ function action(a, t) {
       if (!Array.isArray(d.stock) || !Array.isArray(d.achats)) return alert('Ce fichier n’est pas une sauvegarde de l’app.');
       if (!confirm(`Remplacer toutes les données de cet appareil par la sauvegarde ?
 ${d.stock.length} articles, ${d.achats.length} commandes.`)) return;
-      DB = { stock: d.stock, achats: d.achats, frais: Array.isArray(d.frais) ? d.frais : [] }; save(); render(); alert('Sauvegarde restaurée.');
+      DB = { stock: d.stock, achats: d.achats, frais: Array.isArray(d.frais) ? d.frais : [], cfg: Array.isArray(d.cfg) ? d.cfg : [] }; save(); render(); alert('Sauvegarde restaurée.');
     };
     fi.click();
   }
   if (a === 'bak') download('sauvegarde-resell.json', JSON.stringify(DB, null, 1), 'application/json');
-  if (a === 'rst' && confirm(CLOUD && CSTATE.email ? 'Effacer TOUTES les données de ton compte, sur tous tes appareils ?' : 'Effacer TOUTES les données de cet appareil ?')) { DB = { stock: [], achats: [], frais: [] }; save(); render(); }
+  if (a === 'rst' && confirm(CLOUD && CSTATE.email ? 'Effacer TOUTES les données de ton compte, sur tous tes appareils ?' : 'Effacer TOUTES les données de cet appareil ?')) { DB = { stock: [], achats: [], frais: [], cfg: [] }; save(); render(); }
 }
 
 /* ---------- rappels ---------- */
@@ -686,7 +699,7 @@ function vVentes() {
   ${st.ach.perdu + st.ach.reste + st.ach.trait > 0 ? lossSvg(st.by) + `<table class="tbl" style="margin-top:8px"><tr><th>Mois</th><th>Perdu</th><th>En attente</th><th>À traiter</th><th>Total</th></tr>${months.slice().reverse().filter(m => st.by[m].perdu + st.by[m].reste + st.by[m].trait > 0).map(m => { const x = st.by[m]; return `<tr><td>${mLabel(m)}</td><td class="${x.perdu ? 'neg' : ''}">${eur(x.perdu)}${x.nP ? ` <span class="s">(${x.nP} cde${x.nP > 1 ? 's' : ''})</span>` : ''}</td><td>${eur(x.reste)}${x.nR ? ` <span class="s">(${x.nR} cde${x.nR > 1 ? 's' : ''})</span>` : ''}</td><td>${eur(x.trait)}${x.nT ? ` <span class="s">(${x.nT} cde${x.nT > 1 ? 's' : ''})</span>` : ''}</td><td><b>${eur(x.perdu + x.reste + x.trait)}</b></td></tr>`; }).join('')}<tr class="totr"><td>Total</td><td class="neg">${eur(st.ach.perdu)}</td><td>${eur(st.ach.reste)}</td><td>${eur(st.ach.trait)}</td><td>${eur(st.ach.perdu + st.ach.reste + st.ach.trait)}</td></tr></table>` : `<p>Aucune perte ${per}.</p>`}</div>
   <div class="card"><h3>📅 Détail par mois</h3><table class="tbl"><tr><th>Mois</th><th>Ventes</th><th>CA</th><th>Bénéfice</th></tr>${months.slice().reverse().map(m => { const x = st.by[m]; return `<tr class="${x.n ? '' : 'mut'}"><td>${mLabel(m)}</td><td>${x.n}</td><td>${eur(x.ca)}</td><td>${eur(x.ben)}</td></tr>`; }).join('')}<tr class="totr"><td>Total</td><td>${T.n}</td><td>${eur(T.ca)}</td><td>${eur(T.ben)}</td></tr></table>${sansDate ? `<div class="s" style="margin-top:6px">${sansDate} vente${sansDate > 1 ? 's' : ''} sans date de vente, non comptée${sansDate > 1 ? 's' : ''} ici.</div>` : ''}</div>
   <div class="card"><h3>🏷️ Par marque</h3>${marques.length ? `<table class="tbl"><tr><th>Marque</th><th>Ventes</th><th>CA</th><th>% achat</th><th>Vendu en</th></tr>${marques.map(([b, x]) => `<tr><td>${esc(b)}</td><td>${x.n}</td><td>${eur(x.ca)}</td><td>${x.buy > 0 ? Math.round(x.ca / x.buy * 100) + ' %' : '—'}</td><td>${(d => d === null ? '—' : d + ' j')(brandDelay(b))}</td></tr>`).join('')}</table><div class="s" style="margin-top:6px">Vendu en : nombre moyen de jours entre la réception et la vente, sur toutes tes ventes de la marque.</div>` : `<p>Aucune vente ${per}.</p>`}</div>
-  ${cumCard()}${pieCard(st)}${fraisCard(months, vYear || '· 12 derniers mois')}${rebuyCard()}${priceHistCard()}
+  ${cumCard()}${pieCard(st)}${whenCard()}${rentaCard()}${fraisCard(months, vYear || '· 12 derniers mois')}${rebuyCard()}${priceHistCard()}
   ${accNames().length || Object.keys(st.accs).some(Boolean) ? `<div class="card"><h3>👤 Par compte Vinted</h3><table class="tbl"><tr><th>Compte</th><th>Ventes</th><th>CA</th><th>Bénéfice</th></tr>${Object.entries(st.accs).sort((a, b) => b[1].ca - a[1].ca).map(([k, x]) => `<tr><td>${accDot(k)}${k ? esc(k) : 'Sans compte'}</td><td>${x.n}</td><td>${eur(x.ca)}</td><td>${eur(x.ben)}</td></tr>`).join('')}</table></div>` : ''}${dac7Card()}
   <div class="card"><h3>🧾 Récap ${vYear || 'des 12 derniers mois'}</h3>
   ${line('Ventes', T.n + ' · ' + eur(T.ca))}${line('Panier moyen', T.n ? eur(T.ca / T.n) : '—')}${line('Vendus en moyenne à', T.buy > 0 ? Math.round(T.ca / T.buy * 100) + ' % du prix d’achat' : '—')}
@@ -874,7 +887,7 @@ function formExpress() {
     const o = DB.achats.find(x => x.id === d.orderId), model = (d.model || '').trim(), ty = (TYPES.find(([k]) => fold(' ' + model).includes(k)) || [])[1] || '';
     const it = { id: uid(), brand, type: ty, model, size: (d.size || '').trim(), buy: num(d.buy), expected: 0, real: 0, qty: 1, status: o && !isReceived(o) ? 'attente' : 'stock', soldDate: '', orderId: d.orderId || '', added: today(), photo: photos[0] || '', etat: '' };
     if (photos.length > 1) it.photos = photos.slice();
-    DB.stock.unshift(it); XP = { brand, order: d.orderId || '' }; save();
+    giveCode(it); DB.stock.unshift(it); XP = { brand, order: d.orderId || '' }; save();
     return it;
   };
   f.onsubmit = () => { if (!add()) return false; render(); };
@@ -914,7 +927,7 @@ function ficheStock(id) {
   ${ph.length > 1 ? `<div class="fdots">${ph.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>` : ''}
   <button type="button" class="fx" id="fx" aria-label="Fermer">✕</button>
   <div class="fbody">
-    <div class="pbrand">${esc(s.brand)}</div><h2 class="fname">${esc(noBrand(String(s.model || '').trim() || artName(s), s.brand) || s.brand)}</h2>
+    <div class="pbrand">${esc(s.brand)}${s.code ? `<span class="fcode">${esc(s.code)}</span>` : ''}</div><h2 class="fname">${esc(noBrand(String(s.model || '').trim() || artName(s), s.brand) || s.brand)}</h2>
     <div class="fmeta"><span class="pill static p-${pill[0]}">${pill[1]}</span>${s.size ? `<span class="psize">${esc(s.size)}</span>` : ''}${s.qty > 1 ? `<span class="psize">×${s.qty}</span>` : ''}${st === 'stock' && ageDays(s) >= 30 ? `<span class="psize">💤 ${ageDays(s)} j</span>` : ''}</div>
     ${accTags(s)}
     <div class="fprice">${st === 'vendu' ? `<b>${eur(num(s.real))}</b><span class="s">vendu le ${dfr(s.soldDate)}${s.soldAcc ? ' sur ' + esc(s.soldAcc) : ''}</span>` : live ? `<b>${eur(prixFinal(s))}</b><span class="s">prix conseillé${baisse(s) ? ' (−' + baisse(s) + ' %)' : ''}</span>` : `<b class="mut">${eur(num(s.buy))}</b><span class="s">prix d’achat</span>`}</div>
@@ -1062,7 +1075,7 @@ function dropCard() {
   const L = dropList(); if (!L.length) return '';
   return `<div class="card"><h3>📉 À baisser sur Vinted (${L.length})</h3>${L.slice(0, 8).map(({ s, cur, to }) => `<div class="res" data-os="${s.id}"><div class="row"><span><b>${esc(s.brand)}</b> · ${esc(artName(s))}${s.size ? ' · ' + esc(s.size) : ''}</span><span class="s">${onlineDays(s)} j sans vente</span></div><div class="row s" style="margin-top:6px"><span>${eur(cur)} → <b>${eur(to)}</b></span><button type="button" class="b sec" data-drop="${s.id}|${to}" style="flex:none;padding:6px 12px">✓ Baissé</button></div></div>`).join('')}</div>`;
 }
-const markSold = o => { o.ship = 'a'; };
+const markSold = o => { o.ship = 'a'; if (!o.soldDate || o.soldDate === today()) o.soldAt = new Date().toISOString(); else delete o.soldAt; };
 function shipCard() {
   const L = DB.stock.filter(s => s.status === 'vendu' && s.ship === 'a').sort((a, b) => (a.soldDate || '').localeCompare(b.soldDate || ''));
   if (!L.length) return '';
@@ -1218,6 +1231,80 @@ function searchShortcuts() {
   return S.map(([f, a, l, c]) => `<span class="chip" data-gsf="${f}|${esc(a)}">${esc(l)} <b>${c}</b></span>`).join('');
 }
 
+/* ---------- codes courts (écrits à la main sur le sachet) ---------- */
+const codeNum = c => { const m = /^A(\d+)$/.exec(c || ''); return m ? +m[1] : 0; };
+const nextCode = () => 'A' + (DB.stock.reduce((t, s) => Math.max(t, codeNum(s.code)), 0) + 1);
+function giveCode(o) { if (!o.code) o.code = nextCode(); return o; }
+/* une seule fois, sur le PC une fois synchronisé : un code pour chaque article encore à vendre ou à expédier */
+function codesMigrate() {
+  if (!DESK || localStorage.getItem('resell-codes') === '1') return;
+  if (CLOUD && CSTATE.phase !== 'ok' && CSTATE.phase !== 'nocloud') return;
+  const L = DB.stock.filter(s => !s.code && (s.status === 'stock' || s.status === 'attente' || (s.status === 'vendu' && s.ship === 'a')));
+  L.sort((a, b) => (stockSince(a) || '').localeCompare(stockSince(b) || '')).forEach(giveCode);
+  localStorage.setItem('resell-codes', '1');
+  if (L.length) save(true);
+}
+const codeTag = s => s.code ? `<span class="pcode">${esc(s.code)}</span>` : '';
+const byCode = v => { const c = String(v || '').trim().toUpperCase(); return /^A\d+$/.test(c) ? DB.stock.filter(s => s.code === c) : []; };
+
+/* ---------- modèles d'annonce par marque (synchronisés) ---------- */
+const TPL_HELP = '{marque} {nom} {taille} {etat} {hashtags} {code}';
+const tplFor = B => { const L = DB.cfg || []; return (L.find(x => x.id === 'tpl_' + B) || L.find(x => x.id === 'tpl_*') || {}).text || ''; };
+function tplCard() {
+  const L = (DB.cfg || []).filter(x => x.id.startsWith('tpl_'));
+  return `<div class="card"><h3>📝 Modèles d’annonce</h3>${L.length ? L.map(x => `<div class="res" data-tpl="${esc(x.brand)}"><div class="row"><span><b>${x.brand === '*' ? 'Toutes les marques' : esc(x.brand)}</b></span><span class="s">${esc(x.text.split('\n')[0].slice(0, 40))}…</span></div></div>`).join('') : '<p>Aucun modèle : la description standard est utilisée.</p>'}
+  <div class="btns"><button class="b sec" data-a="tplAdd">+ Nouveau modèle</button></div></div>`;
+}
+function formTpl(brand) {
+  DB.cfg = DB.cfg || [];
+  const brands = [...new Set(DB.stock.map(s => s.brand).filter(Boolean))].sort(), cur = DB.cfg.find(x => x.id === 'tpl_' + brand);
+  const def = cur ? cur.text : '{marque} – {nom}\n\nTaille : {taille}\nÉtat : {etat}\n\nEnvoi rapide et soigné 📦\nN’hésite pas si tu as des questions !\n\n{hashtags}';
+  dlg.innerHTML = `<form method="dialog" id="f"><h3 style="margin:0">📝 Modèle d’annonce</h3>
+  <label>Marque</label><select name="brand" ${cur ? 'disabled' : ''}><option value="*" ${brand === '*' ? 'selected' : ''}>Toutes les marques</option>${brands.map(b => `<option ${brand === b ? 'selected' : ''}>${esc(b)}</option>`).join('')}</select>
+  <label>Texte</label><textarea name="text" rows="11">${esc(def)}</textarea><div class="s">${TPL_HELP}</div>
+  <label>Aperçu</label><div class="auto" id="tplPrev" style="white-space:pre-wrap"></div>
+  <div class="btns">${cur ? '<button type="button" class="b del" id="del">Suppr.</button>' : ''}<button type="button" class="b sec" id="cx">Annuler</button><button class="b">OK</button></div></form>`;
+  const f = $('#f');
+  const prev = () => { const B = cur ? brand : f.elements.brand.value, s = DB.stock.find(x => x.status === 'stock' && (B === '*' || x.brand === B)) || { brand: B === '*' ? 'GYMSHARK' : B, model: 'Legging', size: 'M', code: 'A12' }; $('#tplPrev').textContent = annonce(s, ETATS[0], 0, f.elements.text.value).desc; };
+  f.oninput = prev; prev();
+  f.onsubmit = () => { const B = cur ? brand : f.elements.brand.value, text = f.elements.text.value.trim(); if (!text) return false; upsert(DB.cfg, { id: 'tpl_' + B, brand: B, text }); save(); render(); };
+  $('#cx').onclick = () => dlg.close();
+  if (cur) $('#del').onclick = () => { DB.cfg = DB.cfg.filter(x => x.id !== 'tpl_' + brand); save(); dlg.close(); render(); };
+  openPanel();
+}
+
+/* ---------- rentabilité par commande : ventes + remboursé − payé ---------- */
+function orderResult(a) {
+  const L = DB.stock.filter(s => s.orderId === a.id), sold = L.filter(s => s.status === 'vendu'), open = L.filter(s => s.status === 'stock' || s.status === 'attente');
+  const ventes = sold.reduce((t, s) => t + num(s.real) * (s.qty || 1), 0), res = ventes + num(a.refunded) - num(a.paid);
+  const wait = calcAchat(a).reste > 0 || !!a.waiting || aTraiter(a) > 0;
+  return { n: L.length, sold: sold.length, open: open.length, ventes, res, wait, done: L.length > 0 && !open.length && !wait };
+}
+function rentaCard() {
+  const R = DB.achats.filter(a => num(a.paid) > 0).map(a => ({ a, ...orderResult(a) })).filter(x => x.n);
+  if (!R.length) return '';
+  const done = R.filter(x => x.done), tot = done.reduce((t, x) => t + x.res, 0);
+  const row = x => `<tr data-oa="${x.a.id}"><td>${esc(x.a.site)} · ${dfr(x.a.date)}</td><td>${eur(num(x.a.paid))}</td><td>${eur(x.ventes + num(x.a.refunded))}</td><td class="${x.res < 0 ? 'neg' : 'pos'}">${x.res >= 0 ? '+' : ''}${eur(x.res)}</td></tr>`;
+  const best = done.slice().filter(x => x.res > 0).sort((a, b) => b.res - a.res).slice(0, 5), worst = done.slice().sort((a, b) => a.res - b.res).filter(x => x.res < 0).slice(0, 5);
+  const head = l => `<tr><th>${l}</th><th>Payé</th><th>Revenu</th><th>Résultat</th></tr>`;
+  return `<div class="card"><h3>💰 Rentabilité des commandes${done.length ? ' · ' + (tot >= 0 ? '+' : '') + eur(tot) : ''}</h3><div class="s">${done.length} commande${done.length > 1 ? 's' : ''} terminée${done.length > 1 ? 's' : ''} · ${R.length - done.length} en cours</div>
+  ${best.length ? `<table class="tbl" style="margin-top:8px">${head('🏆 Les plus rentables')}${best.map(row).join('')}</table>` : ''}${worst.length ? `<table class="tbl" style="margin-top:10px">${head('📉 En perte')}${worst.map(row).join('')}</table>` : ''}</div>`;
+}
+const rentaLine = a => { const x = orderResult(a); if (!x.n || !(num(a.paid) > 0) || !x.sold) return ''; return `<div class="s">💰 ${x.done ? 'Résultat' : 'Pour l’instant'} : <b class="${x.res < 0 ? 'neg' : 'pos'}">${x.res >= 0 ? '+' : ''}${eur(x.res)}</b>${x.done ? '' : x.open ? ` · ${x.open} encore à vendre` : ' · remboursement en attente'}</div>`; };
+
+/* ---------- quand ça se vend ---------- */
+const JOURS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
+function whenCard() {
+  const S = DB.stock.filter(s => s.status === 'vendu' && s.soldDate);
+  if (S.length < 5) return '';
+  const d = [0, 0, 0, 0, 0, 0, 0]; S.forEach(s => { d[(new Date(s.soldDate + 'T12:00').getDay() + 6) % 7] += s.qty || 1; });
+  const H = S.filter(s => s.soldAt), h = Array(8).fill(0); H.forEach(s => { h[Math.floor(new Date(s.soldAt).getHours() / 3)] += s.qty || 1; });
+  const bars = (vals, labs) => { const m = Math.max(1, ...vals), best = vals.indexOf(Math.max(...vals)); return `<div class="wbars">${vals.map((v, i) => `<div><b style="height:${Math.round(v / m * 72)}%" class="${i === best ? 'top' : ''}"></b><span>${labs[i]}</span><small>${v}</small></div>`).join('')}</div>`; };
+  const bd = d.indexOf(Math.max(...d)), bh = h.indexOf(Math.max(...h));
+  return `<div class="card"><h3>📅 Quand ça se vend</h3><div class="s">Meilleur jour : <b>${['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'][bd]}</b>${H.length >= 5 ? ` · meilleur créneau : <b>${bh * 3} h – ${bh * 3 + 3} h</b>` : ''}</div>${bars(d, JOURS)}
+  ${H.length >= 5 ? bars(h, ['0h', '3h', '6h', '9h', '12h', '15h', '18h', '21h']) : `<div class="s" style="margin-top:6px">Heures : ${H.length}/5 ventes notées avec l’heure</div>`}</div>`;
+}
+
 /* ---------- photo ---------- */
 const MAXPH = 6; // une ligne en ligne doit rester sous 1 Mo
 const photosOf = s => { const a = (Array.isArray(s.photos) && s.photos.length ? s.photos : [s.photo]).filter(okPhoto); return a; };
@@ -1249,7 +1336,7 @@ function globalSearch() {
       box.querySelectorAll('[data-rq]').forEach(c => c.onclick = () => { $('#gq').value = c.dataset.rq; run(); });
       box.querySelectorAll('[data-gsf]').forEach(c => c.onclick = () => { const [f, a] = c.dataset.gsf.split('|'); dlg.close(); view = 'stock'; q = ''; fStatus = f; fAcc = a; fBrand = ''; ANIM = true; render(); window.scrollTo(0, 0); });
       return; }
-    const A = DB.stock.filter(s => hit(artHay(s), v)), O = DB.achats.filter(a => hit(ordHay(a), v));
+    const C = byCode(v), A = C.length ? C : DB.stock.filter(s => hit(artHay(s), v)), O = C.length ? [] : DB.achats.filter(a => hit(ordHay(a), v));
     box.innerHTML = (A.length ? `<div class="s"><b>👕 Articles (${A.length})</b></div>` + A.slice(0, 40).map(s => `<div class="res" data-gs="${s.id}">${okPhoto(s.photo) ? `<img class="thumb sm" src="${s.photo}" alt="">` : ''}<div class="row"><span><b>${esc(s.brand)}</b> · ${esc(artName(s))}${s.size ? ' · ' + esc(s.size) : ''}</span><span class="badge">${esc(STLAB[s.status] || '')}</span></div><div class="s">${(DB.achats.find(o => o.id === s.orderId) || {}).num ? '📦 ' + esc(DB.achats.find(o => o.id === s.orderId).num) + ' · ' : ''}Achat ${eur(num(s.buy))}${s.status === 'vendu' ? ' · vendu ' + eur(num(s.real)) : ''}</div></div>`).join('') : '') +
       (O.length ? `<div class="s" style="margin-top:8px"><b>📦 Commandes (${O.length})</b></div>` + O.slice(0, 40).map(a => `<div class="res" data-go="${a.id}"><div class="row"><span><b>${esc(a.site)}</b>${a.num ? ' · ' + esc(a.num) : ''} · ${dfr(a.date)}</span><span>${eur(num(a.paid))}</span></div></div>`).join('') : '') ||
       '<div class="empty">Rien trouvé.</div>';
@@ -1257,7 +1344,7 @@ function globalSearch() {
     box.querySelectorAll('[data-go]').forEach(e => e.onclick = () => { keepRecent(v); dlg.close(); view = 'achats'; render(); formAchat(e.dataset.go); });
   };
   $('#gq').oninput = run; $('#cx').onclick = () => dlg.close();
-  $('#gq').onkeydown = e => { if (e.key === 'Enter') keepRecent($('#gq').value); };
+  $('#gq').onkeydown = e => { if (e.key !== 'Enter') return; const L = byCode($('#gq').value); if (L.length === 1) { dlg.close(); view = 'stock'; render(); ficheStock(L[0].id); return; } keepRecent($('#gq').value); };
   if (dlg.open && dlg.classList.contains('side')) dlg.close();
   dlg.classList.remove('side', 'fdlg'); document.body.classList.remove('withside'); dlg.classList.add('full');
   if (!dlg.open) dlg.showModal();
@@ -1289,7 +1376,7 @@ const niceBrand = b => b.length <= 4 && !b.includes(' ') ? b : b.toLowerCase().r
 const TAILLE_MAJ = /^(?:X{0,3}S|M|X{0,4}L|\d?XL|TU)$/;
 const sansMaj = t => String(t || '').replace(/(?<![\p{L}])\p{Lu}{2,}(?![\p{L}])/gu, w => TAILLE_MAJ.test(w) ? w : w.toLowerCase())
   .split('\n').map(l => l.startsWith('#') ? l : l.replace(/^(\P{L}*)(\p{Ll})/u, (m, a, b) => a + b.toUpperCase())).join('\n');
-function annonce(d, etat, drop = 0) {
+function annonce(d, etat, drop = 0, tpl) {
   const B = (d.brand || '').trim().toUpperCase(), brand = niceBrand(B), sz = (d.size || '').trim();
   const ty = (d.type || '').trim(), mo = (d.model || '').trim();
   let nom = !ty || hit(mo, ty) ? mo || ty : artName({ type: ty, model: mo }); // pas de « Short Match Point Short »
@@ -1298,7 +1385,9 @@ function annonce(d, etat, drop = 0) {
   const tags = [B, d.type].filter(Boolean).map(x => '#' + fold(x).replace(/[^a-z0-9]/g, '')).filter(x => x.length > 1);
   const rate = (r => r === null ? RATE : r)(brandRate(B)), base = Math.ceil(Math.max(num(d.expected), num(d.buy) * rate / 100)), prix = Math.ceil(base * (1 - drop / 100));
   const desc = `${brand}${nom ? ' – ' + nom : ''}\n\n${sz ? 'Taille : ' + sz + '\n' : ''}État : ${etat}\n\nEnvoi rapide et soigné 📦\nN’hésite pas si tu as des questions !\n\n${tags.join(' ')}`;
-  return { titre: sansMaj(titre), desc: sansMaj(desc), prix, base };
+  const T = tpl !== undefined ? tpl : tplFor(B);
+  const out = T ? T.replace(/\{marque\}/g, brand).replace(/\{nom\}/g, nom).replace(/\{taille\}/g, sz).replace(/\{etat\}/g, etat).replace(/\{hashtags\}/g, tags.join(' ')).replace(/\{code\}/g, d.code || '').replace(/\n{3,}/g, '\n\n').trim() : desc + (d.code ? '\n\nRéf. ' + d.code : '');
+  return { titre: sansMaj(titre), desc: sansMaj(out), prix, base };
 }
 
 /* ---------- objectif du mois ---------- */
@@ -1421,7 +1510,7 @@ function pcard(s) {
   const pill = pillOf(s);
   const price = st === 'vendu' ? `<span class="s ${p < 0 ? 'neg' : 'pos'}">${p >= 0 ? '+' : ''}${eur(p)}</span><b>${eur(num(s.real))}</b>` : st === 'stock' ? `${baisse(s) ? `<span class="s">−${baisse(s)} %</span>` : ''}<b>${eur(prixFinal(s))}</b>` : `<b class="mut">${eur(num(s.buy))}</b>`;
   return `<div class="item pc${LOT && LOT.has(s.id) ? ' sel' : ''}${st === 'retourne' || st === 'retire' ? ' pc-off' : ''}" data-id="${s.id}"><div class="pimg">${ph.length ? `<img src="${ph[0]}" alt="" loading="lazy">` : `<div class="pnoimg">${esc((s.brand || '?').slice(0, 1))}</div>`}<span class="pill p-${pill[0]}">${pill[1]}</span>${st === 'stock' && ageDays(s) >= 30 ? '<span class="pz">💤</span>' : ''}${s.qty > 1 ? `<span class="pq">×${s.qty}</span>` : ''}${ph.length > 1 ? `<span class="pn">📷 ${ph.length}</span>` : ''}</div>
-  <div class="pb"><div class="pbrand">${esc(s.brand)}</div><div class="pname">${esc(noBrand(baseModel(s.model) || artName(s), s.brand))}</div>${accTags(s)}<div class="pmeta">${s.size ? `<span class="psize">${esc(s.size)}</span>` : ''}${price}</div></div></div>`;
+  <div class="pb"><div class="pbrand">${esc(s.brand)}${codeTag(s)}</div><div class="pname">${esc(noBrand(baseModel(s.model) || artName(s), s.brand))}</div>${accTags(s)}<div class="pmeta">${s.size ? `<span class="psize">${esc(s.size)}</span>` : ''}${price}</div></div></div>`;
 }
 function stockList(list, card) {
   return `<div class="pgrid${VIT ? ' vit' : ''}">${stockCards(list, card)}</div>`;
@@ -1490,7 +1579,7 @@ function showUndo(prev) {
 }
 
 /* ---------- commande depuis un mail ---------- */
-const SITES = [['gymshark', 'Gymshark'], ['teveo', 'Teveo'], ['aybl', 'AYBL'], ['alo yoga', 'Alo Yoga'], ['aloyoga', 'Alo Yoga'], ['zalando', 'Zalando'], ['on-running', 'On'], ['on.com', 'On'], ['on running', 'On'], ['nike', 'Nike'], ['adidas', 'Adidas'], ['lululemon', 'Lululemon']];
+const SITES = [['gymshark', 'Gymshark'], ['teveo', 'Teveo'], ['aybl', 'AYBL'], ['alo yoga', 'Alo Yoga'], ['aloyoga', 'Alo Yoga'], ['zalando', 'Zalando'], ['on-running', 'On'], ['on.com', 'On'], ['on running', 'On'], ['nike', 'Nike'], ['adidas', 'Adidas'], ['lululemon', 'Lululemon'], ['asos', 'ASOS'], ['decathlon', 'Decathlon'], ['shein', 'Shein'], ['zara', 'Zara'], ['uniqlo', 'Uniqlo'], ['vinted', 'Vinted'], ['jd sports', 'JD Sports'], ['jdsports', 'JD Sports'], ['courir', 'Courir'], ['puma', 'Puma'], ['new balance', 'New Balance'], ['under armour', 'Under Armour'], ['the north face', 'The North Face'], ['ellesse', 'Ellesse'], ['oner active', 'Oner Active'], ['buffbunny', 'Buffbunny'], ['vuori', 'Vuori']];
 const TYPES = [['short', 'Short'], ['legging', 'Legging'], ['brassi', 'Brassière'], [' bra', 'Bra'], ['collant', 'Legging'], ['tights', 'Legging'], ['string', 'String'], ['triangle', 'Haut de maillot'], ['bikini', 'Bikini'], ['maillot', 'Maillot'], ['culotte', 'Culotte'], ['crop', 'Crop top'], ['débardeur', 'Débardeur'], ['tank', 'Débardeur'], ['t-shirt', 'T-shirt'], [' tee', 'T-shirt'], ['hoodie', 'Hoodie'], ['sweat', 'Sweat'], ['jogger', 'Jogger'], ['jogging', 'Jogging'], ['pantalon', 'Pantalon'], ['pants', 'Pantalon'], ['veste', 'Veste'], ['jacket', 'Veste'], ['chaussure', 'Chaussures'], ['sneaker', 'Chaussures'], ['shoe', 'Chaussures'], ['top', 'Top'], ['chaussette', 'Chaussettes'], ['sock', 'Chaussettes']];
 const MOISFR = { janvier: 1, fevrier: 2, mars: 3, avril: 4, mai: 5, juin: 6, juillet: 7, aout: 8, septembre: 9, octobre: 10, novembre: 11, decembre: 12, january: 1, february: 2, march: 3, april: 4, may: 5, june: 6, july: 7, august: 8, september: 9, october: 10, november: 11, december: 12 };
 const PRICE = /(?:(?:€|(?<![a-z])eur)\s*(\d{1,5}(?:[.,]\d{1,2})?)(?![\d.,]*\d)|(\d{1,5}(?:[.,]\d{1,2})?)\s*(?=€|eur\b))/gi;
@@ -1507,6 +1596,7 @@ function parseMail(txt) {
   if (snd) { const sl = fold(snd[0]); for (const [k, v] of SITES) if (sl.includes(k)) { r.site = v; break; } }
   if (!r.site && snd) r.site = snd[1].replace(/\b(?:team|[ée]quipe|service client|customer service|no-?reply|newsletter)\b/gi, '').replace(/["']/g, '').trim();
   if (!r.site) for (const [k, v] of SITES) if (low.includes(k)) { r.site = v; break; }
+  if (!r.site) { const dm = txt.match(/^[ \t]*(?:de|from|exp[ée]diteur)[ \t]*:[^\n]*?@(?:[\w-]+\.)*?([\w-]{3,})\.(?:com|fr|co\.uk|eu|de|es|it|net|shop|store)\b/im); if (dm && !/^(?:gmail|outlook|hotmail|yahoo|icloud|mail|email|orders?|shop|noreply|no-reply|info|news)$/i.test(dm[1])) r.site = dm[1].charAt(0).toUpperCase() + dm[1].slice(1); }
   let m = txt.match(/(?:commande|order|bestellung)\s*(?:n[°ºo]\.?|no\.?|num[ée]ro|number|#)?\s*[:#]?\s*#?\s*([A-Z]{0,5}-?\d[\dA-Z.\-]{3,})/i) || txt.match(/#\s?(\d{4,})/);
   if (m) r.num = ((m[0].includes('#') ? '#' : '') + m[1].replace(/^#/, '')).replace(/[.\-]+$/, ''); // tel qu'écrit dans le mail
   m = txt.match(/\b(\d{1,2})[\/.](\d{1,2})[\/.](\d{2,4})\b/);

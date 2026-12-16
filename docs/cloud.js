@@ -9,7 +9,7 @@ const RS = window.RS;
 const fapp = initializeApp(window.FIREBASE_CONFIG);
 const auth = getAuth(fapp);
 const fdb = initializeFirestore(fapp, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
-const COLLS = ['stock', 'achats', 'frais'];
+const COLLS = ['stock', 'achats', 'frais', 'cfg'];
 
 /* empreinte courte d'une ligne (cyrb53) */
 const hash = s => { let h1 = 0xdeadbeef, h2 = 0x41c6ce57; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); } h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909); h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909); return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36); };
@@ -57,7 +57,7 @@ window.cloudSoon = () => { clearTimeout(timer); timer = setTimeout(push, 800); }
 /* première synchro : fusionne ce qui est sur l'appareil et ce qui est en ligne */
 function reconcile(docs) {
   const R = {}; for (const d of docs) { const x = d.data(); R[d.id] = x; }
-  const L = localMap(), keep = { stock: [], achats: [], frais: [] };
+  const L = localMap(), keep = { stock: [], achats: [], frais: [], cfg: [] };
   const fresh = RS.desk && !Object.keys(S).length; // premier lien de ce PC : son fichier fait foi en cas de différence
   for (const [k, x] of Object.entries(R)) {
     if (!COLLS.includes(x.c)) continue; // type venu d'une version plus récente
@@ -76,7 +76,7 @@ function reconcile(docs) {
   // les lignes nouvelles sur cet appareil gardent leur place relative
   for (const c of COLLS) { const loc = RS.db[c].map(r => keyOf(c, r.id)); loc.forEach((k, i) => { if (N[k] === undefined) { const prev = loc.slice(0, i).reverse().find(x => N[x] !== undefined); N[k] = prev ? N[prev] - 1e-3 * (i + 1) : Date.now() + loc.length - i; } }); }
   for (const k of Object.keys(S)) if (!R[k] && !L[k]) delete S[k];
-  RS.db = { ...RS.db, stock: keep.stock, achats: keep.achats, frais: keep.frais };
+  RS.db = { ...RS.db, stock: keep.stock, achats: keep.achats, frais: keep.frais, cfg: keep.cfg };
   sortAll();
   ready = true;
   if (RS.desk) localStorage.setItem('resell-cloud-owner', U.uid);
@@ -113,7 +113,7 @@ function start(user) {
   const owner = RS.desk && localStorage.getItem('resell-cloud-owner');
   if (owner && owner !== user.uid) {
     if (!confirm('Ce PC contient les données d’un autre compte Resell.\nLes remplacer par celles de ' + (user.email || 'ce compte') + ' ?')) { signOut(auth); return; }
-    RS.db = { ...RS.db, stock: [], achats: [], frais: [] };
+    RS.db = { ...RS.db, stock: [], achats: [], frais: [], cfg: [] };
   }
   U = user; ready = false; S = {}; N = {};
   if (RS.desk) try { const o = JSON.parse(localStorage.getItem('resell-cloud-' + user.uid) || '{}'); S = o.S || {}; N = o.N || {}; } catch (e) {}
