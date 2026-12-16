@@ -1,6 +1,6 @@
 {
-  "version": "1.33",
-  "sha256": "dcc6d71a0508a93c857c227436b304d21f4cf662f71293c7a92526f684553b95",
-  "signature": "MeEabRNuXM8oXx7dujAIN40uYPtOPVQxEiInnpCwEzswvl8CznCBDRd1MN0fislKuzPQ6LcEhmwmDEqUWs18bRy+W8KqOcv/bylS1bebsdEQEo2WdonN7+bvppsGGoQCQDu0f5Oagyod2N7ADuJAU3jvvstJ25cTPhe29d8Z4a80W2DKNcTw7LcB90Ol1xXGOZf5YTmnF9J4jKjezgpMv4KkbtoDlf71jSO9DDT/W33TzcezMTcvpXX/Exc9pmUytvwbLHPhLSR9qFl0rLlQuTqNUWYuoY675BgSYcddMDLJxkvLrBLF1J3e7KCTJj0mZynueXoONnl2/FyBO/WPSSsgeD0apfg5HO7b2LhSY9s5zNbNJgLQV5lfgd1lXxqAwL+rf2xhN9fZe1KXAMhjVvKWK+oxvqdMgNNfc2D3RC9pkHpYab0Ri5EvCA1/xmwLeU6UAOfxX+w509zg3/n1RuiVZeKhPTqxJvqr52Wdi5NH5LtR23ScPzS/9vAASRdZ",
-  "notes": "Nouveau design : fiche article plein écran, glisser les cartes, couleurs par compte, accueil tableau de bord, barre flottante, achats avec barre de remboursement"
+  "version": "1.34",
+  "sha256": "865f5e73aa507361112e7af7c15a4ea278d3806b9cf4462b89fe05af6eb9269c",
+  "signature": "gk4+wGst9vyeDlmZ80Gy5VCJgVCOJDZxcabflGx6EFQS3/CMke/7MgtGQL19jWg6yjzjhRutEIyelTWhqhNlvDgQZtHZaVrETuYa2lQI2Bi6RKHfeQWmhiPOPvsNRjgfRLILV2dbWzr8NRll0yegQ7NQXlwMid2yn3pmuLJiM+pes+PPOERSD4e5O+yRZiqseOWsBevoaf6A2IugDJuYfJe07zxpFvf+03+2GwiCfX/vGKTXSWn5g63FHU4s/+h2y9EjXGhQyF0xVYGRtVK8XJVObLfRdS8jkwWEiWxItpmhgeUVB2LClK81s+hRHBblqgQEH3mm0TY84KEncyxcUrqKxPD6yIjQY4AR2VGVYsvRK94DtHCb51P/I/ReVSIF7ExzaoQFFXwW+4nUa7fPlG+CTl7Yk8HKaqmXOKV96GRUfbbljxidNgdSHazUI7KnsXzIqHTImirE4cqir+Xm19n4ZPGlOpOehskJYj40U9N/g19cjqbspS1WP0jFUGmO",
+  "notes": "Sauvegarde auto, rappels de baisse de prix, envois à expédier, frais et bénéfice net, bilan PDF, prix sur Vinted, photos plus nettes"
 }
