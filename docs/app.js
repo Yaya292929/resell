@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '1.46';
+const VERSION = '1.47';
 // ---------- Données ----------
 const KEY = 'resell-data-v1';
 let DB = { stock: [], achats: [], frais: [], cfg: [] };
@@ -162,7 +162,7 @@ function render() {
   document.querySelector('nav').style.display = gate ? 'none' : '';
   $('#gs').style.display = gate ? 'none' : '';
   if (gate) { $('#title').textContent = 'Resell'; $('#fab').style.display = 'none'; $('#app').innerHTML = `<div class="card"><h3>☁️ Connexion</h3>${CSTATE.phase === 'init' ? '<p>Connexion…</p>' : loginForm()}</div>${installCard()}${DESK ? `<div class="card"><p>Version ${VERSION}</p><div class="btns"><button class="b sec" id="updChk">Vérifier les mises à jour</button></div><div class="s" id="updMsg"></div></div>` : ''}`; bind(); return; }
-  codesMigrate();
+  codesMigrate(); codesMigrate2();
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.v === view));
   $('#title').textContent = { accueil: 'Accueil', stock: 'Stock', achats: 'Achats & remboursements', ventes: 'Ventes', data: 'Données' }[view];
   $('#fab').style.display = '';
@@ -732,8 +732,8 @@ function exportRecap() {
     ['Marque', 'Ventes', 'CA', 'Bénéfice', '% du prix d’achat'], ...Object.entries(st.brands).sort((a, b) => b[1].ca - a[1].ca).map(([b, x]) => [b, x.n, fr(r2(x.ca)), fr(r2(x.ben)), x.buy > 0 ? Math.round(x.ca / x.buy * 100) + ' %' : '']), [],
     ['Frais', fr(r2(sumFrais(fraisIn(months))))], ['Net (bénéfice − frais)', fr(r2(T.ben - sumFrais(fraisIn(months))))], [],
     ['Commandes passées', st.ach.n], ['Montant payé', fr(r2(st.ach.paid))], ['Remboursé', fr(r2(st.ach.ref))], ['Reste à rembourser', fr(r2(st.ach.reste))], ['À traiter', fr(r2(st.ach.trait))], ['Jamais remboursé', fr(r2(st.ach.perdu))], [],
-    ['Ventes détaillées'], ['Date de vente', 'Marque', 'Type', 'Couleur/Modèle', 'Taille', 'Quantité', 'Prix achat', 'Prix vente', 'Bénéfice', 'Compte Vinted'],
-    ...DB.stock.filter(s => s.status === 'vendu' && s.soldDate && months.includes(s.soldDate.slice(0, 7))).sort((a, b) => a.soldDate.localeCompare(b.soldDate)).map(s => [dfr(s.soldDate), s.brand, s.type, s.model, s.size || '', s.qty || 1, fr(s.buy), fr(s.real), fr(r2(profit(s))), s.soldAcc || ''])];
+    ['Ventes détaillées'], ['Date de vente', 'Réf', 'Marque', 'Type', 'Couleur/Modèle', 'Taille', 'Quantité', 'Prix achat', 'Prix vente', 'Bénéfice', 'Compte Vinted'],
+    ...DB.stock.filter(s => s.status === 'vendu' && s.soldDate && months.includes(s.soldDate.slice(0, 7))).sort((a, b) => a.soldDate.localeCompare(b.soldDate)).map(s => [dfr(s.soldDate), s.code || '', s.brand, s.type, s.model, s.size || '', s.qty || 1, fr(s.buy), fr(s.real), fr(r2(profit(s))), s.soldAcc || ''])];
   download('recap-resell-' + (vYear || '12-derniers-mois') + '.csv', toCSV(rows));
 }
 
@@ -1292,6 +1292,16 @@ function codesMigrate() {
   localStorage.setItem('resell-codes', '1');
   if (L.length) save(true);
 }
+/* 1.47 : une seule fois, toutes les références refaites dans l'ordre d'arrivée : A1 = l'article le plus ancien (vendu ou non) */
+function codesMigrate2() {
+  if (!DESK || localStorage.getItem('resell-codes3') === '1' || localStorage.getItem('resell-codes') !== '1') return;
+  if (CLOUD && CSTATE.phase !== 'ok' && CSTATE.phase !== 'nocloud') return;
+  const n = DB.stock.length, L = DB.stock.map((s, i) => ({ s, k: stockSince(s) || s.added || s.soldDate || '', i }));
+  L.sort((a, b) => a.k.localeCompare(b.k) || b.i - a.i); // à date égale : le plus bas dans la liste est le plus ancien
+  L.forEach((x, k) => { x.s.code = 'A' + (k + 1); });
+  localStorage.setItem('resell-codes3', '1');
+  if (n) save(true);
+}
 const codeTag = s => s.code ? `<span class="pcode">${esc(s.code)}</span>` : '';
 const byCode = v => { const c = String(v || '').trim().toUpperCase(); return /^A\d+$/.test(c) ? DB.stock.filter(s => s.code === c) : []; };
 
@@ -1829,7 +1839,7 @@ function vAccueil() {
   const reste = DB.achats.reduce((t, a) => t + calcAchat(a).reste, 0), perdu = DB.achats.reduce((t, a) => t + (calcAchat(a).perdu || 0), 0);
   const pot = inStock.reduce((t, s) => t + prixConseille(s) * (s.qty || 1), 0);
   const recent = DB.stock.filter(s => s.status === 'vendu' && s.soldDate).sort((a, b) => b.soldDate.localeCompare(a.soldDate)).slice(0, 5);
-  const artRow = (s, right, sub) => `<div class="res" data-os="${s.id}">${okPhoto(s.photo) ? `<img class="thumb sm" src="${s.photo}" alt="">` : ''}<div class="row"><span><b>${esc(s.brand)}</b> · ${esc(artName(s))}${s.size ? ' · ' + esc(s.size) : ''}</span>${right}</div>${sub ? `<div class="s">${sub}</div>` : ''}</div>`;
+  const artRow = (s, right, sub) => `<div class="res" data-os="${s.id}">${okPhoto(s.photo) ? `<img class="thumb sm" src="${s.photo}" alt="">` : ''}<div class="row"><span>${s.code ? `<span class="pcode" style="float:none;margin-right:6px">${esc(s.code)}</span>` : ''}<b>${esc(s.brand)}</b> · ${esc(artName(s))}${s.size ? ' · ' + esc(s.size) : ''}</span>${right}</div>${sub ? `<div class="s">${sub}</div>` : ''}</div>`;
   const H = { kpis: `<div class="kpis k4"><div><small>En stock</small><b>${qte(inStock)}</b><div class="s" style="font-size:11px">≈ ${eur(pot)}</div></div><div class="kgo" data-gsf="attente|"><small>🚚 En attente</small><b>${qte(att)}</b><div class="s" style="font-size:11px">de livraison</div></div><div><small>Remb. en attente</small><b class="${reste > 0 ? 'neg' : ''}">${eur(reste)}</b>${perdu ? `<div class="s" style="font-size:11px">perdu ${eur(perdu)}</div>` : ''}</div><div><small>En ligne</small><b class="acc">${qte(inStock.filter(s => s.online))}</b><div class="s" style="font-size:11px">sur ${qte(inStock)}</div></div></div>`,
   shortcuts: shortcutsCard(), todo: todoCard(), tip: tipCard(), week: weekCard(), carousel: carouselCard(),
   alerts: alertsCard(), ship: shipCard(), remove: removeCard(), drop: dropCard(), post: postCard(), goal: goalCard(),
