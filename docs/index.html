@@ -322,16 +322,30 @@ body{font-variant-numeric:tabular-nums}
 .tuto{margin:6px 0 10px}.tuto h4{margin:12px 0 4px;font-size:14px}.tuto ol{margin:0;padding-left:20px}.tuto li{margin:4px 0;font-size:13.5px;line-height:1.45}.tuto a{color:var(--acc2)}
 .pfav{position:absolute;bottom:8px;left:8px;font-size:11px;font-weight:700;padding:3px 8px;border-radius:99px;background:#000a;color:#fff;backdrop-filter:blur(6px)}
 .pgrid.vit .pfav{top:34px;bottom:auto}
+/* ===== 1.42 : barre du bas propre (collée, opaque, + intégré) ===== */
+nav .fab{position:static;transform:none;display:flex;align-items:center;justify-content:center;padding:0;border:0;background:var(--acc);color:#fff;cursor:pointer;line-height:1}
+.navgap{display:none!important}
+@media (max-width:1099px){
+nav{left:0;right:0;bottom:0;margin:0;border:0;border-top:1px solid var(--line);border-radius:22px 22px 0 0;display:grid;grid-template-columns:repeat(6,1fr);align-items:center;padding:6px 4px calc(6px + env(safe-area-inset-bottom));background:var(--hdr);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 -8px 24px -14px var(--shadow);z-index:6}
+nav button{padding:6px 0 4px;font-size:10.5px;min-width:0}nav button span{font-size:21px}
+nav .fab{width:50px;height:42px;margin:0 auto;border-radius:15px;font-size:26px;font-weight:300;box-shadow:0 6px 16px -6px var(--acc)}
+nav .fab:active{transform:scale(.94)}
+body{padding-bottom:calc(86px + env(safe-area-inset-bottom))}
+#toast{bottom:calc(92px + env(safe-area-inset-bottom))!important}
+}
+@media (min-width:1100px){
+nav .fab{order:10;margin-top:auto;width:100%;height:auto;padding:12px 14px;border-radius:12px;font-size:15px;font-weight:700;justify-content:center;gap:6px}
+nav .fab::after{content:'Ajouter'}
+}
 </style>
 </head>
 <body>
 <header><span><span id="title">Accueil</span> <small class="ver" id="ver"></small></span><button id="gs" class="hbtn" aria-label="Rechercher partout" title="Rechercher partout (Ctrl+K)">🔍</button></header>
 <main id="app"></main>
-<button class="fab" id="fab" aria-label="Ajouter">+</button>
 <nav>
  <button data-v="accueil" class="on"><span>🏠</span>Accueil</button>
  <button data-v="stock"><span>👕</span>Stock</button>
- <i class="navgap" aria-hidden="true"></i>
+ <button class="fab" id="fab" aria-label="Ajouter">+</button>
  <button data-v="achats"><span>📦</span>Achats<i class="nb" id="nbAch" style="display:none"></i></button>
  <button data-v="ventes"><span>📊</span>Ventes</button>
  <button data-v="data"><span>⚙️</span>Données</button>
