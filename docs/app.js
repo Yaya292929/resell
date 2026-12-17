@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '1.50';
+const VERSION = '1.51';
 // ---------- Données ----------
 const KEY = 'resell-data-v1';
 let DB = { stock: [], achats: [], frais: [], cfg: [] };
@@ -1576,11 +1576,11 @@ function mailType(m) {
 const mailAcc = m => { for (const a of m.to || []) if (MAILMAP[a]) return MAILMAP[a]; return ''; };
 const mailTrack = m => { const t = m.objet + '\n' + m.texte, x = t.match(/num[ée]ro de suivi\s*:?\s*([A-Z0-9]{8,30})/i) || m.objet.match(/#\s?([A-Z0-9]{10,30})\b/i); if (!x) return null; const f = fold(t); return { n: x[1], c: /vinted go/.test(f) ? 'vintedgo' : /mondial relay/.test(f) ? 'mondialrelay' : /chronopost/.test(f) ? 'chronopost' : /colissimo|la poste/.test(f) ? 'colissimo' : guessCarrier(x[1]) }; };
 const mailPrice = m => { const x = (m.texte.match(/(\d{1,4}[.,]\d{2})\s?€/) || m.texte.match(/€\s?(\d{1,4}[.,]\d{2})/) || [])[1]; return x ? num(x) : 0; };
-const mailTitle = m => { const t = m.objet + '\n' + m.texte, x = t.match(/D[ée]tails de la commande\s+(.+?)\s+\d{1,4}[.,]\d{2}\s?€/i) || t.match(/a achet[ée]\s+(.+?)\s+\d{1,4}[.,]\d{2}\s?€/i) || t.match(/Nouvelle offre pour\s+(.+?)$/im) || t.match(/te propose d.acheter\s+(.+?)(?:\s+(?:pour|à)\s+\d|\s+\d{1,4}[.,]\d{2}|$)/im) || t.match(/(?:ajouté|a ajouté)\s+(?:ton article\s+)?[«"]?(.+?)[»"]?\s+(?:à|a|dans)\s+ses favoris/i) || t.match(/La vente de\s+(.+?)\s+a [ée]t[ée] r[ée]alis[ée]e/i) || t.match(/livraison est estim[ée]e .{0,40}? pour\s+(.+?)\.(?:\s|$)/i) || t.match(/(?:Commande mise à jour pour|Étiquette d.expédition)\s+(.+?)(?:\s+[-–]\s+à utiliser|$)/im); return x ? x[1].replace(/\s*(\.\.\.|…)\s*$/, '').trim() : ''; };
+const mailTitle = m => { const t = m.objet + '\n' + m.texte, x = t.match(/D[ée]tails de la commande\s+(.+?)\s+\d{1,4}[.,]\d{2}\s?€/i) || t.match(/a achet[ée]\s+(.+?)\s+\d{1,4}[.,]\d{2}\s?€/i) || t.match(/Nouvelle offre pour\s+(.+?)$/im) || t.match(/te propose d.acheter\s+(.+?)(?:\s+(?:pour|à)\s+\d|\s+\d{1,4}[.,]\d{2}|$)/im) || t.match(/(?:ajouté|a ajouté)\s+(?:ton article\s+)?[«"]?(.+?)[»"]?\s+(?:à|a|dans)\s+ses favoris/i) || t.match(/La vente de\s+(.+?)\s+a [ée]t[ée] r[ée]alis[ée]e/i) || t.match(/livraison est estim[ée]e .{0,40}? pour\s+(.+?)\.(?:\s|$)/i) || t.match(/(?:Commande mise à jour pour|Étiquette d.expédition)\s+(.+?)(?:\s+[-–]\s+à utiliser|$)/im); return x ? x[1].replace(/\s*(\.\.\.|…)\s*$/, '').replace(/^[«"\s\u00a0]+|[»"\s\u00a0]+$/g, '').trim() : ''; };
 function mailItem(m, kind, acc) {
   const ttl = mailTitle(m), T = ' ' + fold(ttl || (m.objet + ' ' + m.texte)).replace(/[^a-z0-9]+/g, ' ') + ' ';
   const md = (m.date || today()).slice(0, 10);
-  const pool = DB.stock.filter(s => kind === 'vendu' ? s.status === 'stock' && (!acc || !(s.acc || []).length || s.acc.includes(acc)) : s.status === 'vendu' && s.ship !== 'l' && (!acc || !s.soldAcc || s.soldAcc === acc) && s.soldDate && s.soldDate <= md && daysBetween(s.soldDate, md) <= 30);
+  const pool = DB.stock.filter(s => kind === 'vendu' ? s.status === 'stock' && (!acc || !(s.acc || []).length || s.acc.includes(acc)) : s.status === 'vendu' && (kind === 'hist' || s.ship !== 'l') && (!acc || !s.soldAcc || s.soldAcc === acc) && s.soldDate && s.soldDate <= md && daysBetween(s.soldDate, md) <= 30);
   let best = null, bs = 0, tie = false, ties = [];
   for (const s of pool) {
     const words = [...new Set(fold([s.brand, baseModel(s.model) || s.model, s.type].join(' ')).replace(/[^a-z0-9]+/g, ' ').split(' ').filter(w => w.length >= 3))];
@@ -1615,7 +1615,7 @@ function mailDigest(list, quiet) { // quiet : relecture → remplit seulement l�
       CHANGED = true;
     }
     if (recent && kind && !quiet) mailNotify(kind, it, price, acc);
-    ntAdd(m, kind, it, acc, price);
+    ntAdd(m, kind, it || (kind === 'livre' || kind === 'fini' || kind === 'envoye' ? mailItem(m, 'hist', acc) : null), acc, price);
     if (!quiet && kind === 'offre' && m.date && Date.now() - Date.parse(m.date) < 3 * 864e5 && !sugHas(m.uid)) sugAdd({ uid: m.uid, kind, acc, price, item: it ? it.id : '', objet: m.objet.slice(0, 120), date: (m.date || '').slice(0, 10) });
     MAILLOG.unshift({ date: (m.date || '').slice(0, 10), objet: m.objet, to: (m.to || [])[0] || '', kind, acc, item: it ? it.id : '' });
     if (!quiet && (kind === 'vendu' || kind === 'envoye' || kind === 'livre' || kind === 'fini' || kind === 'annule')) {
@@ -1686,14 +1686,16 @@ function ntBadge() {
   const n = ntList().filter(x => x.d > ntSeen()).length;
   b.textContent = n > 9 ? '9+' : n; b.style.display = n ? '' : 'none';
 }
-const ntWhen = iso => { const d = new Date(iso), hm = d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }), j = d.toISOString().slice(0, 10) === new Date().toISOString().slice(0, 10) ? 'aujourd’hui' : d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' }); return j + ' ' + hm; };
+const ntWhen = iso => { const d = new Date(iso), hm = d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }), j = d.toDateString() === new Date().toDateString() ? 'aujourd’hui' : d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' }); return j + ' ' + hm; };
 function showNotifs() {
-  const L = ntList(), seen = ntSeen(); let f = '';
+  const L = ntList(), seen = ntSeen(); let f = '', fixed = false;
+  L.forEach(x => { if (x.item || x.k === 'vendu' || x.k === 'annule') return; const it = mailItem({ objet: x.o, texte: '', date: x.d, to: [] }, x.k === 'offre' || x.k === 'favori' ? 'vendu' : 'hist', x.acc); if (it) { x.item = it.id; fixed = true; } });
+  if (fixed) save(true);
   dlg.innerHTML = `<div><h3 style="margin:0 0 8px">🔔 Notifications</h3><div class="chips" id="ntf">${[['', 'Tout'], ['favori', '❤️'], ['offre', '💬'], ['vendu', '💰'], ['envoye', '📦'], ['livre', '✅']].map(([k, l]) => `<span class="chip${k ? '' : ' on'}" data-ntk="${k}">${l}</span>`).join('')}</div><div id="ntl" style="margin-top:6px"></div><div class="btns"><button type="button" class="b sec" id="cx">Fermer</button></div></div>`;
   const run = () => {
     const R = L.filter(x => !f || x.k === f || (f === 'livre' && x.k === 'fini'));
     $('#ntl').innerHTML = R.length ? R.map(x => { const s = x.item && DB.stock.find(y => y.id === x.item), ph = s && photosOf(s)[0];
-      return `<div class="res${x.d > seen ? ' ntnew' : ''}" data-nt="${s ? s.id : ''}">${ph ? `<img class="thumb sm" src="${ph}" alt="">` : ''}<div class="row"><span><b>${NTI[x.k] || x.k}</b>${x.p && x.k !== 'favori' ? ' · ' + eur(x.p) : ''}</span><span class="s">${ntWhen(x.d)}</span></div><div class="s">${s ? `${s.code ? '<b>' + esc(s.code) + '</b> · ' : ''}${esc(s.brand)} · ${esc(artName(s))}${s.size ? ' · ' + esc(s.size) : ''}` : esc(x.o)}${x.acc ? ' · ' + accDot(x.acc) + esc(x.acc) : ''}</div></div>`; }).join('')
+      return `<div class="res${x.d > seen ? ' ntnew' : ''}" data-nt="${s ? s.id : ''}">${ph ? `<img class="thumb sm" src="${ph}" alt="">` : ''}<div class="row"><span><b>${NTI[x.k] || x.k}</b>${x.p && x.k !== 'favori' ? ' · ' + eur(x.p) : ''}</span><span class="s">${ntWhen(x.d)}</span></div><div class="s">${s ? `${s.code ? '<b>' + esc(s.code) + '</b> · ' : ''}${esc(s.brand)} · ${esc(artName(s))}${s.size ? ' · ' + esc(s.size) : ''}` : esc(x.o.replace(/^[«"\s\u00a0]+|[»"\s\u00a0]+$/g, ''))}${x.acc ? ' · ' + accDot(x.acc) + esc(x.acc) : ''}</div></div>`; }).join('')
       : `<div class="empty">${DESK ? 'Aucune notification.' : 'Aucune notification : elles arrivent quand Resell tourne sur le PC.'}</div>`;
     $('#ntl').querySelectorAll('[data-nt]').forEach(e => e.onclick = () => { if (!e.dataset.nt) return; dlg.close(); view = 'stock'; render(); ficheStock(e.dataset.nt); });
   };
