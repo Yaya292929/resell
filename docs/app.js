@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '1.48';
+const VERSION = '1.49';
 // ---------- Données ----------
 const KEY = 'resell-data-v1';
 let DB = { stock: [], achats: [], frais: [], cfg: [] };
@@ -160,7 +160,7 @@ function render() {
   // connexion obligatoire ; sur PC, sans internet (cloud.js absent) un compte déjà utilisé ici laisse entrer avec le fichier local
   const gate = CLOUD && !CSTATE.email && CSTATE.phase !== 'nocloud';
   document.querySelector('nav').style.display = gate ? 'none' : '';
-  $('#gs').style.display = gate ? 'none' : '';
+  $('#gs').style.display = gate ? 'none' : ''; $('#nt').style.display = gate ? 'none' : '';
   if (gate) { $('#title').textContent = 'Resell'; $('#fab').style.display = 'none'; $('#app').innerHTML = `<div class="card"><h3>☁️ Connexion</h3>${CSTATE.phase === 'init' ? '<p>Connexion…</p>' : loginForm()}</div>${installCard()}${DESK ? `<div class="card"><p>Version ${VERSION}</p><div class="btns"><button class="b sec" id="updChk">Vérifier les mises à jour</button></div><div class="s" id="updMsg"></div></div>` : ''}`; bind(); return; }
   codesMigrate(); codesMigrate2();
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.v === view));
@@ -172,6 +172,7 @@ function render() {
   $('#app').classList.toggle('anim', ANIM && !CALM());
   if (ANIM) { ANIM = false; if (view === 'accueil') countUp(); }
   const nA = alerts().length, nb = $('#nbAch'); if (nb) { nb.textContent = nA; nb.style.display = nA ? '' : 'none'; }
+  ntBadge();
   bind();
 }
 
@@ -325,6 +326,7 @@ function bind() {
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => { if (dlg.open) dlg.close(); view = b.dataset.v; q = ''; ANIM = true; render(); window.scrollTo(0, 0); });
 $('#fab').onclick = () => view === 'stock' ? formStock() : view === 'achats' ? formAchat() : formExpress();
 $('#gs').onclick = () => globalSearch();
+$('#nt').onclick = () => showNotifs();
 $('#ver').textContent = 'v' + VERSION;
 document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'f') && (!dlg.open || dlg.classList.contains('side'))) { e.preventDefault(); globalSearch(); } if (e.key === 'Escape' && dlg.open && dlg.classList.contains('side')) dlg.close();
   if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && dlg.open && dlg.classList.contains('fdlg') && CURF && !/INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || '') && !document.querySelector('.phbig')) { e.preventDefault(); ficheStep(CURF, e.key === 'ArrowRight' ? 1 : -1); } });
@@ -1552,17 +1554,19 @@ function sugAdd(o) {
 const sugDel = id => { DB.cfg = (DB.cfg || []).filter(x => x.id !== id); };
 const mailApi = (path, body) => fetch(path, { method: body === undefined ? 'GET' : 'POST', headers: { 'X-Token': window.RESELL_APP.token, 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) })
   .then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.erreur || 'erreur'); return j; });
-const MTYPE = { offre: '💬 offre', favori: '❤️ favori', vendu: '💰 vendu', etiquette: '🏷️ étiquette', envoye: '📦 envoyé', relais: '📍 en point relais', livre: '✅ livré', fini: '✅ terminé', annule: '↩️ annulé', '': '—' };
+const MTYPE = { offre: '💬 offre', favori: '❤️ favori', vendu: '💰 vendu', etiquette: '🏷️ étiquette', envoye: '📦 envoyé', relais: '📍 en point relais', livre: '✅ livré', fini: '✅ terminé', annule: '↩️ annulé', perso: '🛍️ achat perso', '': '—' };
 function mailType(m) {
   // d'après les vrais e-mails Vinted (vendeur) ; les e-mails sur tes propres achats, offres et nouveautés sont ignorés
   const t = fold(m.objet + ' \n ' + m.texte.slice(0, 900));
   if (/ton recu pour|a mis en ligne un nouvel article|ta commande est en cours|cours d.acheminement|ta commande .{0,40}(en route|arrive|livree)|ton colis .{0,20}en route|tu as achete/.test(fold(m.objet)) || /ton recu pour la commande|ton paiement a ete recu/.test(t)) return '';
+  if (/ta commande est en cours|ta commande .{0,40}(en route|arrive|livree|t.attend)|ton colis t.attend|tu as achete/.test(t)) return 'perso';
   if (/nouvelle offre|te propose d.acheter|t.a fait une offre|offre de \d/.test(t)) return 'offre';
   if (/favori/.test(t)) return 'favori';
   if (/transaction a ete annulee|vente (a ete )?annulee|commande (a ete )?annulee/.test(t)) return 'annule';
   if (/nous allons nous occuper de ton colis|colis que tu as depose/.test(t)) return 'envoye';
   if (/transaction est finalisee|a ete realisee avec succes/.test(t)) return 'fini';
   if (/a recu sa commande|a bien recu/.test(t)) return 'livre';
+  if (/en cours d.acheminement vers l.acheteur/.test(t)) return 'envoye';
   if (/attendons que .{1,40} recupere|disponible (au|en) point relais|commande mise a jour/.test(t)) return 'relais';
   if (/s.est vendu|a achete .{3}|nouvelle vente/.test(t)) return 'vendu';
   if (/etiquette d.expedition/.test(t)) return 'etiquette';
@@ -1572,7 +1576,7 @@ function mailType(m) {
 const mailAcc = m => { for (const a of m.to || []) if (MAILMAP[a]) return MAILMAP[a]; return ''; };
 const mailTrack = m => { const t = m.objet + '\n' + m.texte, x = t.match(/num[ée]ro de suivi\s*:?\s*([A-Z0-9]{8,30})/i) || m.objet.match(/#\s?([A-Z0-9]{10,30})\b/i); if (!x) return null; const f = fold(t); return { n: x[1], c: /vinted go/.test(f) ? 'vintedgo' : /mondial relay/.test(f) ? 'mondialrelay' : /chronopost/.test(f) ? 'chronopost' : /colissimo|la poste/.test(f) ? 'colissimo' : guessCarrier(x[1]) }; };
 const mailPrice = m => { const x = (m.texte.match(/(\d{1,4}[.,]\d{2})\s?€/) || m.texte.match(/€\s?(\d{1,4}[.,]\d{2})/) || [])[1]; return x ? num(x) : 0; };
-const mailTitle = m => { const t = m.objet + '\n' + m.texte, x = t.match(/D[ée]tails de la commande\s+(.+?)\s+\d{1,4}[.,]\d{2}\s?€/i) || t.match(/a achet[ée]\s+(.+?)\s+\d{1,4}[.,]\d{2}\s?€/i) || t.match(/Nouvelle offre pour\s+(.+?)$/im) || t.match(/te propose d.acheter\s+(.+?)(?:\s+(?:pour|à)\s+\d|\s+\d{1,4}[.,]\d{2}|$)/im) || t.match(/(?:ajouté|a ajouté)\s+(?:ton article\s+)?[«"]?(.+?)[»"]?\s+(?:à|a)\s+ses favoris/i) || t.match(/La vente de\s+(.+?)\s+a [ée]t[ée] r[ée]alis[ée]e/i) || t.match(/(?:Commande mise à jour pour|Étiquette d.expédition)\s+(.+?)(?:\s+[-–]\s+à utiliser|$)/im); return x ? x[1].replace(/\s*(\.\.\.|…)\s*$/, '').trim() : ''; };
+const mailTitle = m => { const t = m.objet + '\n' + m.texte, x = t.match(/D[ée]tails de la commande\s+(.+?)\s+\d{1,4}[.,]\d{2}\s?€/i) || t.match(/a achet[ée]\s+(.+?)\s+\d{1,4}[.,]\d{2}\s?€/i) || t.match(/Nouvelle offre pour\s+(.+?)$/im) || t.match(/te propose d.acheter\s+(.+?)(?:\s+(?:pour|à)\s+\d|\s+\d{1,4}[.,]\d{2}|$)/im) || t.match(/(?:ajouté|a ajouté)\s+(?:ton article\s+)?[«"]?(.+?)[»"]?\s+(?:à|a|dans)\s+ses favoris/i) || t.match(/La vente de\s+(.+?)\s+a [ée]t[ée] r[ée]alis[ée]e/i) || t.match(/livraison est estim[ée]e .{0,40}? pour\s+(.+?)\.(?:\s|$)/i) || t.match(/(?:Commande mise à jour pour|Étiquette d.expédition)\s+(.+?)(?:\s+[-–]\s+à utiliser|$)/im); return x ? x[1].replace(/\s*(\.\.\.|…)\s*$/, '').trim() : ''; };
 function mailItem(m, kind, acc) {
   const ttl = mailTitle(m), T = ' ' + fold(ttl || (m.objet + ' ' + m.texte)).replace(/[^a-z0-9]+/g, ' ') + ' ';
   const md = (m.date || today()).slice(0, 10);
@@ -1602,7 +1606,7 @@ function mailDigest(list) {
   for (const m of list) {
     for (const a of m.to || []) if (!MAILADDR.includes(a)) MAILADDR.push(a);
     const kind = mailType(m), acc = mailAcc(m), price = mailPrice(m);
-    const it = kind && kind !== 'relais' && kind !== 'etiquette' ? mailItem(m, kind === 'vendu' || kind === 'offre' || kind === 'favori' ? 'vendu' : 'suivi', acc) : null;
+    const it = kind && kind !== 'relais' && kind !== 'etiquette' && kind !== 'perso' ? mailItem(m, kind === 'vendu' || kind === 'offre' || kind === 'favori' ? 'vendu' : 'suivi', acc) : null;
     const recent = m.date && Date.now() - Date.parse(m.date) < 6 * 3600e3;
     if ((kind === 'offre' || kind === 'favori') && it && !(it.mu || []).includes(m.uid)) {
       it.mu = (it.mu || []).concat([m.uid]).slice(-30);
@@ -1611,12 +1615,15 @@ function mailDigest(list) {
       CHANGED = true;
     }
     if (recent && kind) mailNotify(kind, it, price, acc);
+    ntAdd(m, kind, it, acc, price);
     if (kind === 'offre' && m.date && Date.now() - Date.parse(m.date) < 3 * 864e5 && !sugHas(m.uid)) sugAdd({ uid: m.uid, kind, acc, price, item: it ? it.id : '', objet: m.objet.slice(0, 120), date: (m.date || '').slice(0, 10) });
     MAILLOG.unshift({ date: (m.date || '').slice(0, 10), objet: m.objet, to: (m.to || [])[0] || '', kind, acc, item: it ? it.id : '' });
     if (kind === 'vendu' || kind === 'envoye' || kind === 'livre' || kind === 'fini' || kind === 'annule') {
       if (sugHas(m.uid)) continue;
       if (kind !== 'vendu' && !it) continue; // rien à rattacher
       const tr = kind === 'envoye' ? mailTrack(m) : null;
+      const dup = it && kind !== 'vendu' && sugList().find(x => x.item === it.id && x.kind === kind);
+      if (dup) { if (tr && !dup.track) { dup.track = tr.n; dup.carrier = tr.c; CHANGED = true; } continue; } // même colis, plusieurs e-mails
       sugAdd({ uid: m.uid, kind, acc, price, item: it ? it.id : '', objet: m.objet.slice(0, 120), date: (m.date || '').slice(0, 10), track: tr ? tr.n : '', carrier: tr ? tr.c : '' });
     }
   }
@@ -1657,6 +1664,47 @@ function mailApply(i) {
   if (x.kind === 'annule' && s) { sugDel(i); save(true); return buyerReturn(s); }
   if (s) { if (x.kind === 'envoye') { s.ship = 'e'; s.shipDate = s.shipDate || x.date || today(); if (x.track && !s.track) { s.track = x.track; s.carrier = x.carrier || guessCarrier(x.track); } } else { s.ship = 'l'; s.shipDate = s.shipDate || x.date || today(); s.delivered = x.date || today(); } buzz(15); }
   sugDel(i); save(); render();
+}
+/* ---------- 🔔 notifications : e-mails Vinted relevés par le PC, synchronisés avec le téléphone ---------- */
+const NTI = { vendu: '💰 Vendu', offre: '💬 Offre', favori: '❤️ Favori', envoye: '📦 Envoyé', livre: '✅ Livré', fini: '✅ Terminé', annule: '↩️ Annulé' };
+const ntDoc = () => (DB.cfg || []).find(x => x.id === 'notifs');
+const ntList = () => { const d = ntDoc(); return d && Array.isArray(d.L) ? d.L : []; };
+const ntSeen = () => localStorage.getItem('resell-ntseen') || '';
+function ntAdd(m, kind, it, acc, price) {
+  if (!NTI[kind]) return;
+  let d = ntDoc(); if (!d) { d = { id: 'notifs', L: [] }; DB.cfg = (DB.cfg || []).concat([d]); }
+  if (!Array.isArray(d.L)) d.L = [];
+  if (d.L.some(x => x.u === m.uid)) return;
+  const t = Date.parse(m.date || ''), iso = new Date(isNaN(t) ? Date.now() : t).toISOString();
+  const same = it && kind !== 'offre' && kind !== 'favori' && d.L.find(x => x.item === it.id && x.k === kind && Math.abs(Date.parse(x.d) - Date.parse(iso)) < 3 * 864e5);
+  if (same) { if (price && !same.p) { same.p = price; CHANGED = true; } return; } // même colis, plusieurs e-mails
+  d.L.push({ u: m.uid, k: kind, d: iso, acc: acc || '', item: it ? it.id : '', p: price || 0, o: (mailTitle(m) || m.objet || '').slice(0, 90) });
+  d.L.sort((a, b) => b.d.localeCompare(a.d)); d.L = d.L.slice(0, 60); CHANGED = true;
+}
+function ntBadge() {
+  const b = $('#ntn'); if (!b) return;
+  const n = ntList().filter(x => x.d > ntSeen()).length;
+  b.textContent = n > 9 ? '9+' : n; b.style.display = n ? '' : 'none';
+}
+const ntWhen = iso => { const d = new Date(iso), hm = d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }), j = d.toISOString().slice(0, 10) === new Date().toISOString().slice(0, 10) ? 'aujourd’hui' : d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' }); return j + ' ' + hm; };
+function showNotifs() {
+  const L = ntList(), seen = ntSeen(); let f = '';
+  dlg.innerHTML = `<div><h3 style="margin:0 0 8px">🔔 Notifications</h3><div class="chips" id="ntf">${[['', 'Tout'], ['favori', '❤️'], ['offre', '💬'], ['vendu', '💰'], ['envoye', '📦'], ['livre', '✅']].map(([k, l]) => `<span class="chip${k ? '' : ' on'}" data-ntk="${k}">${l}</span>`).join('')}</div><div id="ntl" style="margin-top:6px"></div><div class="btns"><button type="button" class="b sec" id="cx">Fermer</button></div></div>`;
+  const run = () => {
+    const R = L.filter(x => !f || x.k === f || (f === 'livre' && x.k === 'fini'));
+    $('#ntl').innerHTML = R.length ? R.map(x => { const s = x.item && DB.stock.find(y => y.id === x.item), ph = s && photosOf(s)[0];
+      return `<div class="res${x.d > seen ? ' ntnew' : ''}" data-nt="${s ? s.id : ''}">${ph ? `<img class="thumb sm" src="${ph}" alt="">` : ''}<div class="row"><span><b>${NTI[x.k] || x.k}</b>${x.p && x.k !== 'favori' ? ' · ' + eur(x.p) : ''}</span><span class="s">${ntWhen(x.d)}</span></div><div class="s">${s ? `${s.code ? '<b>' + esc(s.code) + '</b> · ' : ''}${esc(s.brand)} · ${esc(artName(s))}${s.size ? ' · ' + esc(s.size) : ''}` : esc(x.o)}${x.acc ? ' · ' + accDot(x.acc) + esc(x.acc) : ''}</div></div>`; }).join('')
+      : `<div class="empty">${DESK ? 'Aucune notification.' : 'Aucune notification : elles arrivent quand Resell tourne sur le PC.'}</div>`;
+    $('#ntl').querySelectorAll('[data-nt]').forEach(e => e.onclick = () => { if (!e.dataset.nt) return; dlg.close(); view = 'stock'; render(); ficheStock(e.dataset.nt); });
+  };
+  $('#ntf').querySelectorAll('[data-ntk]').forEach(c => c.onclick = () => { f = c.dataset.ntk; $('#ntf').querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === c)); run(); });
+  $('#cx').onclick = () => dlg.close();
+  if (dlg.open && dlg.classList.contains('side')) dlg.close();
+  dlg.classList.remove('side', 'fdlg'); document.body.classList.remove('withside'); dlg.classList.add('full');
+  if (!dlg.open) dlg.showModal();
+  run();
+  if (L.length) localStorage.setItem('resell-ntseen', L[0].d);
+  ntBadge();
 }
 let FOND = null;
 function fondCard() {

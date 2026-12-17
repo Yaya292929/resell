@@ -338,10 +338,14 @@ nav .fab{order:10;margin-top:auto;width:100%;height:auto;padding:12px 14px;borde
 nav .fab::after{content:'Ajouter'}
 }
 .accmail{margin-top:4px;padding-left:16px}.accmail span{flex:none}.accmail input{font-size:14px}
+/* 1.49 notifications */
+.hbtns{display:flex;gap:10px;align-items:center}.hbtn{position:relative}
+.ntn{position:absolute;top:-5px;right:-8px;min-width:17px;height:17px;border-radius:9px;background:#ef4444;color:#fff;font-size:10px;line-height:17px;text-align:center;padding:0 4px;font-weight:700;box-sizing:border-box}
+.res.ntnew{box-shadow:inset 3px 0 0 var(--acc)}
 </style>
 </head>
 <body>
-<header><span><span id="title">Accueil</span> <small class="ver" id="ver"></small></span><button id="gs" class="hbtn" aria-label="Rechercher partout" title="Rechercher partout (Ctrl+K)">🔍</button></header>
+<header><span><span id="title">Accueil</span> <small class="ver" id="ver"></small></span><span class="hbtns"><button id="nt" class="hbtn" aria-label="Notifications" title="Notifications">🔔<span id="ntn" class="ntn" style="display:none"></span></button><button id="gs" class="hbtn" aria-label="Rechercher partout" title="Rechercher partout (Ctrl+K)">🔍</button></span></header>
 <main id="app"></main>
 <nav>
  <button data-v="accueil" class="on"><span>🏠</span>Accueil</button>
