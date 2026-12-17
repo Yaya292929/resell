@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '1.49';
+const VERSION = '1.50';
 // ---------- Données ----------
 const KEY = 'resell-data-v1';
 let DB = { stock: [], achats: [], frais: [], cfg: [] };
@@ -1601,7 +1601,7 @@ function mailNotify(kind, it, price, acc) {
   const n = new Notification('Resell · ' + lab, { body: (it ? `${it.code ? it.code + ' · ' : ''}${it.brand} · ${artName(it)}` : 'Article non retrouvé') + (price && kind !== 'favori' ? ' · ' + eur(price) : '') + (acc ? ' · ' + acc : '') + (other.length ? '\n⚠️ Retire-le de : ' + other.join(', ') : ''), icon: 'icon-192.png', tag: 'mail-' + kind + (it ? it.id : '') });
   n.onclick = () => { window.focus(); if (it) ficheStock(it.id); else { view = 'accueil'; render(); } n.close(); };
 }
-function mailDigest(list) {
+function mailDigest(list, quiet) { // quiet : relecture → remplit seulement l’historique (pas de notif, rien dans À faire)
   CHANGED = false;
   for (const m of list) {
     for (const a of m.to || []) if (!MAILADDR.includes(a)) MAILADDR.push(a);
@@ -1614,11 +1614,11 @@ function mailDigest(list) {
       else it.offers = (it.offers || []).concat([{ d: (m.date || today()).slice(0, 10), p: price }]).slice(-15);
       CHANGED = true;
     }
-    if (recent && kind) mailNotify(kind, it, price, acc);
+    if (recent && kind && !quiet) mailNotify(kind, it, price, acc);
     ntAdd(m, kind, it, acc, price);
-    if (kind === 'offre' && m.date && Date.now() - Date.parse(m.date) < 3 * 864e5 && !sugHas(m.uid)) sugAdd({ uid: m.uid, kind, acc, price, item: it ? it.id : '', objet: m.objet.slice(0, 120), date: (m.date || '').slice(0, 10) });
+    if (!quiet && kind === 'offre' && m.date && Date.now() - Date.parse(m.date) < 3 * 864e5 && !sugHas(m.uid)) sugAdd({ uid: m.uid, kind, acc, price, item: it ? it.id : '', objet: m.objet.slice(0, 120), date: (m.date || '').slice(0, 10) });
     MAILLOG.unshift({ date: (m.date || '').slice(0, 10), objet: m.objet, to: (m.to || [])[0] || '', kind, acc, item: it ? it.id : '' });
-    if (kind === 'vendu' || kind === 'envoye' || kind === 'livre' || kind === 'fini' || kind === 'annule') {
+    if (!quiet && (kind === 'vendu' || kind === 'envoye' || kind === 'livre' || kind === 'fini' || kind === 'annule')) {
       if (sugHas(m.uid)) continue;
       if (kind !== 'vendu' && !it) continue; // rien à rattacher
       const tr = kind === 'envoye' ? mailTrack(m) : null;
@@ -1632,7 +1632,7 @@ function mailDigest(list) {
 async function mailRelever(manual, again) {
   if (!DESK || MAILBUSY || !(MAILST && MAILST.branche)) return;
   MAILBUSY = true;
-  try { const j = await mailApi('/mail/relever', again ? { depuis_zero: true } : {}); mailDigest(j.mails || []); MAILST = await mailApi('/mail/etat'); if (manual) toast(`📧 ${(j.mails || []).length} e-mail${(j.mails || []).length > 1 ? 's' : ''} Vinted relevé${(j.mails || []).length > 1 ? 's' : ''}`); }
+  try { const j = await mailApi('/mail/relever', again ? { depuis_zero: true } : {}); if (again) MAILLOG = []; mailDigest(j.mails || [], !!again); MAILST = await mailApi('/mail/etat'); if (manual) toast(`📧 ${(j.mails || []).length} e-mail${(j.mails || []).length > 1 ? 's' : ''} Vinted relevé${(j.mails || []).length > 1 ? 's' : ''}`); }
   catch (e) { if (manual) alert('Relevé impossible : ' + e.message); try { MAILST = await mailApi('/mail/etat'); } catch (x) {} }
   MAILBUSY = false; if (!dlg.open) render();
 }
@@ -1640,7 +1640,7 @@ function mailStart() {
   if (!DESK) return;
   pushMap();
   setTimeout(() => { const old = lsj('resell-mailsug', []); if (old.length) { old.forEach(o => { if (!sugHas(o.uid)) sugAdd(o); }); localStorage.removeItem('resell-mailsug'); save(true); } }, 15000);
-  mailApi('/mail/etat').then(st => { MAILST = st; if (st.branche) { setTimeout(() => mailRelever(false), 25000); setInterval(() => mailRelever(false), 2 * 3600e3); } }).catch(() => {});
+  mailApi('/mail/etat').then(st => { MAILST = st; if (st.branche) { const fill = !ntDoc() && !localStorage.getItem('resell-ntfill'); if (fill) localStorage.setItem('resell-ntfill', '1'); setTimeout(() => mailRelever(false, fill), 25000); setInterval(() => mailRelever(false), 2 * 3600e3); } }).catch(() => {});
 }
 /* suggestions dans « À faire » */
 function mailTodos() {
