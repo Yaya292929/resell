@@ -1,6 +1,6 @@
 {
-  "version": "1.49",
-  "sha256": "44f5f05f41e840beae185cff608f7b51a6d6c8d41afcb97759e04e274efee70b",
-  "signature": "CejzH56FPZZ3Ct8CCA01YH50FNNbim9cpcP9osWMfPIOLct8VbeXGcVJjqSyeRhVTcgP6OMJq0FTZeKei/+MUHDlgWhdkZYlGoc28NaGNkGezRrS7SlYLCCNIpurjQQv16DPENvfBoNxFUyWeEak0msr9/zdefVQRGKRp46aZxFKjF9hkSC0NR+F/ZKh/uVhkffHgdcj5UboC43BlF3sIMo8dETRiPbKx6tnlSuzrjWocFg3QEtjn1kyGsSU+JjBDr5/BTrcZs2FH9W1z5r+0f5nj63JjZMZNb4MdsKS5bBKsssltrL7oI74J6G4RteYgqVWJW6mjmDtO1Gv+PkJYcZzcSjG5Ap7ActWLPmXadDsySZJS21LQIlYhFGwHQMre3M6dilgCxVtYEj+U+O4Zsr0NPAcMMY7LYyJ2JgkARR3DpHazB+MC0bPe5rC6RV7dsB01hiIOBxTENs9cfavMctrJhlS0Uk+NymK+Me3uM+tq3AwSdrS9+RQeCaSLobA",
-  "notes": "Cloche de notifications, achats perso ignorés, e-mails d'un même colis regroupés"
+  "version": "1.50",
+  "sha256": "40d96cbc3c93cacdc69e64f5a2fc4d62e47f7e1c6b63560e802ccbd19af0fa32",
+  "signature": "oVVwD5Hsuh6KxrnW0WLsLt7G2QrZ96poAQKlECaot2sqgdQQ65MtbBob8xdQ5j3Gua/mgjK4Om5Li5BFdxLEbqKB7u9GWJFplgWmABXJwCkQhBwuMBvNQCfpMrugchzO5sr8i4TnHAgsW/oGlGpkdwBEtklqMuJLBVtemc4Fb8iGcM9D4Gu3OXAEPmrgFjC5R5+2wqVbnui2fa0rc5hhygvhtBM7QL7ODVK/iQM3930kCaZncyfKeURP5MGNmEJFpRVpMkD0JjZuKC3h3cj4rzSCR1FvYiVERePAeM5q2BZxGpK+kDV6dIJ1wPAh9afIxQJ+ec6i3lmHbiJO7cKt/ijTDDeM/GIWpaceYEcAtmww5EjL0fjj2eBCXk3kxDmC3Yp1Zl1uGeV7Gj7YgFHhIeM4VZ2qHDzSh6STG7IGOHUIr7b9ZTdFT0imGyT5MKeFaIqlQ2Mj8c0t5X9A30jfD3p2aaVANXnEj/FceOKJyYe3KQO8UBNjokSDW9EuHyCl",
+  "notes": "Cloche remplie avec les 30 derniers jours"
 }
