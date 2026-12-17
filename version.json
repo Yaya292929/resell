@@ -1,6 +1,6 @@
 {
-  "version": "1.52",
-  "sha256": "9781e79844aee7ed1ee28527619d4e7d896cf78f8e5578c9b599f9e81cb732d9",
-  "signature": "WXlmhif/qHDcaqzSgTYql2WHdplaU+du9y7sXwNUSHDl8EBqFZ8c+QABSPVeAY/RFeBSBBeHGFG2zoodTrhn9QDxOsO4Orc8/ysdFhtKQnJmNp708XpUea8bJiOp2k5t7AyCjMa2y049ta2ynEouLEc/HSKilcPsEhifKy6rARpBdD12S0MIjZueAimNnqP0OkB5UMFFVcsN51kMbA4MQ0kahrvPju/Z+oZhxatfeTwsJajbTiQ6HCMZiduFIjhXEVZwOfHqa0eHAwkxtd0zd3aVNvw3QeZ+hxVjSQrWDjwJwAtZBVdOLg1YlgHxWrrdtdBiqe+zuj5Jidm/3miRyHbTyzdaivH/vv3d3NjhnYdcR6u2MOe6n1ixObR2CP3nyef6xVFaWby0h6QZmdQMlinrnzoBWzGQ4Aa3xHnVdULqf6G0TTDzvmbOKo4hLCdrkl1e4A85FWGOEJVcdYlZgaqDai+jlB5/74V3tq5STLVZamv4i36JoYfSwwrnJ7hP",
-  "notes": "Étapes de vente : Vendu, Expédié, Livré, Finalisé (automatiques par e-mail)"
+  "version": "1.53",
+  "sha256": "ebc9ea8ec19a852d6100fe92a635d8cb8d7656eee3acc87b7efb6c63338296e4",
+  "signature": "KTC4HEukcyqRqAO4zE6OILsMNQMMtI4oq2jqLglYW5tlCEgadceIqwln6pPK4qzO2Q/m0ztO+lPRux3OlpHraGgeq8AmuJmrDvo7V7h0jXvZyfcZ8NmlvyvyOu75PyvEETcx5qw0SbStGlrtW2jC709EmChGte+s92LvWU28J/qyNVBsAAwlQTGa/VD8SkdRpkia7ctx74J1T14bLpkEIEmM7qPE+KGXomVXSfPfoyfG3YPld7eXTY9h7BfYmMG+EqVtnxigAZ24o7YnywZsQVPI45PJ8CIsUY1wvzQaSSWMXcu6dCsNUxOz0mQ0/vffyXSW5PfM94N899dB68n04C/3KHNaLQEXmqWhh798G4A825+Wfd1VD02QETbm/EsO2FdtTaOhfuZ51dOUo9VwOJmDDz8CHUU69c1YHBakZhk7FUtxm1DP+DFTYZqDDVX2MR5PTOM5S0nOFLhZ/GVcnCvYn+voNTJAt+U+aQpKNjDoJlPN10I1xlE8gYWztgaZ",
+  "notes": "Délais moyens d'expédition, de livraison et de finalisation"
 }
