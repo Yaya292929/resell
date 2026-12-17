@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '1.52';
+const VERSION = '1.53';
 // ---------- Données ----------
 const KEY = 'resell-data-v1';
 let DB = { stock: [], achats: [], frais: [], cfg: [] };
@@ -718,7 +718,7 @@ function vVentes() {
   ${st.ach.perdu + st.ach.reste + st.ach.trait > 0 ? lossSvg(st.by) + `<table class="tbl" style="margin-top:8px"><tr><th>Mois</th><th>Perdu</th><th>En attente</th><th>À traiter</th><th>Total</th></tr>${months.slice().reverse().filter(m => st.by[m].perdu + st.by[m].reste + st.by[m].trait > 0).map(m => { const x = st.by[m]; return `<tr><td>${mLabel(m)}</td><td class="${x.perdu ? 'neg' : ''}">${eur(x.perdu)}${x.nP ? ` <span class="s">(${x.nP} cde${x.nP > 1 ? 's' : ''})</span>` : ''}</td><td>${eur(x.reste)}${x.nR ? ` <span class="s">(${x.nR} cde${x.nR > 1 ? 's' : ''})</span>` : ''}</td><td>${eur(x.trait)}${x.nT ? ` <span class="s">(${x.nT} cde${x.nT > 1 ? 's' : ''})</span>` : ''}</td><td><b>${eur(x.perdu + x.reste + x.trait)}</b></td></tr>`; }).join('')}<tr class="totr"><td>Total</td><td class="neg">${eur(st.ach.perdu)}</td><td>${eur(st.ach.reste)}</td><td>${eur(st.ach.trait)}</td><td>${eur(st.ach.perdu + st.ach.reste + st.ach.trait)}</td></tr></table>` : `<p>Aucune perte ${per}.</p>`}</div>
   <div class="card"><h3>📅 Détail par mois</h3><table class="tbl"><tr><th>Mois</th><th>Ventes</th><th>CA</th><th>Bénéfice</th></tr>${months.slice().reverse().map(m => { const x = st.by[m]; return `<tr class="${x.n ? '' : 'mut'}"><td>${mLabel(m)}</td><td>${x.n}</td><td>${eur(x.ca)}</td><td>${eur(x.ben)}</td></tr>`; }).join('')}<tr class="totr"><td>Total</td><td>${T.n}</td><td>${eur(T.ca)}</td><td>${eur(T.ben)}</td></tr></table>${sansDate ? `<div class="s" style="margin-top:6px">${sansDate} vente${sansDate > 1 ? 's' : ''} sans date de vente, non comptée${sansDate > 1 ? 's' : ''} ici.</div>` : ''}</div>
   <div class="card"><h3>🏷️ Par marque</h3>${marques.length ? `<table class="tbl"><tr><th>Marque</th><th>Ventes</th><th>CA</th><th>% achat</th><th>Vendu en</th></tr>${marques.map(([b, x]) => `<tr><td>${esc(b)}</td><td>${x.n}</td><td>${eur(x.ca)}</td><td>${x.buy > 0 ? Math.round(x.ca / x.buy * 100) + ' %' : '—'}</td><td>${(d => d === null ? '—' : d + ' j')(brandDelay(b))}</td></tr>`).join('')}</table><div class="s" style="margin-top:6px">Vendu en : nombre moyen de jours entre la réception et la vente, sur toutes tes ventes de la marque.</div>` : `<p>Aucune vente ${per}.</p>`}</div>
-  ${badgeCard()}${cumCard()}${pieCard(st)}${whenCard()}${rentaCard()}${fraisCard(months, vYear || '· 12 derniers mois')}${rebuyCard()}${priceHistCard()}
+  ${badgeCard()}${cumCard()}${pieCard(st)}${whenCard()}${delayCard()}${rentaCard()}${fraisCard(months, vYear || '· 12 derniers mois')}${rebuyCard()}${priceHistCard()}
   ${accNames().length || Object.keys(st.accs).some(Boolean) ? `<div class="card"><h3>👤 Par compte Vinted</h3><table class="tbl"><tr><th>Compte</th><th>Ventes</th><th>CA</th><th>Bénéfice</th></tr>${Object.entries(st.accs).sort((a, b) => b[1].ca - a[1].ca).map(([k, x]) => `<tr><td>${accDot(k)}${k ? esc(k) : 'Sans compte'}</td><td>${x.n}</td><td>${eur(x.ca)}</td><td>${eur(x.ben)}</td></tr>`).join('')}</table></div>` : ''}${dac7Card()}
   <div class="card"><h3>🧾 Récap ${vYear || 'des 12 derniers mois'}</h3>
   ${line('Ventes', T.n + ' · ' + eur(T.ca))}${line('Panier moyen', T.n ? eur(T.ca / T.n) : '—')}${line('Vendus en moyenne à', T.buy > 0 ? Math.round(T.ca / T.buy * 100) + ' % du prix d’achat' : '—')}
@@ -950,8 +950,9 @@ const accDot = n => n ? `<span class="adot" style="--c:${accColor(n)}"></span>` 
 const STG = s => s.fini ? 3 : s.ship === 'l' ? 2 : s.ship === 'e' ? 1 : 0;
 function setStage(s, n, date) {
   const d = date || today();
-  if (n >= 1) { s.ship = n >= 2 ? 'l' : 'e'; s.shipDate = s.shipDate || d; } else { s.ship = 'a'; delete s.shipDate; }
-  if (n >= 2) s.delivered = s.delivered || d; else delete s.delivered;
+  // seule l’étape choisie reçoit la date : une étape sautée reste sans date (sinon les délais moyens seraient faussés)
+  if (n >= 1) { s.ship = n >= 2 ? 'l' : 'e'; if (n === 1) s.shipDate = s.shipDate || d; } else { s.ship = 'a'; delete s.shipDate; }
+  if (n >= 2) { if (n === 2) s.delivered = s.delivered || d; } else delete s.delivered;
   if (n >= 3) s.fini = s.fini || d; else delete s.fini;
 }
 const pillOf = s => s.status === 'vendu' && s.ship === 'a' ? ['wa', 'À expédier'] : s.status === 'vendu' && s.ship === 'e' ? ['bl', 'Expédié'] : s.status === 'vendu' && s.fini ? ['ok', 'Finalisé'] : s.status === 'vendu' && s.ship === 'l' ? ['ok', 'Livré'] : ({ vendu: ['ok', 'Vendu'], retourne: ['off', 'Retourné'], retire: ['off', 'Retiré'], attente: ['bl', 'En attente'] }[s.status] || (s.online ? ['on', 'En ligne'] : ['st', 'En stock']));
@@ -1373,6 +1374,21 @@ function whenCard() {
   const bd = d.indexOf(Math.max(...d)), bh = h.indexOf(Math.max(...h));
   return `<div class="card"><h3>📅 Quand ça se vend</h3><div class="s">Meilleur jour : <b>${['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'][bd]}</b>${H.length >= 5 ? ` · meilleur créneau : <b>${bh * 3} h – ${bh * 3 + 3} h</b>` : ''}</div>${bars(d, JOURS)}
   ${H.length >= 5 ? bars(h, ['0h', '3h', '6h', '9h', '12h', '15h', '18h', '21h']) : `<div class="s" style="margin-top:6px">Heures : ${H.length}/5 ventes notées avec l’heure</div>`}</div>`;
+}
+
+/* ---------- délais moyens : vente → expédition → livraison → finalisé ---------- */
+function delayCard() {
+  const S = DB.stock.filter(s => s.status === 'vendu');
+  const gap = (a, b) => { if (!a || !b) return null; const d = daysBetween(a, b); return d >= 0 && d <= 60 ? d : null; };
+  const avg = L => L.length ? (L.reduce((x, y) => x + y, 0) / L.length).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + ' j' : '—';
+  const P = [['💰 → 📦 Vente → expédition', 'soldDate', 'shipDate'], ['📦 → 🏠 Expédition → livraison', 'shipDate', 'delivered', 1], ['🏠 → ✅ Livraison → finalisé', 'delivered', 'fini'], ['💰 → ✅ Vente → finalisé', 'soldDate', 'fini']]
+    .map(([l, a, b, mn]) => [l, S.map(s => gap(s[a], s[b])).filter(x => x !== null && x >= (mn || 0))]);
+  if (!P.some(([, L]) => L.length)) return '';
+  const C = {}; S.forEach(s => { const g = gap(s.shipDate, s.delivered); if (g === null || g < 1) return; const k = (CARRIERS.find(c => c[0] === s.carrier) || [, 'Autre'])[1]; (C[k] = C[k] || []).push(g); });
+  const late = S.filter(s => s.ship === 'a' && s.soldDate && daysBetween(s.soldDate, today()) >= 3).length;
+  return `<div class="card"><h3>⏱️ Délais moyens</h3>${P.map(([l, L]) => `<div class="row s"><span>${l}</span><span><b>${avg(L)}</b>${L.length ? ` <span class="mut">(${L.length})</span>` : ''}</span></div>`).join('')}
+  ${Object.keys(C).length ? `<div class="s" style="margin-top:8px"><b>Livraison par transporteur</b></div>${Object.entries(C).sort((a, b) => a[0].localeCompare(b[0])).map(([k, L]) => `<div class="row s"><span>${esc(k)}</span><span><b>${avg(L)}</b> <span class="mut">(${L.length})</span></span></div>`).join('')}` : ''}
+  ${late ? `<div class="s" style="margin-top:8px">⚠️ <b>${late}</b> vente${late > 1 ? 's' : ''} pas encore expédiée${late > 1 ? 's' : ''} depuis 3 j ou plus</div>` : ''}</div>`;
 }
 
 /* ---------- vibrations (téléphone) ---------- */
