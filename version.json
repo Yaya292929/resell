@@ -1,6 +1,6 @@
 {
-  "version": "1.47",
-  "sha256": "95acb252cfa7d53a82669f6c15b16554b9747d60f0ecea93b095328d19e5c0fa",
-  "signature": "eHmSG8N4PL7ptWkAfZz3aYKIK9G2E0vrUtdco05fe/qHn0aqVaPsGSbjmYSSqRc8Djbf4bS2RFgFXJc7OgRJJKuRwaRAYu+w8PuAP92QwF7XhzHTWViKDksr8MexhRWeBMrtlOT31R+mT70v5pHiij6oPMIuLye0AnyBZH1zv6oxNF214l845QOBtKTIhKHbGPLAaRcqFomRMyf6oCPnAVpNHQxLc8gwTWfyQo7PKF9yswYlQcY1qLAwUwDcrnzE9KJzAlVCFbQ1G/mzcdgX8zpZfAAo8UePHLAs0TionIGt9SHVxH3ZqO3vWnBgAwftOguM+K+BvElZwvwHiI0tlAxNpfqRKqUW2YmmEeSqvJx0SgQy2rK7+fz5y2xrNmBE5ZpLfCxgQSAJ79bn5+gCPmjyeHdXThSzttOZeEsO1YHKSsrxqR8S3i39SY6YAMVzaH8EzlTPRyi7QTqaeOpjWZFi2ZuohEIm9i5CM6Zqa6GsiMIXnZBipCwi6pc9j52s",
-  "notes": "Références refaites dans l'ordre d'arrivée (A1 = le plus ancien, vendus compris), affichées partout"
+  "version": "1.48",
+  "sha256": "d580c6be8077f3402025268dd3bda9bf4e8b601ea0700b1c42003402fdcd0279",
+  "signature": "F/ybbKxO0u6W4nooygg5SDaIJJJn2BriOYAnpirHS36aVGEW/f1U1lIag+1thwufozpxpD1vIANBrUHeEkc53q95tru02hTFtHXvBXWryNcHnkIqqUm8HqI3X2erfOTW/uJxs1lSFaJoS2uHq+Feqj91DTDFGt2DFFTi71MNcxjGcFyanl2hqkpHHnNRBxhEUDgXNkNmOdjdHRDhfRThTNKiifT4KuMliBO7xEvmeE40tQPo4w0svwEE4sTOQRNVeZExLWAP23RYmUlPnySB1KOdt9xr3k9ceoxekw2uTricPf/4yuCwoKgNwic9tFU4RZYHKh2T0JlqfP/IjQ1cLj8b39fr9UhNJGYKYbcgRc5DOXCunpBpEkQ+JZQ4G/SNgnfPqa29PS1nVJyJcnrHNm58f01/qSw0s3NQ+r44MxgRd7RzJ6H9B3rIZ9aIMTR/sPvnQd368DI1Ke8NMDpTf+QFU2PLTix/wMgXxFohYj1ZxTwXL8nGZk6XLI5h7EnK",
+  "notes": "Colis : dépôt rattaché à la bonne vente (titres coupés, vente la plus récente)"
 }
