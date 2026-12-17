@@ -338,6 +338,12 @@ nav .fab{order:10;margin-top:auto;width:100%;height:auto;padding:12px 14px;borde
 nav .fab::after{content:'Ajouter'}
 }
 .accmail{margin-top:4px;padding-left:16px}.accmail span{flex:none}.accmail input{font-size:14px}
+/* 1.52 étapes de vente */
+.fsteps{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:10px 0 2px}
+.fst{border:1px solid var(--line);background:var(--field);color:var(--mut);border-radius:10px;padding:6px 2px;font-size:12px;font-weight:600;cursor:pointer;line-height:1.25;min-width:0}
+.fst small{display:block;font-size:10px;font-weight:500;opacity:.85}
+.fst.on{color:var(--ink);border-color:color-mix(in srgb,var(--acc) 45%,var(--line))}
+.fst.cur{background:var(--acc);border-color:var(--acc);color:#fff}
 /* 1.49 notifications */
 .hbtns{display:flex;gap:10px;align-items:center}.hbtn{position:relative}
 .ntn{position:absolute;top:-5px;right:-8px;min-width:17px;height:17px;border-radius:9px;background:#ef4444;color:#fff;font-size:10px;line-height:17px;text-align:center;padding:0 4px;font-weight:700;box-sizing:border-box}
