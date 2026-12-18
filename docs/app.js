@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '1.53';
+const VERSION = '1.54';
 // ---------- Données ----------
 const KEY = 'resell-data-v1';
 let DB = { stock: [], achats: [], frais: [], cfg: [] };
@@ -1905,7 +1905,10 @@ function annonce(d, etat, drop = 0, tpl) {
   const ty = (d.type || '').trim(), mo = (d.model || '').trim();
   let nom = !ty || hit(mo, ty) ? mo || ty : artName({ type: ty, model: mo }); // pas de « Short Match Point Short »
   if (B) nom = nom.replace(new RegExp('\\b' + reEsc(B) + '\\b', 'ig'), '').replace(/\s+/g, ' ').replace(/^[\s\-–·]+|[\s\-–·]+$/g, '').trim();
-  const titre = [brand, nom, sz && !nom.includes('(' + sz + ')') ? 'taille ' + sz : ''].filter(Boolean).join(' ').slice(0, 100);
+  // Vinted refuse les titres avec des symboles : lettres, chiffres et espaces seulement
+  const tz = sz || sizeOf(d) || '';
+  const clean = t => String(t || '').replace(tz ? new RegExp('\\(\\s*' + reEsc(tz) + '\\s*\\)', 'gi') : /$^/, ' ').replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim();
+  const titre = [clean(brand), clean(nom), tz ? 'taille ' + clean(tz) : ''].filter(Boolean).join(' ').slice(0, 100).trim();
   const tags = [B, d.type].filter(Boolean).map(x => '#' + fold(x).replace(/[^a-z0-9]/g, '')).filter(x => x.length > 1);
   const rate = (r => r === null ? RATE : r)(brandRate(B)), base = Math.ceil(Math.max(num(d.expected), num(d.buy) * rate / 100)), prix = Math.ceil(base * (1 - drop / 100));
   const desc = `${brand}${nom ? ' – ' + nom : ''}\n\n${sz ? 'Taille : ' + sz + '\n' : ''}État : ${etat}\n\nEnvoi rapide et soigné 📦\nN’hésite pas si tu as des questions !\n\n${tags.join(' ')}`;
