@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '1.54';
+const VERSION = '1.55';
 // ---------- Données ----------
 const KEY = 'resell-data-v1';
 let DB = { stock: [], achats: [], frais: [], cfg: [] };
@@ -1615,7 +1615,7 @@ function mailItem(m, kind, acc) {
     if (s.code && T.includes(' ' + fold(s.code) + ' ')) sc += 5;
     if (sc > bs) { bs = sc; best = s; tie = false; ties = [s]; } else if (sc === bs && sc > 0) { tie = true; ties.push(s); }
   }
-  if (tie && ties.every(x => grpKey(x) === grpKey(best) && sizeOf(x) === sizeOf(best))) tie = false; // exemplaires identiques : peu importe lequel
+  if (tie && ties.every(x => grpKey(x) === grpKey(best) && sizeOf(x) === sizeOf(best))) { tie = false; if (kind === 'vendu') best = ties.find(x => x.online && acc && (x.acc || []).includes(acc)) || ties.find(x => x.online) || best; } // exemplaires identiques : celui en ligne
   if (tie && kind !== 'vendu') { ties.sort((x, y) => (y.soldDate || '').localeCompare(x.soldDate || '')); if (ties[0].soldDate !== ties[1].soldDate) { best = ties[0]; tie = false; } } // envoi / livraison : la vente la plus récente
   return bs >= 2 && !tie ? best : null;
 }
@@ -1653,6 +1653,7 @@ function mailDigest(list, quiet) { // quiet : relecture → remplit seulement l�
       sugAdd({ uid: m.uid, kind, acc, price, item: it ? it.id : '', objet: m.objet.slice(0, 120), date: (m.date || '').slice(0, 10), track: tr ? tr.n : '', carrier: tr ? tr.c : '' });
     }
   }
+  if (favFix()) CHANGED = true;
   if (ntApply()) CHANGED = true;
   saveMail(); if (CHANGED) save(true);
 }
@@ -1666,7 +1667,7 @@ async function mailRelever(manual, again) {
 function mailStart() {
   if (!DESK) return;
   pushMap();
-  setTimeout(() => { if (ntApply()) { save(true); if (!dlg.open) render(); } }, 16000);
+  setTimeout(() => { const f = favFix(); if (ntApply() || f) { save(true); if (!dlg.open) render(); } }, 16000);
   setTimeout(() => { const old = lsj('resell-mailsug', []); if (old.length) { old.forEach(o => { if (!sugHas(o.uid)) sugAdd(o); }); localStorage.removeItem('resell-mailsug'); save(true); } }, 15000);
   mailApi('/mail/etat').then(st => { MAILST = st; if (st.branche) { const fill = !ntDoc() && !localStorage.getItem('resell-ntfill'); if (fill) localStorage.setItem('resell-ntfill', '1'); setTimeout(() => mailRelever(false, fill), 25000); setInterval(() => mailRelever(false), 2 * 3600e3); } }).catch(() => {});
 }
@@ -1712,6 +1713,18 @@ function ntAdd(m, kind, it, acc, price) {
   d.L.sort((a, b) => b.d.localeCompare(a.d)); d.L = d.L.slice(0, 60); CHANGED = true;
 }
 /* e-mails d’envoi, de livraison et de fin de transaction : l’étape avance toute seule (jamais en arrière) */
+function favFix() { // ❤/💬 tombés sur un exemplaire hors ligne → l’exemplaire identique en ligne
+  let ch = false;
+  for (const s of DB.stock) {
+    if (s.status !== 'stock' || s.online || !(s.favs || (s.offers || []).length)) continue;
+    const sib = DB.stock.filter(x => x !== s && x.status === 'stock' && x.online && grpKey(x) === grpKey(s) && sizeOf(x) === sizeOf(s));
+    if (sib.length !== 1) continue;
+    const t = sib[0];
+    t.favs = (t.favs || 0) + (s.favs || 0); t.offers = (t.offers || []).concat(s.offers || []).slice(-15); t.mu = (t.mu || []).concat(s.mu || []).slice(-30);
+    delete s.favs; delete s.offers; delete s.mu; ch = true;
+  }
+  return ch;
+}
 function ntApply() {
   const K = { envoye: 1, livre: 2, fini: 3 }; let ch = false;
   for (const x of ntList()) {
