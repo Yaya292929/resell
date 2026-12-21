@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '1.55';
+const VERSION = '1.56';
 // ---------- Données ----------
 const KEY = 'resell-data-v1';
 let DB = { stock: [], achats: [], frais: [], cfg: [] };
@@ -370,7 +370,7 @@ function formStock(id) {
     $('#phAdd').hidden = photos.length >= MAXPH;
     $('#phg').querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { photos.splice(+b.dataset.rm, 1); drawPh(); });
     $('#phg').querySelectorAll('[data-main]').forEach(b => b.onclick = () => { photos.unshift(photos.splice(+b.dataset.main, 1)[0]); drawPh(); });
-    $('#phg').querySelectorAll('[data-rot]').forEach(b => b.onclick = async () => { const i = +b.dataset.rot; photos[i] = await rotatePhoto(photos[i]); drawPh(); });
+    $('#phg').querySelectorAll('[data-rot]').forEach(b => b.onclick = async () => { const i = +b.dataset.rot; photos[i] = await rotatePhoto(photos[i]); await fitPhotos(photos); drawPh(); });
     $('#phg').querySelectorAll('[data-big]').forEach(im => im.onclick = () => bigPhoto(photos, +im.dataset.big));
   };
   const takePh = async files => {
@@ -379,7 +379,7 @@ function formStock(id) {
       if (photos.length >= MAXPH) { alert(MAXPH + ' photos maximum.'); break; }
       try { photos.push(await readPhoto(file)); } catch (e) { alert('Image illisible.'); }
     }
-    drawPh();
+    await fitPhotos(photos); drawPh();
   };
   drawPh();
   $('#phAdd').onclick = () => $('#ph').click();
@@ -913,8 +913,8 @@ function formExpress() {
   <div class="s" id="xMsg"></div>
   <div class="btns"><button type="button" class="b sec" id="cx">Fermer</button><button type="button" class="b sec" id="xNext">Ajouter + suivant</button><button class="b">Ajouter</button></div></form>`;
   const f = $('#f');
-  const drawPh = () => { $('#phg').innerHTML = photos.map((p, i) => `<div class="ph${i ? '' : ' main'}"><img src="${p}" alt=""><button type="button" class="phb phr" data-rot="${i}">⟳</button><button type="button" class="phb" data-rm="${i}">✕</button></div>`).join(''); $('#phg').querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { photos.splice(+b.dataset.rm, 1); drawPh(); }); $('#phg').querySelectorAll('[data-rot]').forEach(b => b.onclick = async () => { const i = +b.dataset.rot; photos[i] = await rotatePhoto(photos[i]); drawPh(); }); };
-  const take = async files => { for (const file of files) { if (!file || photos.length >= MAXPH) break; try { photos.push(await readPhoto(file)); } catch (e) { alert('Image illisible.'); } } drawPh(); };
+  const drawPh = () => { $('#phg').innerHTML = photos.map((p, i) => `<div class="ph${i ? '' : ' main'}"><img src="${p}" alt=""><button type="button" class="phb phr" data-rot="${i}">⟳</button><button type="button" class="phb" data-rm="${i}">✕</button></div>`).join(''); $('#phg').querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { photos.splice(+b.dataset.rm, 1); drawPh(); }); $('#phg').querySelectorAll('[data-rot]').forEach(b => b.onclick = async () => { const i = +b.dataset.rot; photos[i] = await rotatePhoto(photos[i]); await fitPhotos(photos); drawPh(); }); };
+  const take = async files => { for (const file of files) { if (!file || photos.length >= MAXPH) break; try { photos.push(await readPhoto(file)); } catch (e) { alert('Image illisible.'); } } await fitPhotos(photos); drawPh(); };
   $('#xCam').onclick = () => (matchMedia('(pointer:coarse)').matches ? $('#xph') : $('#xph2')).click();
   $('#xph').onchange = $('#xph2').onchange = e => { take([...e.target.files]); e.target.value = ''; };
   f.addEventListener('paste', e => { const it = [...((e.clipboardData || {}).items || [])].filter(x => x.type.startsWith('image/')); if (it.length) { e.preventDefault(); take(it.map(x => x.getAsFile())); } });
@@ -1092,15 +1092,15 @@ function siteLogo(site) {
   return `<span class="slogo" style="--c:${ACOL[h % ACOL.length]}">${esc(ini)}</span>`;
 }
 
-/* ---------- photos nettes : 1080 px, compressées pour rester sous ~150 ko (6 photos < 1 Mo en ligne) ---------- */
-function fitJpeg(src, w, h) {
+/* ---------- photos nettes : 1080 px, compressées sous ~150 ko (moins au-delà de 5 photos : l'article doit rester < 1 Mo en ligne) ---------- */
+function fitJpeg(src, w, h, max = 150000) {
   let k = Math.min(1, 1080 / Math.max(w, h)), q = 0.82, out = '';
   const c = document.createElement('canvas'), x = c.getContext('2d');
   for (let n = 0; n < 12; n++) {
     c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
     x.drawImage(src, 0, 0, c.width, c.height);
     out = c.toDataURL('image/jpeg', q);
-    if (out.length <= 150000) break;
+    if (out.length <= max) break;
     if (q > 0.62) q -= 0.08; else k *= 0.85;
   }
   return out;
@@ -1842,7 +1842,14 @@ function buyerReturn(s) {
 }
 
 /* ---------- photo ---------- */
-const MAXPH = 6; // une ligne en ligne doit rester sous 1 Mo
+const MAXPH = 10; // une ligne en ligne doit rester sous 1 Mo : au-delà de 5 photos, chacune est un peu plus compressée
+const phBudget = n => n <= 5 ? 150000 : Math.floor(820000 / (n + 1));
+/* recompresse les photos trop lourdes pour que l'article entier tienne en ligne */
+async function fitPhotos(list) {
+  const max = phBudget(list.length);
+  for (let i = 0; i < list.length; i++) if (list[i].length > max) list[i] = await new Promise(res => { const img = new Image(); img.onload = () => res(fitJpeg(img, img.width, img.height, max)); img.onerror = () => res(list[i]); img.src = list[i]; });
+  return list;
+}
 const photosOf = s => { const a = (Array.isArray(s.photos) && s.photos.length ? s.photos : [s.photo]).filter(okPhoto); return a; };
 function bigPhoto(list, i) {
   const o = document.createElement('div'); o.className = 'phbig';
