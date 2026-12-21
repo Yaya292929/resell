@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '1.58';
+const VERSION = '1.59';
 // ---------- Données ----------
 const KEY = 'resell-data-v1';
 let DB = { stock: [], achats: [], frais: [], cfg: [] };
@@ -780,7 +780,7 @@ function rmAcc(v) {
 }
 const accMatch = s => !fAcc || (s.acc || []).includes(fAcc) || s.soldAcc === fAcc || (s.toRemove || []).includes(fAcc);
 const accTags = s => {
-  const t = (s.status === 'vendu' ? (s.soldAcc ? [s.soldAcc] : []) : (s.acc || [])).map(n => `<span class="ptag" style="--c:${accColor(n)}">${esc(n)}</span>`).join('') + ((s.toRemove || []).length ? `<span class="ptag warn">⚠️ retirer : ${esc(s.toRemove.join(', '))}</span>` : '');
+  const t = (s.status === 'vendu' ? (s.soldAcc ? [s.soldAcc] : []) : (s.acc || [])).map(n => `<span class="ptag" style="--c:${accColor(n)}">${esc(n)}</span>`).join('') + (s.status !== 'vendu' && lotMates(s).length ? `<span class="ptag" style="--c:var(--acc)">🧺 en lot</span>` : '') + ((s.toRemove || []).length ? `<span class="ptag warn">⚠️ retirer : ${esc(s.toRemove.join(', '))}</span>` : '');
   return t ? `<div class="ptags">${t}</div>` : '';
 };
 function removeCard() {
@@ -980,6 +980,7 @@ function ficheStock(id, dir) {
     <div class="pbrand">${esc(s.brand)}${s.code ? `<span class="fcode">${esc(s.code)}</span>` : ''}</div><h2 class="fname">${esc(noBrand(String(s.model || '').trim() || artName(s), s.brand) || s.brand)}</h2>
     <div class="fmeta"><span class="pill static p-${pill[0]}">${pill[1]}</span>${s.size ? `<span class="psize">${esc(s.size)}</span>` : ''}${s.qty > 1 ? `<span class="psize">×${s.qty}</span>` : ''}${st === 'stock' && ageDays(s) >= 30 ? `<span class="psize">💤 ${ageDays(s)} j</span>` : ''}</div>
     ${accTags(s)}
+    ${live && lotMates(s).length ? `<div class="auto">🧺 Posté en lot avec : ${lotMates(s).map(x => `<b>${x.code ? esc(x.code) + ' ' : ''}${esc(niceBrand((x.brand || '').toUpperCase()))} ${esc(artName(x))}${x.size ? ' ' + esc(x.size) : ''}</b>`).join(', ')}<div class="btns" style="margin-top:6px">${st === 'stock' ? '<button type="button" class="b" id="fLotSell">💰 Vendre le lot</button>' : ''}<button type="button" class="b sec" id="fLotOut">Retirer du lot</button></div></div>` : ''}
     ${st === 'vendu' ? `<div class="fsteps">${[['💰', 'Vendu', s.soldDate], ['📦', 'Expédié', s.shipDate], ['🏠', 'Livré', s.delivered], ['✅', 'Finalisé', s.fini]].map(([ic, l, d], k) => `<button type="button" class="fst${k < STG(s) ? ' on' : k === STG(s) ? ' cur' : ''}" data-stg="${k}">${ic} ${l}${d && k <= STG(s) ? `<small>${dfr(d).slice(0, 5)}</small>` : ''}</button>`).join('')}</div>` : ''}
     <div class="fprice">${st === 'vendu' ? `<b>${eur(num(s.real))}</b><span class="s">vendu le ${dfr(s.soldDate)}${s.soldAcc ? ' sur ' + esc(s.soldAcc) : ''}</span>` : live ? `<b>${eur(prixFinal(s))}</b><span class="s">prix conseillé${baisse(s) ? ' (−' + baisse(s) + ' %)' : ''}</span>` : `<b class="mut">${eur(num(s.buy))}</b><span class="s">prix d’achat</span>`}</div>
     ${(s.toRemove || []).length ? `<div class="auto">⚠️ Encore en ligne sur : <div class="btns" style="margin-top:6px">${s.toRemove.map(n => `<button type="button" class="b sec" data-frm="${esc(n)}">✓ Retiré de ${esc(n)}</button>`).join('')}</div></div>` : ''}
@@ -1000,6 +1001,8 @@ function ficheStock(id, dir) {
   $('#fEdit').onclick = () => formStock(id);
   dlg.querySelectorAll('[data-frm]').forEach(b => b.onclick = () => { rmAcc(s.id + '|' + b.dataset.frm); render(); ficheStock(id); });
   if ($('#fSell')) $('#fSell').onclick = () => quickSell(s);
+  if ($('#fLotSell')) $('#fLotSell').onclick = () => { LOT = new Set([s.id, ...lotMates(s).filter(x => x.status === 'stock').map(x => x.id)]); lotAction('sell'); };
+  if ($('#fLotOut')) $('#fLotOut').onclick = () => { if (!confirm('Retirer cet article du lot ?')) return; const m = lotMates(s); delete s.lp; if (m.length === 1) delete m[0].lp; save(); render(); ficheStock(s.id); };
   if ($('#fShip')) $('#fShip').onclick = () => { s.ship = 'e'; s.shipDate = today(); save(); render(); ficheStock(id); };
   if ($('#fTrack')) $('#fTrack').onclick = () => formTrack(s);
   if ($('#fDeliv')) $('#fDeliv').onclick = () => { s.ship = 'l'; s.delivered = today(); buzz(15); save(); render(); ficheStock(id); };
@@ -1136,7 +1139,13 @@ function dropCard() {
   const L = dropList(); if (!L.length) return '';
   return `<div class="card"><h3>📉 À baisser sur Vinted (${L.length})</h3>${L.slice(0, 8).map(({ s, cur, to }) => `<div class="res" data-os="${s.id}"><div class="row"><span><b>${esc(s.brand)}</b> · ${esc(artName(s))}${s.size ? ' · ' + esc(s.size) : ''}</span><span class="s">${onlineDays(s)} j sans vente</span></div><div class="row s" style="margin-top:6px"><span>${eur(cur)} → <b>${eur(to)}</b></span><button type="button" class="b sec" data-drop="${s.id}|${to}" style="flex:none;padding:6px 12px">✓ Baissé</button></div></div>`).join('')}</div>`;
 }
-const markSold = o => { o.ship = 'a'; if (!o.soldDate || o.soldDate === today()) o.soldAt = new Date().toISOString(); else delete o.soldAt; };
+const lotMates = s => s.lp ? DB.stock.filter(x => x.lp === s.lp && x.id !== s.id && (x.status === 'stock' || x.status === 'attente')) : [];
+/* un article d'un lot vendu seul : le lot n'existe plus sur Vinted */
+function lotBreak(o) {
+  const m = lotMates(o); m.forEach(x => delete x.lp); delete o.lp;
+  if (m.length) setTimeout(() => toast('⚠️ Cet article était dans un lot : supprime l’annonce du lot sur Vinted'), 400);
+}
+const markSold = o => { if (o.lp && !o.lot) lotBreak(o); o.ship = 'a'; if (!o.soldDate || o.soldDate === today()) o.soldAt = new Date().toISOString(); else delete o.soldAt; };
 function shipCard() {
   const L = DB.stock.filter(s => s.status === 'vendu' && s.ship === 'a').sort((a, b) => (a.soldDate || '').localeCompare(b.soldDate || ''));
   if (!L.length) return '';
@@ -1837,7 +1846,7 @@ function formTrack(s) {
 function buyerReturn(s) {
   if (!confirm('Retour de l’acheteur pour « ' + artName(s) + ' » ?\nL’article revient en stock et la vente est annulée.')) return;
   s.returns = (s.returns || []).concat([{ d: today(), prix: num(s.real), acc: s.soldAcc || '' }]);
-  s.status = 'stock'; s.real = 0; s.soldDate = ''; s.online = ''; ['soldAcc', 'ship', 'shipDate', 'delivered', 'track', 'carrier', 'soldAt', 'lot'].forEach(k => delete s[k]);
+  s.status = 'stock'; s.real = 0; s.soldDate = ''; s.online = ''; ['soldAcc', 'ship', 'shipDate', 'delivered', 'track', 'carrier', 'soldAt', 'lot', 'lp'].forEach(k => delete s[k]);
   buzz(20); save(); render(); ficheStock(s.id); toast('🔁 Article remis en stock');
 }
 
@@ -2118,8 +2127,8 @@ function lotPost(L) {
   $('#lotSh').onclick = async () => { const b = $('#lotSh'); b.disabled = true; $('#lotMsg').textContent = '…';
     try { $('#lotMsg').textContent = await shareListing(a.photos.slice(), $('#lotT').value, $('#lotD').value, acc()); } catch (e) { $('#lotMsg').textContent = 'Partage impossible : ' + e.message; } b.disabled = false; };
   f.onsubmit = () => {
-    const n = acc();
-    L.forEach(x => { x.online = x.online || today(); if (n) x.acc = [...new Set([...(x.acc || []), n])]; });
+    const n = acc(), lp = uid();
+    L.forEach(x => { x.online = x.online || today(); if (n) x.acc = [...new Set([...(x.acc || []), n])]; x.lp = lp; });
     LOT = null; save(); render(); toast(`📣 ${L.length} articles marqués en ligne${n ? ' sur ' + n : ''}`);
   };
   $('#cx').onclick = () => dlg.close();
