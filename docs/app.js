@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '1.56';
+const VERSION = '1.57';
 // ---------- Données ----------
 const KEY = 'resell-data-v1';
 let DB = { stock: [], achats: [], frais: [], cfg: [] };
@@ -2084,15 +2084,47 @@ function stockCards(list, card) {
 }
 let LOT = null;
 function lotBar() {
-  if (!LOT) return `<div class="btns" style="margin:0 0 10px"><button class="b" data-a="express">⚡ Ajout express</button><button class="b sec" data-lot="start">🧺 Vendre en lot</button></div>`;
+  if (!LOT) return `<div class="btns" style="margin:0 0 10px"><button class="b" data-a="express">⚡ Ajout express</button><button class="b sec" data-lot="start">🧺 Lot</button></div>`;
   const L = DB.stock.filter(s => LOT.has(s.id)), base = L.reduce((t, s) => t + prixFinal(s), 0);
-  return `<div class="card lotbar"><b>🧺 Vente en lot : ${L.length} article${L.length > 1 ? 's' : ''} choisi${L.length > 1 ? 's' : ''}</b>${L.length ? ` · prix conseillé du lot ≈ ${eur(base)}` : ''}<div class="s">Clique sur les articles en stock pour les ajouter ou les retirer.</div>
-  <div class="btns" style="margin-top:10px"><button class="b sec" data-lot="cancel">Annuler</button><button class="b" data-lot="sell" ${L.length < 2 ? 'disabled' : ''}>Vendre ce lot</button></div></div>`;
+  return `<div class="card lotbar"><b>🧺 Lot : ${L.length} article${L.length > 1 ? 's' : ''} choisi${L.length > 1 ? 's' : ''}</b>${L.length ? ` · prix conseillé du lot ≈ ${eur(base)}` : ''}<div class="s">Clique sur les articles en stock pour les ajouter ou les retirer.</div>
+  <div class="btns" style="margin-top:10px"><button class="b sec" data-lot="cancel">Annuler</button><button class="b sec" data-lot="post" ${L.length < 2 ? 'disabled' : ''}>📣 Poster ce lot</button><button class="b" data-lot="sell" ${L.length < 2 ? 'disabled' : ''}>💰 Vendre ce lot</button></div></div>`;
+}
+/* annonce Vinted d'un lot : titre, description, prix et photos de tous les articles */
+function lotAnnonce(L) {
+  const A = L.map(x => ({ s: x, a: annonce(x, x.etat || ETATS[0], 0, null) }));
+  const names = A.map(({ a }) => a.titre), titre = sansMaj(('Lot ' + names.join(' et ')).replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim()).slice(0, 100).trim();
+  const tags = [...new Set(L.flatMap(x => [x.brand, x.type]).filter(Boolean).map(x => '#' + fold(x).replace(/[^a-z0-9]/g, '')).filter(x => x.length > 1))];
+  const desc = sansMaj(`Lot de ${L.length} articles :\n\n${A.map(({ s: x, a }) => `• ${a.titre} – ${x.etat || ETATS[0]}`).join('\n')}\n\nEnvoi rapide et soigné 📦\nN’hésite pas si tu as des questions !\n\n${tags.join(' ')}`) + (L.some(x => x.code) ? '\n\nRéf. ' + L.map(x => x.code).filter(Boolean).join(' ') : '');
+  const lists = L.map(photosOf), photos = [];
+  for (let k = 0; photos.length < 20 && lists.some(l => l[k]); k++) for (const l of lists) if (l[k] && photos.length < 20) photos.push(l[k]);
+  return { titre, desc, prix: Math.ceil(L.reduce((t, x) => t + prixFinal(x), 0)), photos };
+}
+function lotPost(L) {
+  const a = lotAnnonce(L), NAMES = accNames();
+  dlg.innerHTML = `<form method="dialog" id="f"><h3 style="margin:0">📣 Poster un lot de ${L.length} articles</h3>
+  <div class="phgal">${a.photos.map((p, i) => `<div class="ph${i ? '' : ' main'}"><img src="${p}" alt=""></div>`).join('')}</div>
+  <label>Titre</label><div class="cp"><input id="lotT" value="${esc(a.titre)}"><button type="button" class="b sec" data-copy="lotT">Copier</button></div>
+  <label>Description</label><textarea id="lotD" rows="10">${esc(a.desc)}</textarea><div class="btns" style="margin-top:6px"><button type="button" class="b sec" data-copy="lotD">Copier la description</button></div>
+  <div class="s" style="margin-top:8px">Prix conseillé du lot : <b style="color:var(--acc2)">${eur(a.prix)}</b> (somme des prix conseillés)</div>
+  <div class="btns" style="margin-top:8px">${NAMES.length ? `<select id="lotAcc" style="flex:1;width:auto">${NAMES.map(n => `<option>${esc(n)}</option>`).join('')}</select>` : ''}<button type="button" class="b" id="lotSh">📤 Partager vers Vinted</button></div><div class="s" id="lotMsg"></div>
+  <div class="btns"><button type="button" class="b sec" id="cx">Fermer</button><button class="b">✅ Lot posté : marquer en ligne</button></div></form>`;
+  const f = $('#f'), acc = () => $('#lotAcc') ? $('#lotAcc').value : '';
+  f.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => { const v = $('#' + b.dataset.copy).value, t = b.textContent; navigator.clipboard.writeText(v).then(() => { b.textContent = 'Copié ✓'; setTimeout(() => b.textContent = t, 1500); }, () => alert('Copie impossible : sélectionne le texte à la main.')); });
+  $('#lotSh').onclick = async () => { const b = $('#lotSh'); b.disabled = true; $('#lotMsg').textContent = '…';
+    try { $('#lotMsg').textContent = await shareListing(a.photos.slice(), $('#lotT').value, $('#lotD').value, acc()); } catch (e) { $('#lotMsg').textContent = 'Partage impossible : ' + e.message; } b.disabled = false; };
+  f.onsubmit = () => {
+    const n = acc();
+    L.forEach(x => { x.online = x.online || today(); if (n) x.acc = [...new Set([...(x.acc || []), n])]; });
+    LOT = null; save(); render(); toast(`📣 ${L.length} articles marqués en ligne${n ? ' sur ' + n : ''}`);
+  };
+  $('#cx').onclick = () => dlg.close();
+  openPanel();
 }
 function lotAction(a) {
   if (a === 'start') { LOT = new Set(); fStatus = 'stock'; render(); return; }
   if (a === 'cancel') { LOT = null; render(); return; }
   const L = DB.stock.filter(s => LOT.has(s.id) && s.status === 'stock'); if (L.length < 2) return;
+  if (a === 'post') return lotPost(L);
   const base = L.reduce((t, s) => t + prixFinal(s), 0);
   dlg.innerHTML = `<form method="dialog" id="f"><h3 style="margin:0">🧺 Vendre ${L.length} articles en lot</h3>
   <div class="g2"><div><label>Prix total du lot €</label><input name="total" inputmode="decimal" required value="${Math.round(base)}"></div><div><label>Date de vente</label><input name="date" type="date" value="${today()}"></div></div>
