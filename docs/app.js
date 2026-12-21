@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '1.57';
+const VERSION = '1.58';
 // ---------- Données ----------
 const KEY = 'resell-data-v1';
 let DB = { stock: [], achats: [], frais: [], cfg: [] };
@@ -2090,9 +2090,14 @@ function lotBar() {
   <div class="btns" style="margin-top:10px"><button class="b sec" data-lot="cancel">Annuler</button><button class="b sec" data-lot="post" ${L.length < 2 ? 'disabled' : ''}>📣 Poster ce lot</button><button class="b" data-lot="sell" ${L.length < 2 ? 'disabled' : ''}>💰 Vendre ce lot</button></div></div>`;
 }
 /* annonce Vinted d'un lot : titre, description, prix et photos de tous les articles */
+const LOT_TITLE = 50;
 function lotAnnonce(L) {
   const A = L.map(x => ({ s: x, a: annonce(x, x.etat || ETATS[0], 0, null) }));
-  const names = A.map(({ a }) => a.titre), titre = sansMaj(('Lot ' + names.join(' et ')).replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim()).slice(0, 100).trim();
+  // titre court (Vinted coupe les titres longs) : « Lot Aybl Short S et Brassière M »
+  const nb = x => (x.brand || '').trim().toLowerCase().replace(/(^|\s)\S/g, c => c.toUpperCase()), one = new Set(L.map(nb)).size === 1, kind = x => (x.type || artName(x).split(' ')[0] || 'Article').trim();
+  const mk = (sz, br) => ('Lot ' + (one && br ? nb(L[0]) + ' ' : '') + L.map(x => [!one && br ? nb(x) : '', kind(x), sz ? (x.size || '').trim() : ''].filter(Boolean).join(' ')).join(' et ')).replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim();
+  let titre = [mk(1, 1), mk(0, 1), mk(1, 0), mk(0, 0)].find(t => t.length <= LOT_TITLE) || mk(0, 1);
+  if (titre.length > LOT_TITLE) titre = titre.slice(0, LOT_TITLE + 1).replace(/\s+\S*$/, '').replace(/\s+et$/, '');
   const tags = [...new Set(L.flatMap(x => [x.brand, x.type]).filter(Boolean).map(x => '#' + fold(x).replace(/[^a-z0-9]/g, '')).filter(x => x.length > 1))];
   const desc = sansMaj(`Lot de ${L.length} articles :\n\n${A.map(({ s: x, a }) => `• ${a.titre} – ${x.etat || ETATS[0]}`).join('\n')}\n\nEnvoi rapide et soigné 📦\nN’hésite pas si tu as des questions !\n\n${tags.join(' ')}`) + (L.some(x => x.code) ? '\n\nRéf. ' + L.map(x => x.code).filter(Boolean).join(' ') : '');
   const lists = L.map(photosOf), photos = [];
