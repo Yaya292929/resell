@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '1.65';
+const VERSION = '1.66';
 // ---------- Données ----------
 const KEY = 'resell-data-v1';
 let DB = { stock: [], achats: [], frais: [], cfg: [] };
@@ -1257,10 +1257,9 @@ function flashCard(id, cls, cb) {
 /* ---------- vitrine ---------- */
 let VIT = localStorage.getItem('resell-vit') === '1';
 
-/* ---------- icône aux couleurs du thème (onglet / fenêtre) ---------- */
+/* ---------- icône de l'onglet et de la fenêtre, couleur de la barre du téléphone ---------- */
 function themeIcon() {
-  const c = getComputedStyle(document.documentElement).getPropertyValue('--acc').trim() || '#6366f1';
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="${c}"/><text x="32" y="45" font-family="Arial,sans-serif" font-size="38" font-weight="700" fill="#fff" text-anchor="middle">R</text></svg>`;
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#0b7a82"/><path d="M24 14L12 21L16.5 31L21 29V50H43V29L47.5 31L52 21L40 14C38 19 26 19 24 14Z" fill="#fff" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><path d="M26.5 40L31 35.5L34 38.5L38 33" fill="none" stroke="#ffc26e" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   let l = document.querySelector('link[rel="icon"]'); if (!l) { l = document.createElement('link'); l.rel = 'icon'; document.head.appendChild(l); }
   l.href = 'data:image/svg+xml,' + encodeURIComponent(svg);
   const m = document.querySelector('meta[name="theme-color"]'), h = getComputedStyle(document.documentElement).getPropertyValue('--hdr').trim(); if (m && h) m.content = h;
