@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '1.62';
+const VERSION = '1.63';
 // ---------- Données ----------
 const KEY = 'resell-data-v1';
 let DB = { stock: [], achats: [], frais: [], cfg: [] };
@@ -1782,7 +1782,7 @@ function showNotifs() {
   const L = ntList(), seen = ntSeen(); let f = '', fixed = false;
   L.forEach(x => { if (x.item || x.k === 'vendu' || x.k === 'annule') return; const it = mailItem({ objet: x.o, texte: '', titre: x.o, prix: x.p, date: x.d, to: [] }, x.k === 'offre' || x.k === 'favori' ? 'vendu' : 'hist', x.acc); if (it) { x.item = it.id; fixed = true; } });
   if (fixed) save(true);
-  dlg.innerHTML = `<div><h3 style="margin:0 0 8px">🔔 Notifications</h3><div class="chips" id="ntf">${[['', 'Tout'], ['favori', '❤️'], ['offre', '💬'], ['vendu', '💰'], ['envoye', '📦'], ['livre', '✅']].map(([k, l]) => `<span class="chip${k ? '' : ' on'}" data-ntk="${k}">${l}</span>`).join('')}</div><div id="ntl" style="margin-top:6px"></div><div class="btns"><button type="button" class="b sec" id="cx">Fermer</button></div></div>`;
+  dlg.innerHTML = `<div><div class="dtop"><div class="row"><h3>🔔 Notifications</h3><button type="button" class="b sec" id="cx" aria-label="Fermer">✕</button></div><div class="chips" id="ntf">${[['', 'Tout'], ['favori', '❤️'], ['offre', '💬'], ['vendu', '💰'], ['envoye', '📦'], ['livre', '✅']].map(([k, l]) => `<span class="chip${k ? '' : ' on'}" data-ntk="${k}">${l}</span>`).join('')}</div></div><div id="ntl"></div></div>`;
   const run = () => {
     const R = L.filter(x => !f || x.k === f || (f === 'livre' && x.k === 'fini'));
     $('#ntl').innerHTML = R.length ? R.map(x => { const s = x.item && DB.stock.find(y => y.id === x.item), ph = s && photosOf(s)[0];
@@ -2063,7 +2063,7 @@ function readPhoto(file) {
 
 /* ---------- recherche globale ---------- */
 function globalSearch() {
-  dlg.innerHTML = `<div><h3 style="margin:0 0 8px">🔍 Rechercher partout</h3><input id="gq" type="search" placeholder="Nom, taille, couleur, n° de commande, site…" autocomplete="off"><div id="gres" style="margin-top:10px"></div><div class="btns"><button type="button" class="b sec" id="cx">Fermer</button></div></div>`;
+  dlg.innerHTML = `<div><div class="dtop" style="padding-bottom:10px"><div class="row"><h3>🔍 Rechercher partout</h3><button type="button" class="b sec" id="cx" aria-label="Fermer">✕</button></div><input id="gq" type="search" placeholder="Nom, taille, couleur, n° de commande, site…" autocomplete="off"></div><div id="gres" style="margin-top:10px"></div></div>`;
   const run = () => {
     const v = $('#gq').value.trim(), box = $('#gres');
     if (!v) { box.innerHTML = `<div class="s"><b>Raccourcis</b></div><div class="chips">${searchShortcuts()}</div>${RECENT.length ? `<div class="s" style="margin-top:10px"><b>Récentes</b></div><div class="chips">${RECENT.map(r => `<span class="chip" data-rq="${esc(r)}">🕘 ${esc(r)}</span>`).join('')}</div>` : ''}`;
