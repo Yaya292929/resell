@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '1.66';
+const VERSION = '1.67';
 // ---------- Données ----------
 const KEY = 'resell-data-v1';
 let DB = { stock: [], achats: [], frais: [], cfg: [] };
