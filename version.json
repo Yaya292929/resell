@@ -1,6 +1,6 @@
 {
-  "version": "1.66",
-  "sha256": "06359bf2faf3e35906f64726d097154894d2749b7561abdaa7107c3973e249f0",
-  "signature": "UUyZ794AJldjz4dHJiCckEPkMrpWZIjxmRtUIw1ZN98QOFj8g0JQBlZZqnoye2DKyKB223TokV5oT3//yZYXOIfEWBXGUKWlcNCwkltPZgN7xb0T8XZkX46JkKj872BeN82mE09OUH96BOWwNcW9EIoWpUfxa7hfmF1qMUlZkynpulYJ12H2R1ylTHUv5O35y2Cg+reGi3BR4pgjwn2aa/tnEtsBX9DMhzBPDDBfmimD/i86atB6bZiz82mkJqJNi2H8Hwxz0cegiiX2WdD2RldGP85ucAq5ggxcK5dTwZVmDBB6YM4lYVZV1n6aUrNz2GvlnjXGDkw6zYyOBth1MHUdaOLFOmvuNkJA19T/FYky4csiSWkyouWswSp2BXOz/qv8G94g67DLVaEOoZwmOXbFNNMQVQv6fZdLxyi1ZUyoBqq9TcGKSO9OfVVIDfmP77qqMUYR8WVPpCU0b+tYTb2QS55nM0p4Upmd1Wy3jitNWtvPYNZbi028Qs5C2t4J",
-  "notes": "Nouveau logo."
+  "version": "1.67",
+  "sha256": "8af4cc26e54068ce989ea75986cd1301995ba823619e99964da8b9598d1ab0d4",
+  "signature": "M+yph9iFO+JbDVWYNZzoVTVRHnWispfBqgyBiUJsdVJwEgTE+WI+PCXAN6UZCh4mG2A/X/21HOoJ7IIUpPaiiqjjW0axPerSCkZ1Y3Pdo2EDk+Ps174qBoQ7GbqgaPbkNd6Hx567ZD4vyHe1gnrgmwAL1C184tid/iSVvhVFWQvtHdyIKNn6z1cOySUgWS882ppEaV05+Ep3u2HbHQzRFRIN/Ji4U65g3E4fzSoAXj8zoLDaG9G2YvSdHINLWdpO73Iv3OAs0NUwT0wvOA5xQ2oyB2WkBSOMcoebcevsVuhVBQj6bA3C0N+mxObDr2BZXNHKaAqqpM8G3QM9Y94NkG9ocT3i15pxDkrHDh5bIFdieLEAraXphyfW/tXZ7/pOubOYnfhnCh4wLpK7iVMTOnhCXU92Q7UslFYrlvG0GCerW4svLuzovAFHbG5NpPDlVzo4San/h747JlR14xLR4LNLOrN0F3Y63SNEAx0g3iyne/BbLCfrQyjYPXOwK95d",
+  "notes": "Resell s'ouvre toujours dans le même profil Chrome : plus besoin de se reconnecter après avoir utilisé un autre compte Google."
 }
