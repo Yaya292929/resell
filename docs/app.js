@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '1.61';
+const VERSION = '1.62';
 // ---------- Données ----------
 const KEY = 'resell-data-v1';
 let DB = { stock: [], achats: [], frais: [], cfg: [] };
@@ -253,7 +253,7 @@ function vAchats() {
 const nArt = id => { const L = DB.stock.filter(s => s.orderId === id), n = L.length, rt = L.filter(s => s.status === 'retourne').length; return n ? `<div class="s">👕 ${n} article${n > 1 ? 's' : ''} lié${n > 1 ? 's' : ''}${rt ? ` · ↩️ ${rt} retourné${rt > 1 ? 's' : ''}` : ''}</div>` : ''; };
 function vData() {
   loadProfs();
-  return themeCard() + accCard() + mailCard() + fondCard() + tplCard() + `<div class="card"><h3>ℹ️ Resell</h3><p>Version ${VERSION}${DESK ? ' · application de bureau' : ''}</p>${DESK ? '<div class="btns"><button class="b sec" id="updChk">Vérifier les mises à jour</button></div><div class="s" id="updMsg"></div>' : ''}</div>` + rappelsCard() + `<div class="card"><h3>👕 Stock</h3><p>${DB.stock.length} lignes. Colonnes : marque, type, modèle, prix achat, prix souhaité, prix vente, statut, date vente, quantité.</p>
+  return themeCard() + accCard() + boxCard() + mailCard() + fondCard() + tplCard() + `<div class="card"><h3>ℹ️ Resell</h3><p>Version ${VERSION}${DESK ? ' · application de bureau' : ''}</p>${DESK ? '<div class="btns"><button class="b sec" id="updChk">Vérifier les mises à jour</button></div><div class="s" id="updMsg"></div>' : ''}</div>` + rappelsCard() + `<div class="card"><h3>👕 Stock</h3><p>${DB.stock.length} lignes. Colonnes : marque, type, modèle, prix achat, prix souhaité, prix vente, statut, date vente, quantité.</p>
   <div class="btns"><button class="b" data-a="imp" data-t="stock">Importer CSV</button><button class="b sec" data-a="exp" data-t="stock">Exporter</button></div></div>
   <div class="card"><h3>📦 Achats</h3><p>${DB.achats.length} commandes. Colonnes : n° commande, site, date, montant payé, retour, remboursé, solde attendu, notes.</p>
   <div class="btns"><button class="b" data-a="imp" data-t="achats">Importer CSV</button><button class="b sec" data-a="exp" data-t="achats">Exporter</button></div></div>
@@ -608,6 +608,7 @@ function action(a, t) {
   if (a === 'home') return formHome();
   if (a === 'codeGo') return globalSearch();
   if (a === 'vmail') return formVintedMail();
+  if (/^box/.test(a)) return boxAct(a);
   if (a === 'mailGo') return mailRelever(true);
   if (a === 'fondToggle') { const on = !(FOND && FOND.on); if (on && !confirm('Lancer Resell au démarrage de Windows, en arrière-plan ?\nUne icône Resell apparaîtra près de l’horloge. Tu pourras le désactiver ici.')) return; return mailApi('/fond', { on }).then(f => { FOND = f; render(); toast(on ? '✅ Arrière-plan activé : effectif au prochain démarrage de Resell' : 'Arrière-plan désactivé'); }).catch(e => alert('Réglage impossible : ' + e.message)); }
   if (a === 'mailRe') { MAILLOG = []; saveMail(); return mailRelever(true, true); }
@@ -1578,7 +1579,7 @@ const lsj = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'n
 let MAILST = null, MAILMAP = lsj('resell-mailmap', {}), MAILADDR = lsj('resell-mailaddr', []), MAILLOG = lsj('resell-maillog', []), MAILBUSY = false;
 let mapT = null;
 const pushMap = () => { if (!DESK) return; clearTimeout(mapT); mapT = setTimeout(() => mailApi('/mail/map', { map: MAILMAP }).catch(() => {}), 500); };
-const saveMail = () => { pushMap(); localStorage.setItem('resell-mailmap', JSON.stringify(MAILMAP)); localStorage.setItem('resell-mailaddr', JSON.stringify(MAILADDR.slice(0, 12))); localStorage.setItem('resell-maillog', JSON.stringify(MAILLOG.slice(0, 20))); };
+const saveMail = () => { pushMap(); const bx = boite(); if (DESK && bx && Object.keys(MAILMAP).length && JSON.stringify(bx.map) !== JSON.stringify(MAILMAP)) { bx.map = { ...MAILMAP }; save(true); } localStorage.setItem('resell-mailmap', JSON.stringify(MAILMAP)); localStorage.setItem('resell-mailaddr', JSON.stringify(MAILADDR.slice(0, 12))); localStorage.setItem('resell-maillog', JSON.stringify(MAILLOG.slice(0, 20))); };
 /* propositions tirées des e-mails : synchronisées (DB.cfg, « ms_<uid> »), visibles aussi sur le téléphone */
 const sugList = () => (DB.cfg || []).filter(x => String(x.id).startsWith('ms_'));
 const sugHas = uid => (DB.cfg || []).some(x => x.id === 'ms_' + uid);
@@ -1608,7 +1609,9 @@ function mailType(m) {
   if (/colis (a ete )?depose|tu as envoye|a ete expedie|tu as depose|nous allons nous occuper de ton colis|pret a etre expedie|ton colis est en route vers|pris en charge/.test(t)) return 'envoye';
   return '';
 }
-const mailAcc = m => { for (const a of m.to || []) if (MAILMAP[a]) return MAILMAP[a]; return ''; };
+const mailAcc = m => { const M = { ...((boite() || {}).map || {}), ...MAILMAP }; for (const a of m.to || []) if (M[a]) return M[a]; return ''; };
+/* même clé pour le même e-mail, qu'il soit lu par le PC ou par le script Gmail (heure d'envoi + objet) */
+const mailKey = m => { const t = Date.parse(m.date || ''); if (isNaN(t)) return String(m.uid || ''); const s = fold(m.objet).replace(/[^a-z0-9]/g, '').slice(0, 100); let h = 7; for (let i = 0; i < s.length; i++) h = (Math.imul(h, 31) + s.charCodeAt(i)) >>> 0; return 'g' + Math.floor(t / 1000).toString(36) + h.toString(36); };
 const mailTrack = m => { const t = m.objet + '\n' + m.texte, x = t.match(/num[ée]ro de suivi\s*:?\s*([A-Z0-9]{8,30})/i) || m.objet.match(/#\s?([A-Z0-9]{10,30})\b/i); if (!x) return null; const f = fold(t); return { n: x[1], c: /vinted go/.test(f) ? 'vintedgo' : /mondial relay/.test(f) ? 'mondialrelay' : /chronopost/.test(f) ? 'chronopost' : /colissimo|la poste/.test(f) ? 'colissimo' : guessCarrier(x[1]) }; };
 const mailPrice = m => { const x = (m.texte.match(/(\d{1,4}[.,]\d{2})\s?€/) || m.texte.match(/€\s?(\d{1,4}[.,]\d{2})/) || [])[1]; return x ? num(x) : 0; };
 const mailTitle = m => { const t = m.objet + '\n' + m.texte, x = t.match(/D[ée]tails de la commande\s+(.+?)\s+\d{1,4}[.,]\d{2}\s?€/i) || t.match(/a achet[ée]\s+(.+?)\s+\d{1,4}[.,]\d{2}\s?€/i) || t.match(/Nouvelle offre pour\s+(.+?)$/im) || t.match(/te propose d.acheter\s+(.+?)(?:\s+(?:pour|à)\s+\d|\s+\d{1,4}[.,]\d{2}|$)/im) || t.match(/(?:ajouté|a ajouté)\s+(?:ton article\s+)?[«"]?(.+?)[»"]?\s+(?:à|a|dans)\s+ses favoris/i) || t.match(/La vente de\s+(.+?)\s+a [ée]t[ée] r[ée]alis[ée]e/i) || t.match(/livraison est estim[ée]e .{0,40}? pour\s+(.+?)\.(?:\s|$)/i) || t.match(/(?:Commande mise à jour pour|Étiquette d.expédition)\s+(.+?)(?:\s+[-–]\s+à utiliser|$)/im); return x ? x[1].replace(/\s*(\.\.\.|…)\s*$/, '').replace(/^[«"\s\u00a0]+|[»"\s\u00a0]+$/g, '').trim() : ''; };
@@ -1647,26 +1650,27 @@ function mailDigest(list, quiet) { // quiet : relecture → remplit seulement l�
   CHANGED = false;
   for (const m of list) {
     for (const a of m.to || []) if (!MAILADDR.includes(a)) MAILADDR.push(a);
-    const kind = mailType(m), acc = mailAcc(m), price = mailPrice(m);
+    const kind = m.kind !== undefined ? m.kind : mailType(m), acc = mailAcc(m), price = m.prix !== undefined ? num(m.prix) : mailPrice(m), key = mailKey(m), nd = ntDoc();
+    if (!quiet && nd && NTI[kind] && ((nd.K || []).includes(key) || ntList().some(x => x.k === kind && Date.parse(x.d) === Date.parse(m.date) && x.o === ntObj(m)))) continue; // déjà traité par l'autre appareil
     const it = kind && kind !== 'relais' && kind !== 'etiquette' && kind !== 'perso' ? mailItem(m, kind === 'vendu' || kind === 'offre' || kind === 'favori' ? 'vendu' : kind === 'annule' ? 'suivi' : kind, acc) : null;
     const recent = m.date && Date.now() - Date.parse(m.date) < 6 * 3600e3;
-    if ((kind === 'offre' || kind === 'favori') && it && !(it.mu || []).includes(m.uid)) {
-      it.mu = (it.mu || []).concat([m.uid]).slice(-30);
+    if ((kind === 'offre' || kind === 'favori') && it && !(it.mu || []).includes(m.uid) && !(it.mu || []).includes(key)) {
+      it.mu = (it.mu || []).concat([key]).slice(-30);
       if (kind === 'favori') it.favs = (it.favs || 0) + 1;
       else it.offers = (it.offers || []).concat([{ d: (m.date || today()).slice(0, 10), p: price }]).slice(-15);
       CHANGED = true;
     }
     if (recent && kind && !quiet) mailNotify(kind, it, price, acc);
     ntAdd(m, kind, it || (kind === 'livre' || kind === 'fini' || kind === 'envoye' ? mailItem(m, 'hist', acc) : null), acc, price);
-    if (!quiet && kind === 'offre' && m.date && Date.now() - Date.parse(m.date) < 3 * 864e5 && !sugHas(m.uid)) sugAdd({ uid: m.uid, kind, acc, price, item: it ? it.id : '', objet: m.objet.slice(0, 120), date: (m.date || '').slice(0, 10) });
+    if (!quiet && kind === 'offre' && m.date && Date.now() - Date.parse(m.date) < 3 * 864e5 && !sugHas(m.uid) && !sugHas(key)) sugAdd({ uid: key, kind, acc, price, item: it ? it.id : '', objet: m.objet.slice(0, 120), date: (m.date || '').slice(0, 10) });
     MAILLOG.unshift({ date: (m.date || '').slice(0, 10), objet: m.objet, to: (m.to || [])[0] || '', kind, acc, item: it ? it.id : '' });
     if (!quiet && (kind === 'vendu' || kind === 'annule')) {
-      if (sugHas(m.uid)) continue;
+      if (sugHas(m.uid) || sugHas(key)) continue;
       if (kind !== 'vendu' && !it) continue; // rien à rattacher
       const tr = kind === 'envoye' ? mailTrack(m) : null;
       const dup = it && kind !== 'vendu' && sugList().find(x => x.item === it.id && x.kind === kind);
       if (dup) { if (tr && !dup.track) { dup.track = tr.n; dup.carrier = tr.c; CHANGED = true; } continue; } // même colis, plusieurs e-mails
-      sugAdd({ uid: m.uid, kind, acc, price, item: it ? it.id : '', objet: m.objet.slice(0, 120), date: (m.date || '').slice(0, 10), track: tr ? tr.n : '', carrier: tr ? tr.c : '' });
+      sugAdd({ uid: key, kind, acc, price, item: it ? it.id : '', objet: m.objet.slice(0, 120), date: (m.date || '').slice(0, 10), track: tr ? tr.n : '', carrier: tr ? tr.c : '' });
     }
   }
   if (favFix()) CHANGED = true;
@@ -1715,17 +1719,19 @@ function mailApply(i) {
 const NTI = { vendu: '💰 Vendu', offre: '💬 Offre', favori: '❤️ Favori', envoye: '📦 Envoyé', livre: '✅ Livré', fini: '✅ Terminé', annule: '↩️ Annulé' };
 const ntDoc = () => (DB.cfg || []).find(x => x.id === 'notifs');
 const ntList = () => { const d = ntDoc(); return d && Array.isArray(d.L) ? d.L : []; };
+const ntObj = m => ((m.titre !== undefined ? m.titre : mailTitle(m)) || m.objet || '').slice(0, 90);
 const ntSeen = () => localStorage.getItem('resell-ntseen') || '';
 function ntAdd(m, kind, it, acc, price) {
   if (!NTI[kind]) return;
   let d = ntDoc(); if (!d) { d = { id: 'notifs', L: [] }; DB.cfg = (DB.cfg || []).concat([d]); }
   if (!Array.isArray(d.L)) d.L = [];
-  if (d.L.some(x => x.u === m.uid)) return;
+  const key = mailKey(m); if (!(d.K || []).includes(key)) { d.K = (d.K || []).concat([key]).slice(-200); CHANGED = true; }
+  if (d.L.some(x => x.u === m.uid || x.u === key)) return;
   const t = Date.parse(m.date || ''), iso = new Date(isNaN(t) ? Date.now() : t).toISOString();
   const same = it && kind !== 'offre' && kind !== 'favori' && d.L.find(x => x.item === it.id && x.k === kind && Math.abs(Date.parse(x.d) - Date.parse(iso)) < 3 * 864e5);
-  const tr = kind === 'envoye' ? mailTrack(m) : null;
+  const tr = kind !== 'envoye' ? null : m.kind !== undefined ? m.tr : mailTrack(m);
   if (same) { if (price && !same.p) { same.p = price; CHANGED = true; } if (tr && !same.tr) { same.tr = tr.n; same.ca = tr.c; same.ap = false; CHANGED = true; } return; } // même colis, plusieurs e-mails
-  d.L.push({ u: m.uid, k: kind, d: iso, acc: acc || '', item: it ? it.id : '', p: price || 0, o: (mailTitle(m) || m.objet || '').slice(0, 90), ...(tr ? { tr: tr.n, ca: tr.c } : {}) });
+  d.L.push({ u: key, k: kind, d: iso, acc: acc || '', item: it ? it.id : '', p: price || 0, o: ntObj(m), ...(tr ? { tr: tr.n, ca: tr.c } : {}) });
   d.L.sort((a, b) => b.d.localeCompare(a.d)); d.L = d.L.slice(0, 60); CHANGED = true;
 }
 /* e-mails d’envoi, de livraison et de fin de transaction : l’étape avance toute seule (jamais en arrière) */
@@ -1781,7 +1787,7 @@ function showNotifs() {
     const R = L.filter(x => !f || x.k === f || (f === 'livre' && x.k === 'fini'));
     $('#ntl').innerHTML = R.length ? R.map(x => { const s = x.item && DB.stock.find(y => y.id === x.item), ph = s && photosOf(s)[0];
       return `<div class="res${x.d > seen ? ' ntnew' : ''}" data-nt="${s ? s.id : ''}">${ph ? `<img class="thumb sm" src="${ph}" alt="">` : ''}<div class="row"><span><b>${NTI[x.k] || x.k}</b>${x.p && x.k !== 'favori' ? ' · ' + eur(x.p) : ''}</span><span class="s">${ntWhen(x.d)}</span></div><div class="s">${s ? `${s.code ? '<b>' + esc(s.code) + '</b> · ' : ''}${esc(s.brand)} · ${esc(artName(s))}${s.size ? ' · ' + esc(s.size) : ''}` : esc(x.o.replace(/^[«"\s\u00a0]+|[»"\s\u00a0]+$/g, ''))}${x.acc ? ' · ' + accDot(x.acc) + esc(x.acc) : ''}</div></div>`; }).join('')
-      : `<div class="empty">${DESK ? 'Aucune notification.' : 'Aucune notification : elles arrivent quand Resell tourne sur le PC.'}</div>`;
+      : `<div class="empty">${DESK ? 'Aucune notification.' : 'Aucune notification.'}</div>`;
     $('#ntl').querySelectorAll('[data-nt]').forEach(e => e.onclick = () => { if (!e.dataset.nt) return; dlg.close(); view = 'stock'; render(); ficheStock(e.dataset.nt); });
   };
   $('#ntf').querySelectorAll('[data-ntk]').forEach(c => c.onclick = () => { f = c.dataset.ntk; $('#ntf').querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === c)); run(); });
@@ -1793,6 +1799,162 @@ function showNotifs() {
   if (L.length) localStorage.setItem('resell-ntseen', L[0].d);
   ntBadge();
 }
+/* ---------- 📱 notifications en direct : script Gmail de l'utilisateur → boîte aux lettres en ligne → téléphone ----------
+   DB.cfg « boite » : { s: clé secrète de la boîte, v: clés de signature des notifications, subs: appareils abonnés, map: adresse → compte }.
+   Le script ne connaît que la clé de la boîte : il peut y déposer un résumé d'e-mail, jamais lire ni modifier le stock. */
+const boite = () => (DB.cfg || []).find(x => x.id === 'boite');
+const boxDev = () => { let d = localStorage.getItem('resell-dev'); if (!d) { d = Math.random().toString(36).slice(2, 10); localStorage.setItem('resell-dev', d); } return d; };
+const b64u = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const unb64u = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+let BOXST = { t: 0, err: '' }, BOXBUSY = false;
+async function boxMake() {
+  let b = boite(); if (b) return b;
+  const k = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign']), jwk = await crypto.subtle.exportKey('jwk', k.privateKey), pub = b64u(await crypto.subtle.exportKey('raw', k.publicKey));
+  if ((b = boite())) return b; // reçue d'un autre appareil entre-temps
+  b = { id: 'boite', s: [...crypto.getRandomValues(new Uint8Array(24))].map(x => x.toString(16).padStart(2, '0')).join(''), v: { pub, d: jwk.d }, subs: {}, map: { ...MAILMAP } };
+  DB.cfg = (DB.cfg || []).concat([b]); save(true); return b;
+}
+const pushOk = () => !DESK && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const boxOn = () => { const b = boite(); return !!(b && pushOk() && Notification.permission === 'granted' && b.subs && b.subs[boxDev()]); };
+/* où le service de notifications (sw.js) va lire les dernières nouvelles */
+const boxCache = async b => { const c = await caches.open('resell-cfg'); if (b) await c.put('./boite', new Response(JSON.stringify({ u: `https://firestore.googleapis.com/v1/projects/${window.FIREBASE_CONFIG.projectId}/databases/(default)/documents/boites/${b.s}/push/last` }))); else await caches.delete('resell-cfg'); };
+async function boxSub() {
+  const b = await boxMake(), reg = await navigator.serviceWorker.ready; let sub = await reg.pushManager.getSubscription();
+  if (sub && sub.options && sub.options.applicationServerKey && b64u(sub.options.applicationServerKey) !== b.v.pub) { await sub.unsubscribe(); sub = null; }
+  if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: unb64u(b.v.pub) });
+  await boxCache(b);
+  const x = boite() || b; x.subs = x.subs || {}; if (x.subs[boxDev()] !== sub.endpoint) { x.subs[boxDev()] = sub.endpoint; save(true); }
+}
+async function boxAct(a) {
+  if (a === 'boxTuto') { const d = $('#boxTuto'); if (d) d.open = true; return; }
+  if (BOXBUSY) return; BOXBUSY = true;
+  try {
+    if (a === 'boxOn') {
+      if (!pushOk()) { alert(IOS ? 'Installe d’abord Resell sur l’écran d’accueil, puis ouvre-la depuis son icône.' : 'Ce navigateur ne gère pas les notifications : ouvre Resell dans Chrome.'); return; }
+      if (await Notification.requestPermission() !== 'granted') { alert('Notifications bloquées : autorise-les dans les réglages du navigateur pour ce site.'); return; }
+      await boxSub(); (await navigator.serviceWorker.ready).showNotification('Resell', { body: 'Notifications activées sur ce téléphone', icon: 'icon-192.png', tag: 'resell-ok' });
+    }
+    if (a === 'boxOff') await boxOut();
+    if (a === 'boxCopy') { const b = await boxMake(); await navigator.clipboard.writeText(gmailScript(b)); toast('📋 Script copié'); }
+  } catch (e) { alert('Impossible : ' + e.message); }
+  finally { BOXBUSY = false; if (!dlg.open) render(); }
+}
+async function boxOut() { // ce téléphone ne reçoit plus rien (bouton ou déconnexion)
+  const b = boite(); if (b && b.subs && b.subs[boxDev()]) { delete b.subs[boxDev()]; save(true); }
+  if (!pushOk()) return;
+  const reg = await navigator.serviceWorker.getRegistration(), sub = reg && await reg.pushManager.getSubscription(); if (sub) await sub.unsubscribe();
+  await boxCache(null);
+}
+function boxCard() {
+  if (!CLOUD || !CSTATE.email) return '';
+  const b = boite(), n = b ? Object.keys(b.subs || {}).length : 0, min = BOXST.t ? Math.round((Date.now() - BOXST.t) / 6e4) : -1, live = min >= 0 && min < 120;
+  const etat = BOXST.err ? '⚠️ ' + BOXST.err : min < 0 ? 'À brancher' : live ? '✅ Branché' : '⚠️ Arrêté depuis ' + (min < 2880 ? Math.round(min / 60) + ' h' : Math.round(min / 1440) + ' j');
+  return `<div class="card"><h3>📱 Notifications en direct</h3><div class="row s"><span>Gmail</span><b>${esc(etat)}</b></div><div class="row s"><span>${DESK ? 'Téléphones' : 'Ce téléphone'}</span><b>${DESK ? n || 'Aucun' : boxOn() ? '✅ Activé' : 'Désactivé'}</b></div>
+  <div class="btns">${DESK ? '' : boxOn() ? '<button class="b sec" data-a="boxOff">Désactiver</button>' : '<button class="b" data-a="boxOn">Activer sur ce téléphone</button>'}<button class="b ${DESK && !live ? '' : 'sec'}" data-a="boxCopy">Copier le script Gmail</button></div>
+  <details class="more tuto"><summary>📖 Tutoriel</summary><ol><li>Sur le téléphone : <b>Activer sur ce téléphone</b>.</li><li>Sur le PC : <b>Copier le script Gmail</b>.</li><li>Ouvre <a href="https://script.google.com/home/projects/create" target="_blank" rel="noopener">script.google.com</a> avec la boîte Gmail qui reçoit les e-mails Vinted.</li><li>Efface tout, colle, enregistre (Ctrl+S).</li><li>Choisis <b>installer</b> en haut, puis <b>Exécuter</b>, et autorise l’accès.</li></ol></details></div>`;
+}
+
+/* script à coller dans Google Apps Script : il reprend les fonctions de lecture ci-dessus, pour reconnaître les e-mails exactement comme l'app */
+function gmailScript(b) {
+  const src = [gsInstaller, gsRelever, gsArreter, gsLire, gsPousser, gsJeton, gsSigner, mailType, guessCarrier, mailTrack, mailPrice, mailTitle, mailKey, num, fold];
+  const names = ['installer', 'relever', 'arreter', 'gsLire_', 'gsPousser_', 'gsJeton_', 'gsSigner_', 'mailType', 'guessCarrier', 'mailTrack', 'mailPrice', 'mailTitle', 'mailKey', 'num', 'fold'];
+  let t = src.map((f, i) => { let s = f.toString().replace(/\r\n/g, '\n'); s = /^(async )?function/.test(s) ? s.replace(/^function\s+\w+/, 'function ' + names[i]) : `const ${names[i]} = ${s};`; return s; }).join('\n');
+  t = t.replace(/\bgs(Lire|Pousser|Jeton|Signer)\(/g, 'gs$1_(').replace(/[\u0300-\u036f]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0')).replace(/\u00a0/g, '\\u00a0');
+  return `/* Resell : e-mails Vinted → téléphone. Script personnel, ne pas partager.\n   Lit seulement les e-mails de Vinted ; envoie à Resell l'article, le prix et l'étape, jamais le texte complet.\n   À lancer une fois : installer. Pour tout couper : arreter. */\nconst BOITE = '${b.s}';\nconst BASE = 'https://firestore.googleapis.com/v1/projects/${window.FIREBASE_CONFIG.projectId}/databases/(default)/documents/boites/' + BOITE;\nconst TITRES = ${JSON.stringify(BOXT)};\n${t}\n`;
+}
+const BOXT = { vendu: '💰 Vendu', offre: '💬 Nouvelle offre', favori: '❤️ Nouveau favori', envoye: '📦 Colis envoyé', livre: '✅ Colis livré', fini: '✅ Vente terminée', annule: '↩️ Vente annulée' };
+/* eslint-disable no-undef : fonctions exécutées chez Google, jamais dans l'app */
+function gsInstaller() {
+  const P = PropertiesService.getScriptProperties();
+  ScriptApp.getProjectTriggers().forEach(t => ScriptApp.deleteTrigger(t));
+  P.deleteAllProperties();
+  P.setProperty('depuis', String(Math.floor(Date.now() / 1000)));
+  GmailApp.search('from:vinted newer_than:1d', 0, 1); // demande l'autorisation de lire la boîte
+  const box = gsLire('');
+  if (!box) throw new Error('Boîte introuvable : ouvre Resell (connecté), puis recopie le script.');
+  gsPousser(box, [{ id: 'ok' + Date.now(), t: 'Resell', b: 'Gmail est branché : tu recevras tes ventes ici.' }]);
+  ScriptApp.newTrigger('relever').timeBased().everyMinutes(1).create();
+  relever();
+  console.log('✅ Branché. Téléphones : ' + Object.keys(box.subs || {}).length);
+}
+function gsArreter() { ScriptApp.getProjectTriggers().forEach(t => ScriptApp.deleteTrigger(t)); console.log('Arrêté.'); }
+function gsRelever() {
+  const verrou = LockService.getScriptLock(); if (!verrou.tryLock(500)) return;
+  const P = PropertiesService.getScriptProperties(), t0 = Date.now(), jour = new Date().toISOString().slice(0, 10);
+  let u = JSON.parse(P.getProperty('temps') || '{}'); if (u.j !== jour) u = { j: jour, ms: 0 };
+  try {
+    if (u.ms > 50 * 6e4 && new Date().getMinutes() % 5) return; // limite gratuite de Google : 90 min de calcul par jour
+    const depuis = Number(P.getProperty('depuis')) || Math.floor(t0 / 1000), vus = JSON.parse(P.getProperty('vus') || '[]');
+    const fils = GmailApp.search('from:vinted after:' + (depuis - 900), 0, 40), news = [];
+    if (fils.length) GmailApp.getMessagesForThreads(fils).forEach(f => f.forEach(g => {
+      if (vus.includes(g.getId()) || g.getDate().getTime() < (depuis - 900) * 1000 || !/vinted/i.test(g.getFrom())) return;
+      const d = new Date(g.getHeader('Date')), to = [g.getHeader('To'), g.getHeader('Delivered-To'), g.getHeader('X-Forwarded-For')].join(' ').toLowerCase().match(/[^\s<>,;"']+@[^\s<>,;"']+/g) || [];
+      const m = { date: (isNaN(d) ? g.getDate() : d).toISOString(), objet: g.getSubject().slice(0, 300), texte: g.getPlainBody().replace(/[ \t\u00a0]+/g, ' ').replace(/\n\s*\n+/g, '\n').trim().slice(0, 6000), to: [...new Set(to)].slice(0, 3) };
+      news.push({ g: g.getId(), m, k: mailType(m) });
+    }));
+    news.sort((a, b) => a.m.date.localeCompare(b.m.date));
+    const bons = news.filter(x => TITRES[x.k]);
+    if (bons.length) {
+      const box = gsLire(''); if (!box) throw new Error('boîte fermée');
+      const L = [];
+      bons.forEach(({ m, k }) => {
+        const id = mailKey(m), titre = mailTitle(m).slice(0, 90), p = mailPrice(m), acc = (box.map || {})[m.to.find(a => (box.map || {})[a])] || '';
+        const r = UrlFetchApp.fetch(BASE + '/mails?documentId=' + id, { method: 'post', contentType: 'application/json', muteHttpExceptions: true, payload: JSON.stringify({ fields: { j: { stringValue: JSON.stringify({ uid: id, kind: k, date: m.date, to: m.to, objet: m.objet.slice(0, 160), titre, prix: p, tr: k === 'envoye' ? mailTrack(m) : null }) } } }) });
+        const c = r.getResponseCode(); if (c !== 200 && c !== 409) throw new Error('dépôt refusé ' + c); // 409 : déjà déposé
+        L.push({ id, t: TITRES[k] + (p && k !== 'favori' ? ' · ' + p.toFixed(2).replace('.', ',') + ' €' : ''), b: (titre || m.objet.slice(0, 90)) + (acc ? ' · ' + acc : '') });
+      });
+      gsPousser(box, L);
+    }
+    if (news.length) P.setProperty('vus', JSON.stringify(vus.concat(news.map(x => x.g)).slice(-250)));
+    P.setProperty('depuis', String(Math.floor(t0 / 1000)));
+    if (t0 - Number(P.getProperty('etat') || 0) > 30 * 6e4) {
+      UrlFetchApp.fetch(BASE + '/push/etat', { method: 'patch', contentType: 'application/json', muteHttpExceptions: true, payload: JSON.stringify({ fields: { j: { stringValue: JSON.stringify({ t: t0 }) } } }) });
+      P.setProperty('etat', String(t0));
+    }
+  } catch (e) { console.warn(String(e)); } // réessayé à la minute suivante
+  finally { u.ms += Date.now() - t0; P.setProperty('temps', JSON.stringify(u)); verrou.releaseLock(); }
+}
+function gsLire(chemin) {
+  const r = UrlFetchApp.fetch(BASE + chemin, { muteHttpExceptions: true }), c = r.getResponseCode();
+  if (c === 404 || c === 403) return null;
+  if (c !== 200) throw new Error('lecture ' + c);
+  return JSON.parse(JSON.parse(r.getContentText()).fields.j.stringValue);
+}
+/* le téléphone reçoit un signal vide, puis lit lui-même « push/last » */
+function gsPousser(box, L) {
+  const P = PropertiesService.getScriptProperties(), last = L.slice().reverse().concat(JSON.parse(P.getProperty('last') || '[]')).slice(0, 8);
+  const w = UrlFetchApp.fetch(BASE + '/push/last', { method: 'patch', contentType: 'application/json', muteHttpExceptions: true, payload: JSON.stringify({ fields: { j: { stringValue: JSON.stringify({ t: Date.now(), L: last }) } } }) });
+  if (w.getResponseCode() !== 200) throw new Error('écriture ' + w.getResponseCode());
+  P.setProperty('last', JSON.stringify(last));
+  Object.values(box.subs || {}).forEach(url => {
+    try {
+      const r = UrlFetchApp.fetch(url, { method: 'post', payload: '', muteHttpExceptions: true, headers: { TTL: '86400', Urgency: 'high', Authorization: 'vapid t=' + gsJeton(url, box.v) + ', k=' + box.v.pub } });
+      if (r.getResponseCode() >= 300) console.warn('notification ' + r.getResponseCode() + ' ' + r.getContentText().slice(0, 200));
+    } catch (e) { console.warn(String(e)); }
+  });
+}
+function gsJeton(url, v) {
+  const P = PropertiesService.getScriptProperties(), aud = url.match(/^https:\/\/[^/]+/)[0], J = JSON.parse(P.getProperty('jetons') || '{}'), t = Math.floor(Date.now() / 1000);
+  if (J[aud] && J[aud].k === v.pub && J[aud].x > t + 600) return J[aud].j;
+  const enc = o => Utilities.base64EncodeWebSafe(JSON.stringify(o)).replace(/=+$/, ''), corps = enc({ typ: 'JWT', alg: 'ES256' }) + '.' + enc({ aud, exp: t + 43200, sub: 'https://yaya292929.github.io/resell/' });
+  const j = corps + '.' + gsSigner(corps, v.d);
+  J[aud] = { j, k: v.pub, x: t + 43200 }; P.setProperty('jetons', JSON.stringify(J)); return j;
+}
+/* signature ES256 (P-256) : absente de Google Apps Script */
+function gsSigner(texte, d64) {
+  const p = BigInt('0xffffffff00000001000000000000000000000000ffffffffffffffffffffffff'), n = BigInt('0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551');
+  const G = [BigInt('0x6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296'), BigInt('0x4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5')], O = BigInt(0), I = BigInt(1), D = BigInt(2), T = BigInt(3);
+  const mod = (a, m) => ((a % m) + m) % m;
+  const inv = (a, m) => { let [x, y, u, v] = [mod(a, m), m, I, O]; while (x > I) { const q = y / x; [x, y, u, v] = [y % x, x, v - q * u, u]; } return mod(u, m); };
+  const add = (A, B) => { if (!A) return B; if (!B) return A; let l; if (A[0] === B[0]) { if (mod(A[1] + B[1], p) === O) return null; l = mod((T * A[0] * A[0] - T) * inv(D * A[1], p), p); } else l = mod((B[1] - A[1]) * inv(B[0] - A[0], p), p); const x = mod(l * l - A[0] - B[0], p); return [x, mod(l * (A[0] - x) - A[1], p)]; };
+  const mul = k => { let R = null, Q = G; while (k > O) { if (k & I) R = add(R, Q); Q = add(Q, Q); k >>= I; } return R; };
+  const big = b => BigInt('0x' + b.map(x => ((x + 256) % 256).toString(16).padStart(2, '0')).join(''));
+  const oct = v => { const h = v.toString(16).padStart(64, '0'), r = []; for (let i = 0; i < 64; i += 2) { const x = parseInt(h.slice(i, i + 2), 16); r.push(x > 127 ? x - 256 : x); } return r; };
+  const cle = Utilities.base64DecodeWebSafe(d64 + '='.repeat((4 - d64.length % 4) % 4)), d = big(cle), h = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, texte, Utilities.Charset.UTF_8);
+  const k = mod(big(Utilities.computeHmacSha256Signature(h, cle)), n - I) + I, r = mod(mul(k)[0], n), s = mod(inv(k, n) * (big(h) + r * d), n);
+  return Utilities.base64EncodeWebSafe(oct(r).concat(oct(s))).replace(/=+$/, '');
+}
+
 let FOND = null;
 function fondCard() {
   if (!DESK) return '';
@@ -2291,6 +2453,10 @@ dlg.addEventListener('close', () => { if (cloudLater && !dlg.open) { cloudLater 
 window.RS = {
   desk: DESK,
   get db() { return DB; }, set db(v) { DB = v; },
+  boite,
+  mails(L) { mailDigest(L.map(x => ({ ...x, texte: '' }))); cloudRender(); }, // déposés par le script Gmail
+  box(o) { BOXST = { ...BOXST, ...o }; if (view === 'data') cloudRender(); },
+  boxOut: () => boxOut(),
   synced() { LAST = JSON.stringify(DB); if (DESK) pushData(); cloudRender(); },
   cloud(s) {
     const was = CSTATE.email; CSTATE = s;
@@ -2301,7 +2467,10 @@ window.RS = {
 };
 if (CLOUD) setTimeout(() => { if (CSTATE.phase === 'init' && !window.cloudAct) { CSTATE = DESK && localStorage.getItem('resell-cloud-last') ? { phase: 'nocloud', email: '', msg: '' } : { phase: 'out', email: '', msg: 'Connexion impossible : vérifie internet.' }; cloudRender(); } }, 10000);
 render();
-if (!DESK && 'serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js');
+if (!DESK && 'serviceWorker' in navigator && location.protocol !== 'file:') {
+  navigator.serviceWorker.register('sw.js');
+  navigator.serviceWorker.addEventListener('message', e => { if (e.data === 'notifs' && !dlg.open) showNotifs(); });
+}
 
 /* ---------- mises à jour (application de bureau) ---------- */
 const vcmp = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let k = 0; k < Math.max(x.length, y.length); k++) { const d = (x[k] || 0) - (y[k] || 0); if (d) return d; } return 0; };

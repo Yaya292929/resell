@@ -3,7 +3,7 @@
    Un document par article ou commande : { c: 'stock' | 'achats', d: JSON de la ligne, n: ordre, t: date }. */
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js';
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut, GoogleAuthProvider, signInWithPopup, signInWithRedirect } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
-import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, onSnapshot, writeBatch, terminate, clearIndexedDbPersistence } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, onSnapshot, writeBatch, setDoc, terminate, clearIndexedDbPersistence } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 
 const RS = window.RS;
 const fapp = initializeApp(window.FIREBASE_CONFIG);
@@ -41,6 +41,7 @@ function push() {
   for (const c of COLLS) RS.db[c].forEach((r, i) => { const k = keyOf(c, r.id); if (N[k] === undefined) N[k] = rankFor(c, i); });
   for (const [k, v] of Object.entries(L)) { const h = hash(v.j); if (S[k] !== h) { S[k] = h; ops.push(['set', k, { c: v.c, d: v.j, n: N[k], t: Date.now() }]); } }
   for (const k of Object.keys(S)) if (!L[k]) { delete S[k]; delete N[k]; ops.push(['del', k]); }
+  boxWatch();
   if (!ops.length) return;
   store();
   const uid = U.uid, col = collection(fdb, 'users', uid, 'rec');
@@ -53,6 +54,36 @@ function push() {
   }).catch(e => status('err', 'Synchronisation impossible : ' + (e.code || e.message)));
 }
 window.cloudSoon = () => { clearTimeout(timer); timer = setTimeout(push, 800); };
+
+/* 📱 boîte aux lettres du script Gmail : boites/{clé} { uid, j }, mails/{id} { j }, push/etat { j } */
+let boxS = '', boxH = '', boxStop = [], boxT = null, online = false;
+function boxEnd() { boxStop.forEach(f => f()); boxStop = []; boxS = ''; boxH = ''; clearTimeout(boxT); }
+async function boxWatch() {
+  if (!U || !ready || !online) return;
+  const b = RS.boite && RS.boite(); if (!b || !b.s) { if (boxS) boxEnd(); return; }
+  const j = JSON.stringify({ map: b.map || {}, subs: b.subs || {}, v: b.v }), h = b.s + hash(j);
+  if (h === boxH) return;
+  boxH = h; const uid = U.uid;
+  try {
+    await setDoc(doc(fdb, 'boites', b.s), { uid, j });
+    if (!U || U.uid !== uid || boxS === b.s) return;
+    boxStop.forEach(f => f()); boxS = b.s;
+    const lost = e => { RS.box({ err: 'accès refusé' }); boxEnd(); boxT = setTimeout(boxWatch, 6e4); };
+    boxStop = [
+      onSnapshot(collection(fdb, 'boites', b.s, 'mails'), { includeMetadataChanges: true }, snap => { if (!snap.metadata.fromCache && !snap.metadata.hasPendingWrites && snap.size) boxTake(snap.docs); }, lost),
+      onSnapshot(doc(fdb, 'boites', b.s, 'push', 'etat'), d => { try { if (d.exists()) RS.box({ t: JSON.parse(d.data().j).t, err: '' }); } catch (e) {} }, lost)
+    ];
+  } catch (e) { boxH = ''; RS.box({ err: e.code === 'permission-denied' ? 'accès refusé' : 'hors ligne' }); clearTimeout(boxT); boxT = setTimeout(boxWatch, 6e4); }
+}
+const boxDone = new Set();
+async function boxTake(docs) {
+  const N2 = docs.filter(d => !boxDone.has(d.id)); if (!N2.length || !ready) return;
+  const L = [];
+  for (const d of N2) { boxDone.add(d.id); try { L.push({ ...JSON.parse(d.data().j), uid: d.id }); } catch (e) {} }
+  L.sort((a, b) => String(a.date).localeCompare(String(b.date)));
+  RS.mails(L); push(); await pushing; // les données d'abord, le courrier est jeté ensuite
+  const b = writeBatch(fdb); N2.forEach(d => b.delete(d.ref)); b.commit().catch(() => {});
+}
 
 /* première synchro : fusionne ce qui est sur l'appareil et ce qui est en ligne */
 function reconcile(docs) {
@@ -122,9 +153,10 @@ function start(user) {
     if (!ready) { if (RS.desk && snap.metadata.fromCache) return; reconcile(snap.docs); }
     else live(snap);
     status(snap.metadata.fromCache ? 'offline' : 'ok');
+    online = !snap.metadata.fromCache; boxWatch();
   }, e => status('err', 'Synchronisation impossible : ' + (e.code || e.message)));
 }
-function stop() { if (unsub) unsub(); unsub = null; U = null; ready = false; S = {}; N = {}; }
+function stop() { boxEnd(); boxDone.clear(); online = false; if (unsub) unsub(); unsub = null; U = null; ready = false; S = {}; N = {}; }
 
 const FR = { 'auth/invalid-credential': 'Email ou mot de passe incorrect.', 'auth/wrong-password': 'Email ou mot de passe incorrect.', 'auth/user-not-found': 'Email ou mot de passe incorrect.', 'auth/invalid-email': 'Email invalide.', 'auth/missing-password': 'Mot de passe manquant.', 'auth/email-already-in-use': 'Un compte existe déjà avec cet email.', 'auth/weak-password': 'Mot de passe trop court (6 caractères minimum).', 'auth/network-request-failed': 'Pas de connexion internet.', 'auth/too-many-requests': 'Trop d’essais : réessaie plus tard.', 'auth/missing-email': 'Email manquant.', 'auth/popup-closed-by-user': 'Connexion Google annulée.', 'auth/cancelled-popup-request': 'Connexion Google annulée.', 'auth/unauthorized-domain': 'Connexion Google non autorisée sur cette adresse.', 'auth/account-exists-with-different-credential': 'Cet email a déjà un compte avec mot de passe : connecte-toi avec.' };
 window.cloudAct = async (a, email, pass) => {
@@ -140,6 +172,7 @@ window.cloudAct = async (a, email, pass) => {
     else if (a === 'cup') { status('out', 'Création du compte…'); await createUserWithEmailAndPassword(auth, email, pass || ''); }
     else if (a === 'cfg') { await sendPasswordResetEmail(auth, email); status('out', 'Email envoyé à ' + email + '.'); }
     else if (a === 'cout') {
+      if (!RS.desk) { try { await RS.boxOut(); } catch (e) {} push(); if (online) await boxWatch(); }
       await pushing; stop(); localStorage.removeItem('resell-cloud-last'); await signOut(auth);
       if (!RS.desk) { await terminate(fdb); await clearIndexedDbPersistence(fdb).catch(() => {}); location.reload(); }
     }
