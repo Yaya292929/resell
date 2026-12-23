@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '1.59';
+const VERSION = '1.60';
 // ---------- Données ----------
 const KEY = 'resell-data-v1';
 let DB = { stock: [], achats: [], frais: [], cfg: [] };
@@ -1613,18 +1613,22 @@ const mailTrack = m => { const t = m.objet + '\n' + m.texte, x = t.match(/num[é
 const mailPrice = m => { const x = (m.texte.match(/(\d{1,4}[.,]\d{2})\s?€/) || m.texte.match(/€\s?(\d{1,4}[.,]\d{2})/) || [])[1]; return x ? num(x) : 0; };
 const mailTitle = m => { const t = m.objet + '\n' + m.texte, x = t.match(/D[ée]tails de la commande\s+(.+?)\s+\d{1,4}[.,]\d{2}\s?€/i) || t.match(/a achet[ée]\s+(.+?)\s+\d{1,4}[.,]\d{2}\s?€/i) || t.match(/Nouvelle offre pour\s+(.+?)$/im) || t.match(/te propose d.acheter\s+(.+?)(?:\s+(?:pour|à)\s+\d|\s+\d{1,4}[.,]\d{2}|$)/im) || t.match(/(?:ajouté|a ajouté)\s+(?:ton article\s+)?[«"]?(.+?)[»"]?\s+(?:à|a|dans)\s+ses favoris/i) || t.match(/La vente de\s+(.+?)\s+a [ée]t[ée] r[ée]alis[ée]e/i) || t.match(/livraison est estim[ée]e .{0,40}? pour\s+(.+?)\.(?:\s|$)/i) || t.match(/(?:Commande mise à jour pour|Étiquette d.expédition)\s+(.+?)(?:\s+[-–]\s+à utiliser|$)/im); return x ? x[1].replace(/\s*(\.\.\.|…)\s*$/, '').replace(/^[«"\s\u00a0]+|[»"\s\u00a0]+$/g, '').trim() : ''; };
 function mailItem(m, kind, acc) {
-  const ttl = mailTitle(m), T = ' ' + fold(ttl || (m.objet + ' ' + m.texte)).replace(/[^a-z0-9]+/g, ' ') + ' ';
+  const ttl = m.titre || mailTitle(m), T = ' ' + fold(ttl || (m.objet + ' ' + m.texte)).replace(/[^a-z0-9]+/g, ' ') + ' ';
   const md = (m.date || today()).slice(0, 10);
-  const pool = DB.stock.filter(s => kind === 'vendu' ? s.status === 'stock' && (!acc || !(s.acc || []).length || s.acc.includes(acc)) : s.status === 'vendu' && (kind === 'hist' || s.ship !== 'l') && (!acc || !s.soldAcc || s.soldAcc === acc) && s.soldDate && s.soldDate <= md && daysBetween(s.soldDate, md) <= 30);
+  const pool = DB.stock.filter(s => kind === 'vendu' ? s.status === 'stock' && (!acc || !(s.acc || []).length || s.acc.includes(acc)) : s.status === 'vendu' && (kind !== 'suivi' || s.ship !== 'l') && (!acc || !s.soldAcc || s.soldAcc === acc) && s.soldDate && s.soldDate <= md && daysBetween(s.soldDate, md) <= 30);
+  const tw = ttl ? new Set(T.split(' ').filter(w => w.length >= 3 && w !== 'taille')).size : 0;
   let best = null, bs = 0, tie = false, ties = [];
   for (const s of pool) {
     const words = [...new Set(fold([s.brand, baseModel(s.model) || s.model, s.type].join(' ')).replace(/[^a-z0-9]+/g, ' ').split(' ').filter(w => w.length >= 3))];
     let sc = words.filter(w => T.includes(' ' + w + ' ')).length;
+    // envoi, livraison, fin : le nom doit vraiment correspondre (pas seulement la marque et la couleur)
+    if (kind !== 'vendu' && !(s.code && T.includes(' ' + fold(s.code) + ' ')) && sc < 0.6 * Math.min(words.length, tw || words.length)) continue;
     const z = fold(sizeOf(s)); if (z && T.includes(' ' + z + ' ')) sc += 0.5;
     if (s.code && T.includes(' ' + fold(s.code) + ' ')) sc += 5;
     if (sc > bs) { bs = sc; best = s; tie = false; ties = [s]; } else if (sc === bs && sc > 0) { tie = true; ties.push(s); }
   }
-  if (tie && ties.every(x => grpKey(x) === grpKey(best) && sizeOf(x) === sizeOf(best))) { tie = false; if (kind === 'vendu') best = ties.find(x => x.online && acc && (x.acc || []).includes(acc)) || ties.find(x => x.online) || best; } // exemplaires identiques : celui en ligne
+  if (tie && ties.every(x => grpKey(x) === grpKey(best) && sizeOf(x) === sizeOf(best))) { tie = false; if (kind === 'vendu') best = ties.find(x => x.online && acc && (x.acc || []).includes(acc)) || ties.find(x => x.online) || best;
+    const ord = { envoye: [0, 1, 2, 3], livre: [1, 0, 2, 3], fini: [2, 1, 0, 3] }[kind]; if (ord) best = ties.slice().sort((x, y) => ord.indexOf(STG(x)) - ord.indexOf(STG(y)))[0]; } // exemplaires identiques : celui en ligne, ou celui qui attend cette étape
   if (tie && kind !== 'vendu') { ties.sort((x, y) => (y.soldDate || '').localeCompare(x.soldDate || '')); if (ties[0].soldDate !== ties[1].soldDate) { best = ties[0]; tie = false; } } // envoi / livraison : la vente la plus récente
   return bs >= 2 && !tie ? best : null;
 }
@@ -1641,7 +1645,7 @@ function mailDigest(list, quiet) { // quiet : relecture → remplit seulement l�
   for (const m of list) {
     for (const a of m.to || []) if (!MAILADDR.includes(a)) MAILADDR.push(a);
     const kind = mailType(m), acc = mailAcc(m), price = mailPrice(m);
-    const it = kind && kind !== 'relais' && kind !== 'etiquette' && kind !== 'perso' ? mailItem(m, kind === 'vendu' || kind === 'offre' || kind === 'favori' ? 'vendu' : 'suivi', acc) : null;
+    const it = kind && kind !== 'relais' && kind !== 'etiquette' && kind !== 'perso' ? mailItem(m, kind === 'vendu' || kind === 'offre' || kind === 'favori' ? 'vendu' : kind === 'annule' ? 'suivi' : kind, acc) : null;
     const recent = m.date && Date.now() - Date.parse(m.date) < 6 * 3600e3;
     if ((kind === 'offre' || kind === 'favori') && it && !(it.mu || []).includes(m.uid)) {
       it.mu = (it.mu || []).concat([m.uid]).slice(-30);
@@ -1734,8 +1738,20 @@ function favFix() { // ❤/💬 tombés sur un exemplaire hors ligne → l’exe
   }
   return ch;
 }
+/* étape donnée au mauvais article par un e-mail (avant la 1.60) : on l'annule et on la remet sur le bon */
+function ntRepair() {
+  const F = { envoye: 'shipDate', livre: 'delivered', fini: 'fini' }; let ch = false;
+  for (const x of ntList()) {
+    if (!F[x.k] || !x.item || !x.ap) continue;
+    const old = DB.stock.find(y => y.id === x.item), it = mailItem({ objet: x.o, texte: '', titre: x.o, date: x.d, to: [] }, x.k, x.acc);
+    if (!old || !it || it === old || (grpKey(it) === grpKey(old) && sizeOf(it) === sizeOf(old))) continue;
+    if (old[F[x.k]] === (x.d || '').slice(0, 10)) { delete old[F[x.k]]; if (old.status === 'vendu') old.ship = old.fini || old.delivered ? 'l' : old.shipDate ? 'e' : 'a'; }
+    x.item = it.id; x.ap = false; ch = true;
+  }
+  return ch;
+}
 function ntApply() {
-  const K = { envoye: 1, livre: 2, fini: 3 }; let ch = false;
+  const K = { envoye: 1, livre: 2, fini: 3 }; let ch = DESK && ntRepair();
   for (const x of ntList()) {
     if (x.ap || !K[x.k] || !x.item) continue;
     const s = DB.stock.find(y => y.id === x.item), d = (x.d || '').slice(0, 10);
@@ -1755,7 +1771,7 @@ function ntBadge() {
 const ntWhen = iso => { const d = new Date(iso), hm = d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }), j = d.toDateString() === new Date().toDateString() ? 'aujourd’hui' : d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' }); return j + ' ' + hm; };
 function showNotifs() {
   const L = ntList(), seen = ntSeen(); let f = '', fixed = false;
-  L.forEach(x => { if (x.item || x.k === 'vendu' || x.k === 'annule') return; const it = mailItem({ objet: x.o, texte: '', date: x.d, to: [] }, x.k === 'offre' || x.k === 'favori' ? 'vendu' : 'hist', x.acc); if (it) { x.item = it.id; fixed = true; } });
+  L.forEach(x => { if (x.item || x.k === 'vendu' || x.k === 'annule') return; const it = mailItem({ objet: x.o, texte: '', titre: x.o, date: x.d, to: [] }, x.k === 'offre' || x.k === 'favori' ? 'vendu' : 'hist', x.acc); if (it) { x.item = it.id; fixed = true; } });
   if (fixed) save(true);
   dlg.innerHTML = `<div><h3 style="margin:0 0 8px">🔔 Notifications</h3><div class="chips" id="ntf">${[['', 'Tout'], ['favori', '❤️'], ['offre', '💬'], ['vendu', '💰'], ['envoye', '📦'], ['livre', '✅']].map(([k, l]) => `<span class="chip${k ? '' : ' on'}" data-ntk="${k}">${l}</span>`).join('')}</div><div id="ntl" style="margin-top:6px"></div><div class="btns"><button type="button" class="b sec" id="cx">Fermer</button></div></div>`;
   const run = () => {
@@ -1814,7 +1830,7 @@ function formVintedMail() {
   const go = () => {
     const txt = $('#vmTxt').value.trim(); if (!txt) return;
     const lines = txt.split(/\r?\n/), m = { objet: (lines.find(l => /vend|livr|envoy|termin|colis|commande|sold/i.test(l)) || lines[0] || '').slice(0, 200), texte: txt, to: [] };
-    const kind = mailType(m), acc = $('#vmAcc') ? $('#vmAcc').value : '', price = mailPrice(m), it = kind ? mailItem(m, kind === 'vendu' ? 'vendu' : 'suivi', acc) : null, box = $('#vmRes');
+    const kind = mailType(m), acc = $('#vmAcc') ? $('#vmAcc').value : '', price = mailPrice(m), it = kind ? mailItem(m, kind === 'annule' ? 'suivi' : kind, acc) : null, box = $('#vmRes');
     box.hidden = false;
     if (!kind) { box.innerHTML = 'Type d’e-mail non reconnu.'; return; }
     if (kind === 'relais' || kind === 'etiquette') { box.innerHTML = `<b>${MTYPE[kind]}</b> · rien à faire`; return; }
