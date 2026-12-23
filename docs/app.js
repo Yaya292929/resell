@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '1.64';
+const VERSION = '1.65';
 // ---------- Données ----------
 const KEY = 'resell-data-v1';
 let DB = { stock: [], achats: [], frais: [], cfg: [] };
@@ -212,7 +212,7 @@ function vStock() {
   <div class="bar"><input id="q" type="search" placeholder="Rechercher : nom, taille, couleur, n° de commande…" value="${esc(q)}"></div>
   ${sortBar('stock', STOCK_SORTS)}
   ${lotBar()}
-  <div class="chips"><span class="chl">Statut</span>${chip('fStatus', '', 'Tous')}${chip('fStatus', 'stock', 'En stock')}${chip('fStatus', 'attente', '🚚 En attente')}${chip('fStatus', 'dort', '💤 +30 j')}${chip('fStatus', 'aposter', '📣 À poster')}${chip('fStatus', 'enligne', '🟢 En ligne')}${chip('fStatus', 'vendu', 'Vendu')}${DB.stock.some(x => x.ship === 'a') ? chip('fStatus', 'aexp', '📦 À expédier') : ''}${chip('fStatus', 'retourne', 'Retourné')}${DB.stock.some(x => x.status === 'retire') ? chip('fStatus', 'retire', '🚫 Retiré') : ''}
+  <div class="chips"><span class="chl">Statut</span>${chip('fStatus', '', 'Tous')}${chip('fStatus', 'stock', 'En stock')}${chip('fStatus', 'attente', '🚚 En attente')}${chip('fStatus', 'dort', '💤 +30 j')}${chip('fStatus', 'aposter', '📣 À poster')}${chip('fStatus', 'enligne', '🟢 En ligne')}${chip('fStatus', 'vendu', 'Vendu')}${DB.stock.some(x => x.ship === 'a') ? chip('fStatus', 'aexp', '📦 À expédier') : ''}${DB.stock.some(aRecevoir) ? chip('fStatus', 'arecevoir', '💶 À recevoir') : ''}${chip('fStatus', 'retourne', 'Retourné')}${DB.stock.some(x => x.status === 'retire') ? chip('fStatus', 'retire', '🚫 Retiré') : ''}
   </div>
   <div class="chips"><select id="fBrandSel" class="selchip"><option value="">Toutes les marques</option>${brands.map(b => `<option${fBrand === b ? ' selected' : ''}>${esc(b)}</option>`).join('')}</select>${names.length ? `<select id="fAccSel" class="selchip"><option value="">Tous les comptes</option>${names.map(n => `<option${fAcc === n ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>` : ''}<span class="chip ${GRP ? 'on' : ''}" data-grp="1">🗂️ Regroupé</span><span class="chip ${GRP ? '' : 'on'}" data-grp="0">Un par un</span><span class="chip ${VIT && !LIST ? 'on' : ''}" data-vit="1">🖼️ Vitrine</span><span class="chip ${LIST ? 'on' : ''}" data-list="1">📋 Liste</span></div>` + (list.length ? stockList(list, pcard) : '<div class="empty">Aucun article.<br>Appuie sur + pour en ajouter.</div>');
 }
@@ -2148,9 +2148,10 @@ function vAccueil() {
   const dort = inStock.filter(s => ageDays(s) >= 30).sort((a, b) => ageDays(b) - ageDays(a));
   const reste = DB.achats.reduce((t, a) => t + calcAchat(a).reste, 0), perdu = DB.achats.reduce((t, a) => t + (calcAchat(a).perdu || 0), 0);
   const pot = inStock.reduce((t, s) => t + prixConseille(s) * (s.qty || 1), 0);
+  const du = DB.stock.filter(aRecevoir), duT = du.reduce((t, s) => t + num(s.real) * (s.qty || 1), 0);
   const recent = DB.stock.filter(s => s.status === 'vendu' && s.soldDate).sort((a, b) => b.soldDate.localeCompare(a.soldDate)).slice(0, 5);
   const artRow = (s, right, sub) => `<div class="res" data-os="${s.id}">${okPhoto(s.photo) ? `<img class="thumb sm" src="${s.photo}" alt="">` : ''}<div class="row"><span>${s.code ? `<span class="pcode" style="float:none;margin-right:6px">${esc(s.code)}</span>` : ''}<b>${esc(s.brand)}</b> · ${esc(artName(s))}${s.size ? ' · ' + esc(s.size) : ''}</span>${right}</div>${sub ? `<div class="s">${sub}</div>` : ''}</div>`;
-  const H = { kpis: `<div class="kpis k4"><div><small>En stock</small><b>${qte(inStock)}</b><div class="s" style="font-size:11px">≈ ${eur(pot)}</div></div><div class="kgo" data-gsf="attente|"><small>🚚 En attente</small><b>${qte(att)}</b><div class="s" style="font-size:11px">de livraison</div></div><div><small>Remb. en attente</small><b class="${reste > 0 ? 'neg' : ''}">${eur(reste)}</b>${perdu ? `<div class="s" style="font-size:11px">perdu ${eur(perdu)}</div>` : ''}</div><div><small>En ligne</small><b class="acc">${qte(inStock.filter(s => s.online))}</b><div class="s" style="font-size:11px">sur ${qte(inStock)}</div></div></div>`,
+  const H = { kpis: `<div class="kpis k4"><div><small>En stock</small><b>${qte(inStock)}</b><div class="s" style="font-size:11px">≈ ${eur(pot)}</div></div><div class="kgo" data-gsf="attente|"><small>🚚 En attente</small><b>${qte(att)}</b><div class="s" style="font-size:11px">de livraison</div></div><div><small>Remb. en attente</small><b class="${reste > 0 ? 'neg' : ''}">${eur(reste)}</b>${perdu ? `<div class="s" style="font-size:11px">perdu ${eur(perdu)}</div>` : ''}</div><div><small>En ligne</small><b class="acc">${qte(inStock.filter(s => s.online))}</b><div class="s" style="font-size:11px">sur ${qte(inStock)}</div></div><div class="kgo" data-gsf="arecevoir|" style="grid-column:1/-1;display:flex;justify-content:space-between;align-items:center"><span><small>💶 À recevoir de Vinted</small><span class="s" style="font-size:11px">${du.length ? `${qte(du)} vente${qte(du) > 1 ? 's' : ''} en cours` : 'Aucune vente en cours'}</span></span><b class="${duT > 0 ? 'pos' : ''}">${eur(duT)}</b></div></div>`,
   shortcuts: shortcutsCard(), todo: todoCard(), tip: tipCard(), week: weekCard(), carousel: carouselCard(),
   alerts: alertsCard(), ship: shipCard(), remove: removeCard(), drop: dropCard(), post: postCard(), goal: goalCard(),
   att: (att.length ? `<div class="card"><h3>🚚 En attente de livraison (${qte(att)})</h3>${[...new Set(att.map(s => s.orderId))].map(oid => { const o = DB.achats.find(a => a.id === oid); const n = att.filter(s => s.orderId === oid).length; return o ? `<div class="res" data-oa="${o.id}"><div class="row"><span><b>${esc(o.site)}</b>${o.num ? ' · ' + esc(o.num) : ''} · ${dfr(o.date)}</span><span>${n} article${n > 1 ? 's' : ''}</span></div></div>` : ''; }).join('')}</div>` : ''),
@@ -2180,7 +2181,10 @@ function notifyAlerts(force) {
 if (canNotif()) { setTimeout(() => { notifyAlerts(false); notifyPost(); notifyRemove(); }, 8000); setInterval(() => { notifyAlerts(false); notifyPost(); notifyRemove(); }, 3600 * 1000); }
 
 /* ---------- en ligne sur Vinted, baisse de prix ---------- */
+/* vente dont Vinted n'a pas encore versé l'argent : jusqu'à « Finalisé », ou 5 jours après la livraison si l'e-mail de fin n'est pas arrivé */
+const aRecevoir = s => s.status === 'vendu' && !s.fini && (s.ship === 'a' || s.ship === 'e' || (s.ship === 'l' && !!s.delivered && daysBetween(s.delivered, today()) < 5));
 function statusMatch(s, f) {
+  if (f === 'arecevoir') return aRecevoir(s);
   if (f === 'dort') return s.status === 'stock' && ageDays(s) >= 30;
   if (f === 'aposter') return s.status === 'stock' && !s.online;
   if (f === 'enligne') return s.status === 'stock' && !!s.online;
