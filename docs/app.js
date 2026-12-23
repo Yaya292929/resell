@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '1.63';
+const VERSION = '1.64';
 // ---------- Données ----------
 const KEY = 'resell-data-v1';
 let DB = { stock: [], achats: [], frais: [], cfg: [] };
@@ -1654,7 +1654,8 @@ function mailDigest(list, quiet) { // quiet : relecture → remplit seulement l�
     if (!quiet && nd && NTI[kind] && ((nd.K || []).includes(key) || ntList().some(x => x.k === kind && Date.parse(x.d) === Date.parse(m.date) && x.o === ntObj(m)))) continue; // déjà traité par l'autre appareil
     const it = kind && kind !== 'relais' && kind !== 'etiquette' && kind !== 'perso' ? mailItem(m, kind === 'vendu' || kind === 'offre' || kind === 'favori' ? 'vendu' : kind === 'annule' ? 'suivi' : kind, acc) : null;
     const recent = m.date && Date.now() - Date.parse(m.date) < 6 * 3600e3;
-    if ((kind === 'offre' || kind === 'favori') && it && !(it.mu || []).includes(m.uid) && !(it.mu || []).includes(key)) {
+    const known = ntList().some(x => x.u === m.uid || x.u === key); // déjà compté
+    if ((kind === 'offre' || kind === 'favori') && it && !known && !(it.mu || []).includes(m.uid) && !(it.mu || []).includes(key)) {
       it.mu = (it.mu || []).concat([key]).slice(-30);
       if (kind === 'favori') it.favs = (it.favs || 0) + 1;
       else it.offers = (it.offers || []).concat([{ d: (m.date || today()).slice(0, 10), p: price }]).slice(-15);
@@ -1689,7 +1690,7 @@ function mailStart() {
   pushMap();
   setTimeout(() => { const f = favFix(); if (ntApply() || f) { save(true); if (!dlg.open) render(); } }, 16000);
   setTimeout(() => { const old = lsj('resell-mailsug', []); if (old.length) { old.forEach(o => { if (!sugHas(o.uid)) sugAdd(o); }); localStorage.removeItem('resell-mailsug'); save(true); } }, 15000);
-  mailApi('/mail/etat').then(st => { MAILST = st; if (st.branche) { const fill = !ntDoc() && !localStorage.getItem('resell-ntfill'); if (fill) localStorage.setItem('resell-ntfill', '1'); setTimeout(() => mailRelever(false, fill), 25000); setInterval(() => mailRelever(false), 2 * 3600e3); } }).catch(() => {});
+  mailApi('/mail/etat').then(st => { MAILST = st; if (st.branche) { const fill = !ntDoc() && !localStorage.getItem('resell-ntfill'); if (fill) localStorage.setItem('resell-ntfill', '1'); const accs = !localStorage.getItem('resell-accfix') && Object.keys(MAILMAP).length > 0; setTimeout(() => mailRelever(false, fill || accs).then(() => { if (accs && !MAILST.erreur) localStorage.setItem('resell-accfix', '1'); }), 25000); setInterval(() => mailRelever(false), 2 * 3600e3); } }).catch(() => {});
 }
 /* suggestions dans « À faire » */
 function mailTodos() {
@@ -1726,11 +1727,11 @@ function ntAdd(m, kind, it, acc, price) {
   let d = ntDoc(); if (!d) { d = { id: 'notifs', L: [] }; DB.cfg = (DB.cfg || []).concat([d]); }
   if (!Array.isArray(d.L)) d.L = [];
   const key = mailKey(m); if (!(d.K || []).includes(key)) { d.K = (d.K || []).concat([key]).slice(-200); CHANGED = true; }
-  if (d.L.some(x => x.u === m.uid || x.u === key)) return;
+  const old = d.L.find(x => x.u === m.uid || x.u === key); if (old) { if (acc && !old.acc) { old.acc = acc; CHANGED = true; } return; }
   const t = Date.parse(m.date || ''), iso = new Date(isNaN(t) ? Date.now() : t).toISOString();
   const same = it && kind !== 'offre' && kind !== 'favori' && d.L.find(x => x.item === it.id && x.k === kind && Math.abs(Date.parse(x.d) - Date.parse(iso)) < 3 * 864e5);
   const tr = kind !== 'envoye' ? null : m.kind !== undefined ? m.tr : mailTrack(m);
-  if (same) { if (price && !same.p) { same.p = price; CHANGED = true; } if (tr && !same.tr) { same.tr = tr.n; same.ca = tr.c; same.ap = false; CHANGED = true; } return; } // même colis, plusieurs e-mails
+  if (same) { if (acc && !same.acc) { same.acc = acc; CHANGED = true; } if (price && !same.p) { same.p = price; CHANGED = true; } if (tr && !same.tr) { same.tr = tr.n; same.ca = tr.c; same.ap = false; CHANGED = true; } return; } // même colis, plusieurs e-mails
   d.L.push({ u: key, k: kind, d: iso, acc: acc || '', item: it ? it.id : '', p: price || 0, o: ntObj(m), ...(tr ? { tr: tr.n, ca: tr.c } : {}) });
   d.L.sort((a, b) => b.d.localeCompare(a.d)); d.L = d.L.slice(0, 60); CHANGED = true;
 }
