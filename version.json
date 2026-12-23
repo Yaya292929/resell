@@ -1,6 +1,6 @@
 {
-  "version": "1.62",
-  "sha256": "ee36db9276ac60b117d6fbf3a5b09e3af6afbe87c2c79364e76d32cabe6c4c73",
-  "signature": "eWGgXnGsuoIdglAFpNySt6OYq8PWJxLhTgMStnO2scQJ2stdjLd9fn2AfHWtHuZ5tO+MeJlfkGsR7HpH1/tvIt7M1k8aTj4U2XbY3RHRdM6S413hMmXaebGaUMBzdOpdFS7tyLCAm8JqhXM7NjpOg+91nV5UGHAg54l6ztgm4MxXdUFTghKEDacwJ0si8/+9WsNAPjzJfg6WqmYXxALlKtkChLJJwhwQiOZXZL90rUwGEnbsp7NLrGNh5RLcgnw/UFbOvL/6bXZAFHA1+Tg6ltzSsYa/Ny/rdXlvxNt7UGJXKflKwxauNiF3i0NrCyjCb/6LVfVYk+THHCusHcVrwRkwlyAWzwgNMpsCv8r6KzB7ytvDonwCSeZstn9V2GdJRYu+rLj4H8pFCtPdGTYkVOVy1gxw4ufSZ6nGvHFtRV5OM1b7Y+O6u5PyRQyKX2nQXZ3sVd7vlQPSY5RRbZt0iTFZUkVGPzZlCFZK9tz73U+K3xdGq5Oirs+jMNSaD0zq",
-  "notes": "Notifications en direct sur le téléphone, même PC éteint"
+  "version": "1.63",
+  "sha256": "3659a70ed699db4ef41bb356e2e50b5f235cca7342a2a375a4b9377440d48eef",
+  "signature": "cyjXtxRfVoNWuel/VCpHUUtTQMwWT5xBaS2PaBPbIVAiCAg5Ums2C0QfynXK0lB5mVk7/RNC7EuNC2qKHlRwA+USMWC55iDjWm3uZ/HoWiEzZG8GCVxBVsguug8JSUpIr9VznfoQQwLg9YCZmZ3DxCpCznfpgfMe0KrRWv7XA8mWEy8XBvVH6KUQE79F+oqF9jxEEtjJXSS+GAj8OsYCJTv9/Cwp48KRgI1ERYfmUvXsisDWuHIdMEynGx/Yg3I61aAMIsqWKpUKgpIBQHwBbCQoAWFNo9kNHH020XsE7wDKwSdo8aF70CA+gNFBjlcplwp7pHtE57C7gDLPSm6S1CDbzhqXd9NCmtfYpyYzGwdaNVvu39chYBFGvcCcY05GxqPxJPdhzHSsF36ZC+AncyIIEkatToGrqzqDg4cFJTy1QAPfApZJLDcM242w3UYhwFtnxy3GtDrCQoQRfLujag+fi5N/kWz3SMnV7aKa1THGCS3iMV/tXFIRiPjp0GoS",
+  "notes": "Croix pour fermer en haut des notifications et de la recherche"
 }
