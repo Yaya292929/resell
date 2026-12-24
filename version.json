@@ -1,6 +1,6 @@
 {
-  "version": "1.67",
-  "sha256": "8af4cc26e54068ce989ea75986cd1301995ba823619e99964da8b9598d1ab0d4",
-  "signature": "M+yph9iFO+JbDVWYNZzoVTVRHnWispfBqgyBiUJsdVJwEgTE+WI+PCXAN6UZCh4mG2A/X/21HOoJ7IIUpPaiiqjjW0axPerSCkZ1Y3Pdo2EDk+Ps174qBoQ7GbqgaPbkNd6Hx567ZD4vyHe1gnrgmwAL1C184tid/iSVvhVFWQvtHdyIKNn6z1cOySUgWS882ppEaV05+Ep3u2HbHQzRFRIN/Ji4U65g3E4fzSoAXj8zoLDaG9G2YvSdHINLWdpO73Iv3OAs0NUwT0wvOA5xQ2oyB2WkBSOMcoebcevsVuhVBQj6bA3C0N+mxObDr2BZXNHKaAqqpM8G3QM9Y94NkG9ocT3i15pxDkrHDh5bIFdieLEAraXphyfW/tXZ7/pOubOYnfhnCh4wLpK7iVMTOnhCXU92Q7UslFYrlvG0GCerW4svLuzovAFHbG5NpPDlVzo4San/h747JlR14xLR4LNLOrN0F3Y63SNEAx0g3iyne/BbLCfrQyjYPXOwK95d",
-  "notes": "Resell s'ouvre toujours dans le même profil Chrome : plus besoin de se reconnecter après avoir utilisé un autre compte Google."
+  "version": "1.68",
+  "sha256": "a31515280cae19366e816b494b359e80a86782f161d09c6a8228ee18ea374b52",
+  "signature": "YJ53xOBgyH05nZznjAx0H5xdM/nnDhSme+P19GoV2m6G7TOpY4Qsyvn1vRURN/39oPvyflTpR2dGzPUkKp3CAHXcGFXDZinwDkI9ZqSo4bX4T5/XlfUbOtVWT5qb5FVf3s+eTuw6KHO5KpXf0OcC/S8utUrLnBq+BqmgThqm3AVjiLlwh0CLmRHQ4XshAqFn+coGRcGPEFx85AMXGo0JHul92wNfOyaWa5Da+Nx0ImTUSrN4RESAgkPTagRRxz8w3Iypkhc+gSD/mQWaW5vAoLN+gb3cfbB02m+gI1Cv0chrMPv5WnL2VRZUkKHykwLSvfpBRvJUUAXOCWy7hDt2jjJbT23E6lLYZaraiyp4ulfvowA+N1UhT5fscmjrbTXOkVrQ4Ni4UXRKS+ZVzwA/IAJpBaf0gT8Urh2grFFfUv+iLFGmPYJ+MKB5fqtcit8ikKlFMAt8NqH3TbiKrvSq5fAUtvSA2CHa9Z0Mo9C9vjS49UHhRz68lQRPfnAT7i7p",
+  "notes": "Notifications pour tous les e-mails Vinted : point relais, bordereau, virement, message, évaluation, tes achats"
 }
