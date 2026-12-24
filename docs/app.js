@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '1.68';
+const VERSION = '1.69';
 // ---------- Données ----------
 const KEY = 'resell-data-v1';
 let DB = { stock: [], achats: [], frais: [], cfg: [] };
@@ -1834,6 +1834,15 @@ async function boxSub() {
   await boxCache(b);
   const x = boite() || b; x.subs = x.subs || {}; if (x.subs[boxDev()] !== sub.endpoint) { x.subs[boxDev()] = sub.endpoint; save(true); }
 }
+/* l'abonnement d'un téléphone peut être annulé par Android ou Chrome sans prévenir : vérifié et refait à chaque ouverture */
+let BOXCHK = 0;
+async function boxCheck() {
+  if (BOXBUSY || !boxOn() || Date.now() - BOXCHK < 6e4) return;
+  BOXCHK = Date.now(); BOXBUSY = true;
+  try { await boxSub(); } catch (e) { BOXCHK = 0; console.warn('abonnement', e); }
+  finally { BOXBUSY = false; }
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) boxCheck(); });
 async function boxAct(a) {
   if (a === 'boxTuto') { const d = $('#boxTuto'); if (d) d.open = true; return; }
   if (BOXBUSY) return; BOXBUSY = true;
@@ -2468,7 +2477,7 @@ window.RS = {
   get db() { return DB; }, set db(v) { DB = v; },
   boite,
   mails(L) { mailDigest(L.map(x => ({ ...x, texte: '' }))); cloudRender(); }, // déposés par le script Gmail
-  box(o) { BOXST = { ...BOXST, ...o }; if (view === 'data') cloudRender(); },
+  box(o) { BOXST = { ...BOXST, ...o }; if (o.t) boxCheck(); if (view === 'data') cloudRender(); },
   boxOut: () => boxOut(),
   synced() { LAST = JSON.stringify(DB); if (DESK) pushData(); cloudRender(); },
   cloud(s) {
