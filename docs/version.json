@@ -1,4 +1,4 @@
 {
-  "version": "1.67",
-  "notes": "Resell s'ouvre toujours dans le même profil Chrome : plus besoin de se reconnecter après avoir utilisé un autre compte Google."
+  "version": "1.68",
+  "notes": "Notifications pour tous les e-mails Vinted : point relais, bordereau, virement, message, évaluation, tes achats"
 }
