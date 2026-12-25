@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '1.69';
+const VERSION = '1.70';
 // ---------- Données ----------
 const KEY = 'resell-data-v1';
 let DB = { stock: [], achats: [], frais: [], cfg: [] };
@@ -1621,8 +1621,14 @@ const mailAcc = m => { const M = { ...((boite() || {}).map || {}), ...MAILMAP };
 const mailKey = m => { const t = Date.parse(m.date || ''); if (isNaN(t)) return String(m.uid || ''); const s = fold(m.objet).replace(/[^a-z0-9]/g, '').slice(0, 100); let h = 7; for (let i = 0; i < s.length; i++) h = (Math.imul(h, 31) + s.charCodeAt(i)) >>> 0; return 'g' + Math.floor(t / 1000).toString(36) + h.toString(36); };
 const mailTrack = m => { const t = m.objet + '\n' + m.texte, x = t.match(/num[ée]ro de suivi\s*:?\s*([A-Z0-9]{8,30})/i) || m.objet.match(/#\s?([A-Z0-9]{10,30})\b/i); if (!x) return null; const f = fold(t); return { n: x[1], c: /vinted go/.test(f) ? 'vintedgo' : /mondial relay/.test(f) ? 'mondialrelay' : /chronopost/.test(f) ? 'chronopost' : /colissimo|la poste/.test(f) ? 'colissimo' : guessCarrier(x[1]) }; };
 const mailPrice = m => { const x = (m.texte.match(/(\d{1,4}[.,]\d{2})\s?€/) || m.texte.match(/€\s?(\d{1,4}[.,]\d{2})/) || [])[1]; return x ? num(x) : 0; };
-const mailTitle = m => { const t = m.objet + '\n' + m.texte, x = m.objet.match(/^(.+?) shipping label\b/i) || m.objet.match(/^Nouveau message à propos de\s+(.+)$/i) || t.match(/D[ée]tails de la commande\s+(.+?)\s+\d{1,4}[.,]\d{2}\s?€/i) || t.match(/a achet[ée]\s+(.+?)\s+\d{1,4}[.,]\d{2}\s?€/i) || t.match(/Nouvelle offre pour\s+(.+?)$/im) || t.match(/te propose d.acheter\s+(.+?)(?:\s+(?:pour|à)\s+\d|\s+\d{1,4}[.,]\d{2}|$)/im) || t.match(/(?:ajouté|a ajouté)\s+(?:ton article\s+)?[«"]?(.+?)[»"]?\s+(?:à|a|dans)\s+ses favoris/i) || t.match(/La vente de\s+(.+?)\s+a [ée]t[ée] r[ée]alis[ée]e/i) || t.match(/livraison est estim[ée]e .{0,40}? pour\s+(.+?)\.(?:\s|$)/i) || t.match(/(?:Commande mise à jour pour|Étiquette d.expédition)\s+(.+?)(?:\s+[-–]\s+à utiliser|$)/im); return x ? x[1].replace(/\s*(\.\.\.|…)\s*$/, '').replace(/^[«"\s\u00a0]+|[»"\s\u00a0]+$/g, '').trim() : ''; };
+const mailTitle = m => { const t = m.objet + '\n' + m.texte, x = m.objet.match(/^(.+?) shipping label\b/i) || m.objet.match(/^Nouveau message à propos de\s+(.+)$/i) || t.match(/D[ée]tails de la commande\s+(.+?)\s+\d{1,4}[.,]\d{2}\s?€/i) || t.match(/a achet[ée]\s+(.+?)\s+\d{1,4}[.,]\d{2}\s?€/i) || t.match(/Nouvelle offre pour\s+(.+?)$/im) || t.match(/te propose d.acheter\s+(.+?)(?:\s+(?:pour|à)\s+\d|\s+\d{1,4}[.,]\d{2}|$)/im) || t.match(/(?:ajouté|a ajouté)\s+(?:ton article\s+)?[«"]?(.+?)[»"]?\s+(?:à|a|dans)\s+ses favoris/i) || t.replace(/\s+/g, ' ').match(/La vente de (.{2,200}?) a [ée]t[ée] r[ée]alis[ée]e/i) || t.match(/livraison est estim[ée]e .{0,40}? pour\s+(.+?)\.(?:\s|$)/i) || t.match(/(?:Commande mise à jour pour|Étiquette d.expédition)\s+(.+?)(?:\s+[-–]\s+à utiliser|$)/im); return x ? x[1].replace(/\s*(\.\.\.|…)\s*$/, '').replace(/^[«"\s\u00a0]+|[»"\s\u00a0]+$/g, '').trim() : ''; };
+const SANSNOM = /^\W*(la )?transaction est finalisee\W*$/;
 function mailItem(m, kind, acc) {
+  if (kind === 'fini' && SANSNOM.test(fold(m.titre || mailTitle(m) || m.objet))) { // nom absent de l'e-mail : la seule vente en cours de ce compte à ce prix
+    const p = m.prix !== undefined ? num(m.prix) : mailPrice(m), j = (m.date || today()).slice(0, 10);
+    const l = DB.stock.filter(s => acc && p > 0 && s.status === 'vendu' && s.soldAcc === acc && STG(s) < 3 && Math.abs(num(s.real) - p) < 0.01 && s.soldDate && s.soldDate <= j && daysBetween(s.soldDate, j) <= 45), v = l.filter(s => STG(s) === 2);
+    return l.length === 1 ? l[0] : v.length === 1 ? v[0] : null;
+  }
   const ttl = m.titre || mailTitle(m), T = ' ' + fold(ttl || (m.objet + ' ' + m.texte)).replace(/[^a-z0-9]+/g, ' ') + ' ';
   const md = (m.date || today()).slice(0, 10);
   const pool = DB.stock.filter(s => kind === 'vendu' ? s.status === 'stock' && (!acc || !(s.acc || []).length || s.acc.includes(acc)) : s.status === 'vendu' && (kind !== 'suivi' || s.ship !== 'l') && (!acc || !s.soldAcc || s.soldAcc === acc) && s.soldDate && s.soldDate <= md && daysBetween(s.soldDate, md) <= 30);
@@ -1760,7 +1766,7 @@ function favFix() { // ❤/💬 tombés sur un exemplaire hors ligne → l’exe
 function ntRepair() {
   const F = { envoye: 'shipDate', livre: 'delivered', fini: 'fini' }; let ch = false;
   for (const x of ntList()) {
-    if (!F[x.k] || !x.item || !x.ap) continue;
+    if (!F[x.k] || !x.item || !x.ap || SANSNOM.test(fold(x.o))) continue;
     const old = DB.stock.find(y => y.id === x.item), it = mailItem({ objet: x.o, texte: '', titre: x.o, prix: x.p, date: x.d, to: [] }, x.k, x.acc);
     if (!old || !it || it === old || (grpKey(it) === grpKey(old) && sizeOf(it) === sizeOf(old))) continue;
     if (old[F[x.k]] === (x.d || '').slice(0, 10)) { delete old[F[x.k]]; if (old.status === 'vendu') old.ship = old.fini || old.delivered ? 'l' : old.shipDate ? 'e' : 'a'; }
@@ -1771,6 +1777,7 @@ function ntRepair() {
 function ntApply() {
   const K = { envoye: 1, livre: 2, fini: 3 }; let ch = DESK && ntRepair();
   for (const x of ntList()) {
+    if (x.k === 'fini' && !x.item && SANSNOM.test(fold(x.o))) { const it = mailItem({ objet: x.o, texte: '', titre: x.o, prix: x.p, date: x.d, to: [] }, 'fini', x.acc); if (it) x.item = it.id; }
     if (x.ap || !K[x.k] || !x.item) continue;
     const s = DB.stock.find(y => y.id === x.item), d = (x.d || '').slice(0, 10);
     if (s && s.status === 'vendu' && (!s.soldDate || d >= s.soldDate)) {
