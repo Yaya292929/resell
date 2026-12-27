@@ -37,10 +37,11 @@ const sortAll = () => { for (const c of COLLS) RS.db[c].sort((a, b) => (N[keyOf(
 /* envoi des lignes modifiées / supprimées depuis la dernière synchro */
 function push() {
   if (!U || !ready) return;
-  const L = localMap(), ops = [];
+  const L = localMap(), ops = []; let heavy = null;
   for (const c of COLLS) RS.db[c].forEach((r, i) => { const k = keyOf(c, r.id); if (N[k] === undefined) N[k] = rankFor(c, i); });
-  for (const [k, v] of Object.entries(L)) { const h = hash(v.j); if (S[k] !== h) { S[k] = h; ops.push(['set', k, { c: v.c, d: v.j, n: N[k], t: Date.now() }]); } }
+  for (const [k, v] of Object.entries(L)) { const h = hash(v.j); if (S[k] !== h) { if (v.j.length > 1e6) { heavy = v.r; continue; } S[k] = h; ops.push(['set', k, { c: v.c, d: v.j, n: N[k], t: Date.now() }]); } }
   for (const k of Object.keys(S)) if (!L[k]) { delete S[k]; delete N[k]; ops.push(['del', k]); if (k.startsWith('stock_')) ops.push(['del', 'ret_' + k.slice(6)]); }
+  if (heavy && window.toast) window.toast((heavy.code || 'Article') + ' : photos trop lourdes, gardé sur cet appareil seulement');
   boxWatch();
   if (!ops.length) return;
   store();

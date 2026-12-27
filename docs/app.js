@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '1.75';
+const VERSION = '1.76';
 // ---------- Données ----------
 const KEY = 'resell-data-v1';
 let DB = { stock: [], achats: [], frais: [], cfg: [] };
@@ -365,7 +365,7 @@ function formStock(id) {
   ${retSw('rs2')}<div class="btns" style="margin-top:8px">${NAMES.length ? `<select id="shAcc" style="flex:1;width:auto">${NAMES.map(n => `<option ${((s.acc || []).length ? NAMES.find(x => !s.acc.includes(x)) || s.acc[0] : NAMES[0]) === n ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>` : ''}<button type="button" class="b" id="shBtn" style="flex:2">📤 Partager vers Vinted</button></div><div class="s" id="shMsg"></div>
   ${NAMES.length ? '<div class="btns" style="margin-top:8px"><button type="button" class="b sec" id="annPost">✅ Postée sur ce compte : marquer en ligne</button></div>' : s.online ? '' : '<div class="btns" style="margin-top:8px"><button type="button" class="b" id="annPost">✅ Annonce postée : marquer en ligne</button></div>'}</div>` : `<input type="hidden" name="etat" value="${esc(s.etat || '')}">`}</form>`;
   const f = $('#f');
-  let photos = photosOf(s), RV = null;
+  let photos = photosOf(s), RV = null; const PH0 = photos.slice(), PW = phWait(f);
   const drawRv = v => { f.querySelectorAll('.rsw').forEach(x => x.hidden = !retOf(s)); if (retOf(s)) RV = retBind(f, () => retPhotos(s), () => drawPh(), v); };
   const drawPh = () => {
     if (RV && RV.v === 'ret' && RV.d) { $('#phg').innerHTML = RV.d.map((p, i) => `<div class="ph"><img src="${p}" alt="" data-big="${i}"></div>`).join(''); $('#phAdd').hidden = $('#phEmb').hidden = true; $('#phg').querySelectorAll('[data-big]').forEach(im => im.onclick = () => bigPhoto(RV.d, +im.dataset.big)); return; }
@@ -373,17 +373,19 @@ function formStock(id) {
     $('#phAdd').hidden = photos.length >= MAXPH; $('#phEmb').hidden = !photos.length;
     $('#phg').querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { photos.splice(+b.dataset.rm, 1); drawPh(); });
     $('#phg').querySelectorAll('[data-main]').forEach(b => b.onclick = () => { photos.unshift(photos.splice(+b.dataset.main, 1)[0]); drawPh(); });
-    $('#phg').querySelectorAll('[data-rot]').forEach(b => b.onclick = async () => { const i = +b.dataset.rot; photos[i] = await rotatePhoto(photos[i]); await fitPhotos(photos); drawPh(); });
+    $('#phg').querySelectorAll('[data-rot]').forEach(b => b.onclick = () => PW.run(async () => { const i = +b.dataset.rot; photos[i] = await rotatePhoto(photos[i]); await fitPhotos(photos); drawPh(); }, 1));
     $('#phg').querySelectorAll('[data-big]').forEach(im => im.onclick = () => bigPhoto(photos, +im.dataset.big));
   };
-  const takePh = async files => {
+  const takePh = files => PW.run(async tell => {
+    let k = 0;
     for (const file of files) {
+      tell(++k);
       if (!file || !/^image\//.test(file.type)) continue;
       if (photos.length >= MAXPH) { alert(MAXPH + ' photos maximum.'); break; }
       try { photos.push(await readPhoto(file)); } catch (e) { alert('Image illisible.'); }
     }
     await fitPhotos(photos); drawPh();
-  };
+  }, files.length);
   drawPh(); drawRv('ori');
   $('#phAdd').onclick = () => $('#ph').click();
   $('#phEmb').onclick = () => { const d = { ...Object.fromEntries(new FormData(f)), code: s.code }; if (retOf(s) && !confirm('Remplacer les photos retouchées de cet article ?')) return; s.id = s.id || uid(); embBox(photos.slice(), annonce(d, d.etat || ETATS[0], 0).titre || 'article', s.id, async (L, fl) => { await retSave(s, L, fl); drawRv('ret'); }).catch(e => toast('Impossible : ' + e.message)); };
@@ -399,12 +401,14 @@ function formStock(id) {
   const soldVis = () => { const sb = $('#soldBox'); if (sb) sb.hidden = !(f.elements.status.value === 'vendu' || (s.qty > 1 && s.status !== 'vendu')); };
   f.addEventListener('change', soldVis); soldVis();
   f.querySelectorAll('[data-rmacc]').forEach(b => b.onclick = () => { rmAcc(b.dataset.rmacc); b.disabled = true; b.textContent = 'Retiré ✓'; });
-  if ($('#annBtn')) { $('#annBtn').onclick = () => { const b = $('#annBox'); b.hidden = !b.hidden; if (!b.hidden) { if (RV && retOf(s)) RV.go('ret', true); annFill(); b.scrollIntoView({ block: 'nearest' }); } }; $('#annEtat').onchange = annFill; }
+  if ($('#annBtn')) { $('#annBtn').onclick = () => { const b = $('#annBox'); b.hidden = !b.hidden; if (!b.hidden) { if (RV && retOf(s)) RV.go(retDef(s) === 'ret' && photos.every(p => PH0.includes(p)) ? 'ret' : 'ori', true); annFill(); b.scrollIntoView({ block: 'nearest' }); } }; $('#annEtat').onchange = annFill; }
   f.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => { const v = $('#' + b.dataset.copy).value, t = b.textContent; navigator.clipboard.writeText(v).then(() => { b.textContent = 'Copié ✓'; setTimeout(() => b.textContent = t, 1500); }, () => alert('Copie impossible : sélectionne le texte et fais Ctrl+C.')); });
   f.onsubmit = () => {
+    if (PW.later(() => f.requestSubmit())) return false;
     const d = Object.fromEntries(new FormData(f));
     const o = { ...s, online: d.online === 'on' ? (s.online || today()) : '', size: (d.size || '').trim(), etat: d.etat || s.etat || '', photo: photos[0] || '', photos: photos.length > 1 ? photos.slice() : undefined, added: s.added || today(), id: s.id || uid(), orderId: d.orderId, brand: d.brand.trim().toUpperCase(), type: d.type, model: d.model, buy: num(d.buy), expected: num(d.expected), real: num(d.real), qty: Math.max(1, +d.qty || 1), status: d.status, soldDate: d.soldDate };
     if (!o.photos) delete o.photos;
+    if (retOf(o) && photos.some(p => !PH0.includes(p))) o.ret = { ...o.ret, o: 1 }; // nouvelles photos : les retouchées ne sont plus à jour
     if (NEW && (o.status === 'stock' || o.status === 'attente')) giveCode(o);
     if (NAMES.length) {
       if (f.querySelector('input[name=acc]')) { o.acc = new FormData(f).getAll('acc'); o.online = o.acc.length ? (s.online || today()) : ''; }
@@ -919,8 +923,8 @@ function formExpress() {
   <div class="s" id="xMsg"></div>
   <div class="btns"><button type="button" class="b sec" id="cx">Fermer</button><button type="button" class="b sec" id="xNext">Ajouter + suivant</button><button class="b">Ajouter</button></div></form>`;
   const f = $('#f');
-  const drawPh = () => { $('#phg').innerHTML = photos.map((p, i) => `<div class="ph${i ? '' : ' main'}"><img src="${p}" alt=""><button type="button" class="phb phr" data-rot="${i}">⟳</button><button type="button" class="phb" data-rm="${i}">✕</button></div>`).join(''); $('#phg').querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { photos.splice(+b.dataset.rm, 1); drawPh(); }); $('#phg').querySelectorAll('[data-rot]').forEach(b => b.onclick = async () => { const i = +b.dataset.rot; photos[i] = await rotatePhoto(photos[i]); await fitPhotos(photos); drawPh(); }); };
-  const take = async files => { for (const file of files) { if (!file || photos.length >= MAXPH) break; try { photos.push(await readPhoto(file)); } catch (e) { alert('Image illisible.'); } } await fitPhotos(photos); drawPh(); };
+  const drawPh = () => { $('#phg').innerHTML = photos.map((p, i) => `<div class="ph${i ? '' : ' main'}"><img src="${p}" alt=""><button type="button" class="phb phr" data-rot="${i}">⟳</button><button type="button" class="phb" data-rm="${i}">✕</button></div>`).join(''); $('#phg').querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { photos.splice(+b.dataset.rm, 1); drawPh(); }); $('#phg').querySelectorAll('[data-rot]').forEach(b => b.onclick = () => PW.run(async () => { const i = +b.dataset.rot; photos[i] = await rotatePhoto(photos[i]); await fitPhotos(photos); drawPh(); }, 1)); };
+  const PW = phWait(f), take = files => PW.run(async tell => { let k = 0; for (const file of files) { if (!file || photos.length >= MAXPH) break; tell(++k); try { photos.push(await readPhoto(file)); } catch (e) { alert('Image illisible.'); } } await fitPhotos(photos); drawPh(); }, files.length);
   $('#xCam').onclick = () => (matchMedia('(pointer:coarse)').matches ? $('#xph') : $('#xph2')).click();
   $('#xph').onchange = $('#xph2').onchange = e => { take([...e.target.files]); e.target.value = ''; };
   f.addEventListener('paste', e => { const it = [...((e.clipboardData || {}).items || [])].filter(x => x.type.startsWith('image/')); if (it.length) { e.preventDefault(); take(it.map(x => x.getAsFile())); } });
@@ -935,8 +939,8 @@ function formExpress() {
     giveCode(it); DB.stock.unshift(it); XP = { brand, order: d.orderId || '' }; save();
     return it;
   };
-  f.onsubmit = () => { if (!add()) return false; render(); };
-  $('#xNext').onclick = () => { const it = add(); if (!it) return; photos = []; drawPh(); ['size', 'model', 'buy'].forEach(k => f.elements[k].value = ''); f.querySelectorAll('[data-xs]').forEach(x => x.classList.remove('on')); $('#xMsg').textContent = '✓ ' + it.brand + (it.size ? ' · ' + it.size : '') + ' ajouté'; render(); };
+  f.onsubmit = () => { if (PW.later(() => f.requestSubmit())) return false; if (!add()) return false; render(); };
+  $('#xNext').onclick = () => { if (PW.later(() => $('#xNext').click())) return; const it = add(); if (!it) return; photos = []; drawPh(); ['size', 'model', 'buy'].forEach(k => f.elements[k].value = ''); f.querySelectorAll('[data-xs]').forEach(x => x.classList.remove('on')); $('#xMsg').textContent = '✓ ' + it.brand + (it.size ? ' · ' + it.size : '') + ' ajouté'; render(); };
   $('#cx').onclick = () => dlg.close();
   openPanel();
 }
@@ -1001,7 +1005,7 @@ function ficheStock(id, dir) {
   const gal = $('#fgal');
   const dots = () => dlg.querySelector('.fdots').innerHTML = ph.length > 1 ? ph.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('') : '', galB = () => { gal.querySelectorAll('[data-big]').forEach(im => im.onclick = () => bigPhoto(ph, +im.dataset.big)); dots(); }, ori = ph;
   galB();
-  const RV = retOf(s) ? retBind(dlg.querySelector('.fiche'), () => retPhotos(s), L => { if (CURF !== id || !gal.isConnected || (!L && ph === ori)) return; ph = L || ori; gal.innerHTML = ph.map((p, i) => `<img src="${p}" data-big="${i}" alt="">`).join(''); gal.scrollLeft = 0; galB(); }, 'ret') : null;
+  const RV = retOf(s) ? retBind(dlg.querySelector('.fiche'), () => retPhotos(s), L => { if (CURF !== id || !gal.isConnected || (!L && ph === ori)) return; ph = L || ori; gal.innerHTML = ph.map((p, i) => `<img src="${p}" data-big="${i}" alt="">`).join(''); gal.scrollLeft = 0; galB(); }, retDef(s)) : null;
   gal.onscroll = () => { const i = Math.round(gal.scrollLeft / gal.clientWidth); dlg.querySelectorAll('.fdots i').forEach((d, k) => d.classList.toggle('on', k === i)); };
   $('#fx').onclick = () => dlg.close();
   if ($('#fPrev')) { $('#fPrev').onclick = () => ficheStep(id, -1); $('#fNext').onclick = () => ficheStep(id, 1); }
@@ -2136,7 +2140,7 @@ function embellir(im, o) {
 }
 /* ---------- photos retouchées : à part des originales. s.ret = { n, t, f: fichiers du PC, k: clé en ligne } ; copie légère en ligne pour le téléphone ---------- */
 const RETC = new Map();
-const retOf = s => s && s.ret && s.ret.n ? s.ret : null;
+const retOf = s => s && s.ret && s.ret.n ? s.ret : null, retDef = s => s.ret.o ? 'ori' : 'ret';
 const deskPost = async (url, o) => { const r = await fetch(url, { method: 'POST', headers: { 'X-Token': window.RESELL_APP.token, 'Content-Type': 'application/json' }, body: JSON.stringify(o) }), j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.erreur || 'erreur'); return j; };
 async function retPhotos(s) {
   const r = retOf(s); if (!r) return [];
@@ -2238,6 +2242,13 @@ async function embBox(photos, nom, id, onSave) {
 /* tourne une photo d'un quart de tour vers la droite */
 function rotatePhoto(p) {
   return new Promise((res, rej) => { const img = new Image(); img.onload = () => { const c = document.createElement('canvas'); c.width = img.height; c.height = img.width; const x = c.getContext('2d'); x.translate(c.width, 0); x.rotate(Math.PI / 2); x.drawImage(img, 0, 0); res(fitJpeg(c, c.width, c.height)); }; img.onerror = rej; img.src = p; });
+}
+/* photos en cours de lecture : le formulaire attend la fin avant d'enregistrer (sinon l'article part incomplet, ou trop lourd pour la synchro) */
+function phWait(f) {
+  const st = { n: 0, go: null }, bt = () => [...f.querySelectorAll('button.b:not([type]), #xNext')];
+  st.run = async (job, m) => { st.n++; bt().forEach(b => { b.dataset.t = b.dataset.t || b.textContent; b.disabled = true; b.textContent = '📷 …'; }); try { await job(k => bt().forEach(b => { b.textContent = `📷 ${k} / ${m}`; })); } finally { if (!--st.n) { bt().forEach(b => { b.disabled = false; b.textContent = b.dataset.t; delete b.dataset.t; }); const g = st.go; st.go = null; if (g && f.isConnected) g(); } } };
+  st.later = g => { if (!st.n) return false; st.go = g; return true; };
+  return st;
 }
 function readPhoto(file) {
   return new Promise((res, rej) => {
@@ -2495,7 +2506,7 @@ function lotPost(L) {
   <div class="btns" style="margin-top:8px">${NAMES.length ? `<select id="lotAcc" style="flex:1;width:auto">${NAMES.map(n => `<option>${esc(n)}</option>`).join('')}</select>` : ''}<button type="button" class="b" id="lotSh">📤 Partager vers Vinted</button></div><div class="s" id="lotMsg"></div>
   <div class="btns"><button type="button" class="b sec" id="cx">Fermer</button><button class="b">✅ Lot posté : marquer en ligne</button></div></form>`;
   const f = $('#f'), acc = () => $('#lotAcc') ? $('#lotAcc').value : ''; let ra = null;
-  const RV = L.some(retOf) ? retBind(f, async () => { const RL = []; for (const x of L) RL.push(retOf(x) ? await retPhotos(x) : null); ra = lotAnnonce(L, RL); return ra.photos; }, P => { $('#lotG').innerHTML = (P || a.photos).map((p, i) => `<div class="ph${i ? '' : ' main'}"><img src="${p}" alt=""></div>`).join(''); }, 'ret') : null;
+  const RV = L.some(retOf) ? retBind(f, async () => { const RL = []; for (const x of L) RL.push(retOf(x) ? await retPhotos(x) : null); ra = lotAnnonce(L, RL); return ra.photos; }, P => { $('#lotG').innerHTML = (P || a.photos).map((p, i) => `<div class="ph${i ? '' : ' main'}"><img src="${p}" alt=""></div>`).join(''); }, L.some(x => retOf(x) && x.ret.o) ? 'ori' : 'ret') : null;
   f.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => { const v = $('#' + b.dataset.copy).value, t = b.textContent; navigator.clipboard.writeText(v).then(() => { b.textContent = 'Copié ✓'; setTimeout(() => b.textContent = t, 1500); }, () => alert('Copie impossible : sélectionne le texte à la main.')); });
   $('#lotSh').onclick = async () => { const b = $('#lotSh'); b.disabled = true; $('#lotMsg').textContent = '…';
     try { $('#lotMsg').textContent = await (async () => { const R = RV ? await RV.get() : null; return shareListing(R || a.photos.slice(), $('#lotT').value, $('#lotD').value, acc(), R && { f: ra.f, id: 'lot-' + L.map(x => x.id).join('-').slice(0, 90) }); })(); } catch (e) { $('#lotMsg').textContent = 'Partage impossible : ' + e.message; } b.disabled = false; };
