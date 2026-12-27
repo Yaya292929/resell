@@ -1,6 +1,6 @@
 {
-  "version": "1.73",
-  "sha256": "28aff377678a36274ce560fc215dee11949b2d4e473c3ea29093eaff9ca146fc",
-  "signature": "KqSJOBHLUm4WmC0/zTc2WSW+bvOaMIEEKaTuxubgSDHzn4xMjqA1nrloBT6eOWoV8FpodF8Aaoiovbd9dDW7aORyV7jZdRDdzlUlNzAhr+TAg3wIi0BLvbfod6nY+VQCnFjhYmSbO3oi2NgyRRbmzI6ypuC/jXD6RfStsZJAv9My3T/7kNUxQZtGI3jDQXnULyJNhgxeCRGs+qxRa0d/blwiILZ/GVVy0guSfbrOvFGzkv4qg1VkiyEY7AcfIKk0prHUs9rk38ztlugO2kfIkihtUnOg39KhsYZsT4/3eFWUFOlIQq4Km5vvYu94DMRMeuO8vz5XB3RQ95ra1HmeX3LdLXWh0/vpzKa7X8wSdaQEXy7f5f6HfjxhrCn4XY0u8lrnH7cKR0050ri95JJgPCA/oN88PjBz2ADcaCDPcSk6gBEBR+dY5eDbinfteiRpEMxuNHdOL7nMCp4kR+vqW2dkSGa1kuMYLFRWP4VYEtLasw36NrjzfahM27z1Qz1L",
-  "notes": "Photos retouchées dans l'app, onglet Impression avec étiquettes 8 × 4"
+  "version": "1.74",
+  "sha256": "c486ef4edf5994943ce62cd14f11abaf56dd6902b59ec1645a9a929954d288c7",
+  "signature": "kOdhcNdA3R8VrNYgXWu5P3SDkulv+nJ8WvzphmXebLUa6cCbf0xP4VI54/CxpAO6QMZCEr9ZmBq6WTbsdNJp/S0Jb9Uz5RY0v8+q9LYTEf+UPg/tl9g5I4drMyyHWqxSCaWUzuBGMf2e7S4OjZmO+BuidxPYp/2pdx65qxV8Y3elKL5TXehQAWi5bHZlYmEusy/EVAbNVcSTrO39beA2BpNapHk0oL0QQ2/zVZ5nlhqDLD0AZ5JDvrkpg1ZEQVZJMizgTNNd8Sihw4zAg4quBiEZJg03B6daoCkZekKnx9X9NTrzgaHH0l9FB1nV+cA/MFZqJMCkweSAias2eKZXinB1KOPw2HB66bOgIZFDSfMU76kD1UKR1bxnc6N7Irz7UakcfzeLlzdMlXRYwA1CbN4jiR8DnkZIH9Ly2ySweeyFDGtI8oPyvfWDJq24jNXIQhv6fJCk+3hOD99vSsFAy/+EE/w279Wpom0jn+oESRG52/FdXQxNE9mEQPi8DrTH",
+  "notes": "Étiquettes 8 × 4 : code plus petit, taille réglable"
 }
