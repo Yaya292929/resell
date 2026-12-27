@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '1.74';
+const VERSION = '1.75';
 // ---------- Données ----------
 const KEY = 'resell-data-v1';
 let DB = { stock: [], achats: [], frais: [], cfg: [] };
@@ -2830,9 +2830,9 @@ const etqSub = s => [noBrand(baseModel(s.model) || artName(s), s.brand), s.size]
 function etqDraw(x, k, code, sub, dx = 0, dy = 0, z0 = 100) {
   x.fillStyle = '#fff'; x.fillRect(0, 0, EW * k, EH * k); x.fillStyle = '#000'; x.textAlign = 'center'; x.textBaseline = 'alphabetic';
   let f = (sub ? 19 : 22) * z0 / 100; x.font = `bold ${f * k}px Arial, sans-serif`; const w = x.measureText(code).width / k; if (w > 72) f *= 72 / w; x.font = `bold ${f * k}px Arial, sans-serif`;
-  const m = x.measureText(code), h = m.actualBoundingBoxAscent - m.actualBoundingBoxDescent, cy = (sub ? 16 : 20) * k;
+  const m = x.measureText(code), h = m.actualBoundingBoxAscent - m.actualBoundingBoxDescent, cy = (sub ? 16.5 : 20) * k;
   x.fillText(code, (EW / 2 + dx) * k + (m.actualBoundingBoxLeft - m.actualBoundingBoxRight) / 2, cy + dy * k + h / 2);
-  if (sub) { const i = sub.lastIndexOf(' · '), z = i > 0 ? sub.slice(i) : ''; let t = i > 0 ? sub.slice(0, i) : sub; x.font = `bold ${4.6 * k}px Arial, sans-serif`; while (t.length > 4 && x.measureText(t + z).width > 72 * k) t = t.replace(/…$/, '').slice(0, -1).trimEnd() + '…'; x.fillText(t + z, (EW / 2 + dx) * k, (35 + dy) * k); }
+  if (sub) { const i = sub.lastIndexOf(' · '), z = i > 0 ? sub.slice(i) : ''; let t = i > 0 ? sub.slice(0, i) : sub; x.font = `bold ${3.8 * z0 / 100 * k}px Arial, sans-serif`; while (t.length > 4 && x.measureText(t + z).width > 72 * k) t = t.replace(/…$/, '').slice(0, -1).trimEnd() + '…'; x.fillText(t + z, (EW / 2 + dx) * k, (32 + dy) * k); }
 }
 const etqList = () => [...ETQ].map(([id, n]) => ({ s: DB.stock.find(x => x.id === id), n })).filter(x => x.s && x.s.code);
 function vImpression() {
