@@ -318,7 +318,7 @@ body{font-variant-numeric:tabular-nums}
 .kpis.k4{grid-template-columns:repeat(4,1fr)}@media (max-width:520px){.kpis.k4{grid-template-columns:1fr 1fr}}
 .kgo{cursor:pointer}.kgo:hover{outline:2px solid var(--acc);outline-offset:-2px}
 /* ===== 1.40 : e-mails Vinted, suivi ===== */
-.shorts{grid-template-columns:repeat(5,1fr);gap:6px}.shorts button{font-size:10.5px;padding:10px 2px}.shorts button span{width:38px;height:38px;font-size:20px}
+.shorts{grid-template-columns:repeat(auto-fit,minmax(56px,1fr));gap:6px}.shorts button{font-size:10.5px;padding:10px 2px}.shorts button span{width:38px;height:38px;font-size:20px}
 .tdo.tno{color:var(--mut);margin-left:4px;width:30px;height:30px;font-size:13px}
 .tuto{margin:6px 0 10px}.tuto h4{margin:12px 0 4px;font-size:14px}.tuto ol{margin:0;padding-left:20px}.tuto li{margin:4px 0;font-size:13.5px;line-height:1.45}.tuto a{color:var(--acc2)}
 .pfav{position:absolute;bottom:8px;left:8px;font-size:11px;font-weight:700;padding:3px 8px;border-radius:99px;background:#000a;color:#fff;backdrop-filter:blur(6px)}
@@ -349,6 +349,12 @@ nav .fab::after{content:'Ajouter'}
 .hbtns{display:flex;gap:10px;align-items:center}.hbtn{position:relative}
 .ntn{position:absolute;top:-5px;right:-8px;min-width:17px;height:17px;border-radius:9px;background:#ef4444;color:#fff;font-size:10px;line-height:17px;text-align:center;padding:0 4px;font-weight:700;box-sizing:border-box}
 .res.ntnew{box-shadow:inset 3px 0 0 var(--acc)}
+/* ===== 1.71 : bordereaux 10 × 15 ===== */
+.labs{position:relative;height:clamp(220px,calc(90vh - 266px),640px);border-radius:14px;overflow:hidden;background:var(--field)}.labs.on{outline:3px solid var(--acc);outline-offset:-3px}
+.labs canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none}.labs canvas:active{cursor:grabbing}
+.labd{position:absolute;inset:0;margin:auto;width:210px;height:150px;border:0;background:none;color:#4b5563;font:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}.labd span{font-size:40px}
+.labt{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px}.labt button{min-width:42px;height:38px;padding:0 12px;border:0;border-radius:10px;background:var(--gr);color:var(--ink);font:inherit;font-weight:600;cursor:pointer}.labt span{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:14px}
+.labp{display:grid;grid-template-columns:1fr 74px;gap:8px;margin-top:10px}
 </style>
 </head>
 <body>

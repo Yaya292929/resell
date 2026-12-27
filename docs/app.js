@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '1.70';
+const VERSION = '1.71';
 // ---------- Données ----------
 const KEY = 'resell-data-v1';
 let DB = { stock: [], achats: [], frais: [], cfg: [] };
@@ -619,6 +619,7 @@ function action(a, t) {
   if (a === 'fraisAdd') return formFrais();
   if (a === 'bilan') return bilanPdf();
   if (a === 'bakNow') return backupNow(false).then(ok => alert(ok ? 'Sauvegarde faite.' : 'Sauvegarde impossible : ' + (BAK.err || '')));
+  if (a === 'label') return labelPrint();
   if (a === 'bakDir') return fetch('/choisir-dossier', { headers: { 'X-Token': window.RESELL_APP.token } }).then(r => r.json()).then(j => { if (j.dossier) { BAK.dir = j.dossier; BAK.last = ''; saveBak(); backupNow(false); } }).catch(() => alert('Choix du dossier impossible.'));
   if (a === 'accAdd') { const n = ($('#accNew').value || '').trim().slice(0, 30); if (!n) return; if (accNames().includes(n)) return alert('Ce compte existe déjà.'); ACCS.push({ n, p: '' }); saveAccs(); render(); return; }
   if (a === 'goal') { GOAL = { ben: Math.max(0, r2(num($('#gBen').value))), n: Math.max(0, Math.round(num($('#gN').value))) }; localStorage.setItem('resell-goal', JSON.stringify(GOAL)); render(); return; }
@@ -1511,7 +1512,7 @@ function listTable(list) {
 }
 
 /* ---------- accueil : raccourcis ---------- */
-const shortcutsCard = () => `<div class="shorts"><button data-a="express"><span>⚡</span>Ajout express</button><button data-a="vmail"><span>💌</span>Mail Vinted</button><button data-a="mailOrder"><span>📧</span>Mail de commande</button><button data-a="codeGo"><span>🔢</span>Ouvrir un code</button><button data-gsf="aposter|"><span>📤</span>À poster</button></div>`;
+const shortcutsCard = () => `<div class="shorts"><button data-a="express"><span>⚡</span>Ajout express</button><button data-a="vmail"><span>💌</span>Mail Vinted</button><button data-a="mailOrder"><span>📧</span>Mail de commande</button><button data-a="codeGo"><span>🔢</span>Ouvrir un code</button><button data-gsf="aposter|"><span>📤</span>À poster</button><button data-a="label"><span>🖨️</span>Bordereau</button></div>`;
 
 /* ---------- accueil : une seule liste « À faire », par urgence ---------- */
 function todoList() {
@@ -2546,3 +2547,209 @@ document.addEventListener('click', async e => {
     if (m) m.textContent = !u ? 'Vérification impossible.' : u.erreur ? 'Vérification impossible pour le moment.' : vcmp(u.version, u.installe || VERSION) > 0 ? 'Version ' + u.version + ' disponible : voir le bandeau en haut.' : 'Resell est à jour.';
   }
 });
+
+/* ---------- bordereaux : cadre 10 × 15, seul ce qui est dedans est imprimé ---------- */
+const LW = 100, LH = 150, LTXT = DESK ? 'Glisse ton bordereau ici' : 'Ouvrir un bordereau';
+/* étiquette d'une page (mm) : la zone au format colis qui contient les codes-barres sans rien couper */
+function labFind(g, W, H, mw, mh) {
+  const cw = Math.floor(mw), ch = Math.floor(mh), kx = W / mw, ky = H / mh, N = (cw + 1) * (ch + 1);
+  const ink = new Uint8Array(cw * ch), cov = new Float32Array(cw * ch);
+  for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) {
+    let n = 0, t = 0;
+    for (let j = Math.floor(y * ky); j < (y + 1) * ky && j < H; j++) for (let i = Math.floor(x * kx); i < (x + 1) * kx && i < W; i++) { t++; if (g[j * W + i] < 128) n++; }
+    ink[y * cw + x] = n ? 1 : 0; cov[y * cw + x] = t ? n / t : 0;
+  }
+  const integ = f => { const S = new Float64Array(N); for (let y = 0; y < ch; y++) { let l = 0; for (let x = 0; x < cw; x++) { l += f(y * cw + x); S[(y + 1) * (cw + 1) + x + 1] = S[y * (cw + 1) + x + 1] + l; } } return S; };
+  const cl = (v, m) => v < 0 ? 0 : v > m ? m : v;
+  const sum = (S, x0, y0, x1, y1) => { x0 = cl(x0, cw); x1 = cl(x1, cw); y0 = cl(y0, ch); y1 = cl(y1, ch); return x1 <= x0 || y1 <= y0 ? 0 : S[y1 * (cw + 1) + x1] - S[y0 * (cw + 1) + x1] - S[y1 * (cw + 1) + x0] + S[y0 * (cw + 1) + x0]; };
+  const I = integ(i => ink[i]), V = integ(i => cov[i]), bar = new Uint8Array(cw * ch);
+  for (let y = 0; y + 9 <= ch; y++) for (let x = 0; x + 9 <= cw; x++) {
+    const v = sum(V, x, y, x + 9, y + 9) / 81;
+    if (v > .22 && v < .75 && sum(I, x, y, x + 9, y + 9) >= 79) for (let j = 0; j < 9; j++) for (let i = 0; i < 9; i++) bar[(y + j) * cw + x + i] = 1;
+  }
+  const B = integ(i => bar[i]); if (B[N - 1] < 81) return null;
+  let best = null;
+  for (const [a, b] of [[1, 0], [0, 1]]) for (let sw = 76; sw <= 118; sw += 6) for (let sh = 106; sh <= 166; sh += 6) {
+    const w = a ? sw : sh, h = b ? sw : sh;
+    for (let y = -4; y + h <= ch + 4; y += 2) for (let x = -4; x + w <= cw + 4; x += 2) {
+      const nb = sum(B, x, y, x + w, y + h); if (nb < 81) continue;
+      const cross = sum(I, x, y, x + w, y + 1) + sum(I, x, y + h - 1, x + w, y + h) + sum(I, x, y, x + 1, y + h) + sum(I, x + w - 1, y, x + w, y + h);
+      const sc = nb + .3 * sum(I, x, y, x + w, y + h) - 30 * cross - .01 * w * h - 25 * (Math.max(0, sw - 106) + Math.max(0, sh - 154));
+      if (!best || sc > best.sc) best = { sc, x, y, w, h };
+    }
+  }
+  if (!best) return null;
+  let x0 = cl(best.x, cw), y0 = cl(best.y, ch), x1 = cl(best.x + best.w, cw), y1 = cl(best.y + best.h, ch);
+  /* un bord qui tranche du texte : on va jusqu'au prochain blanc, dehors d'abord, sinon dedans (sans toucher aux codes) */
+  const edge = (p, dir, max, L, lost) => {
+    if (p <= 0 || p >= max || L(dir < 0 ? p - 1 : p) <= 3 || L(dir < 0 ? p : p - 1) <= 3) return p;
+    for (let k = 1; k <= 14; k++) { const q = p + dir * k; if (q <= 0 || q >= max) return cl(q, max); if (L(dir < 0 ? q - 1 : q) <= 3) return q; }
+    for (let k = 1; k <= 14; k++) { const q = p - dir * k; if (lost(q)) break; if (L(dir < 0 ? q : q - 1) <= 3) return q; }
+    return p;
+  };
+  const row = y => sum(I, x0, y, x1, y + 1), col = x => sum(I, x, y0, x + 1, y1);
+  y0 = edge(y0, -1, ch, row, q => sum(B, x0, y0, x1, q) > 0); y1 = edge(y1, 1, ch, row, q => sum(B, x0, q, x1, y1) > 0);
+  x0 = edge(x0, -1, cw, col, q => sum(B, x0, y0, q, y1) > 0); x1 = edge(x1, 1, cw, col, q => sum(B, q, y0, x1, y1) > 0);
+  while (x1 - x0 > 9 && !sum(I, x0, y0, x0 + 1, y1)) x0++;
+  while (x1 - x0 > 9 && !sum(I, x1 - 1, y0, x1, y1)) x1--;
+  while (y1 - y0 > 9 && !sum(I, x0, y0, x1, y0 + 1)) y0++;
+  while (y1 - y0 > 9 && !sum(I, x0, y1 - 1, x1, y1)) y1--;
+  /* place libre dans le cadre : on le décale pour que son bord tombe dans un blanc */
+  const w = x1 - x0, h = y1 - y0, land = w > h, FW = land ? LH : LW, FH = land ? LW : LH, sc = Math.min((FW - 4) / w, (FH - 4) / h, 2.5), m = 2 / sc;
+  const slide = (p, len, full, cut) => {
+    const free = full - len; let bt = 0, bc = Infinity;
+    for (let t = 0; t <= free / 2; t++) for (const d of [t, -t]) { const a = p - free / 2 + d, c = cut(Math.floor(a - m)) + cut(Math.floor(a + full + m)); if (c < bc - 2) { bc = c; bt = d; } }
+    return p - free / 2 + bt;
+  };
+  const fw = (FW - 4) / sc, fh = (FH - 4) / sc;
+  const ry = slide(y0, h, fh, y => sum(I, x0, y, x1, y + 1)), rx = slide(x0, w, fw, x => sum(I, x, y0, x + 1, y1));
+  return { x: rx, y: ry, w: fw, h: fh, sc: best.sc };
+}
+/* place un rectangle de la page (mm) au centre du cadre */
+function labFit(pw, ph, b, m, rot) {
+  if (rot === undefined) rot = b.w > b.h ? 270 : 0;
+  const q = rot % 180 ? { w: b.h, h: b.w } : { w: b.w, h: b.h };
+  q.x = rot === 0 ? b.x : rot === 90 ? ph - b.y - b.h : rot === 180 ? pw - b.x - b.w : b.y;
+  q.y = rot === 0 ? b.y : rot === 90 ? b.x : rot === 180 ? ph - b.y - b.h : pw - b.x - b.w;
+  const s = Math.min((LW - 2 * m) / q.w, (LH - 2 * m) / q.h, 2.5);
+  return { rot, s, x: (LW - q.w * s) / 2 - q.x * s, y: (LH - q.h * s) / 2 - q.y * s };
+}
+let LAB = null;
+/* téléphone : le PDF est lu par pdf.js (chargé à la première ouverture), rien ne quitte l'appareil */
+let PDFJS = null;
+const pdfJs = () => PDFJS || (PDFJS = import('./pdfjs/pdf.min.mjs').then(m => { m.GlobalWorkerOptions.workerSrc = new URL('pdfjs/pdf.worker.min.mjs', location.href).href; return m; }).catch(e => { PDFJS = null; throw new Error('connexion nécessaire la première fois'); }));
+async function labOpen(f) {
+  if (DESK) { const doc = await labApi('/bordereau', f); return { doc, im: await Promise.all(doc.pages.map(p => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = p.png; }))) }; }
+  const L = await pdfJs(), data = new Uint8Array(await f.arrayBuffer()), im = [], pages = [];
+  let d; try { d = await L.getDocument({ data, isEvalSupported: false }).promise; } catch (e) { throw new Error('PDF illisible ou protégé'); }
+  for (let i = 1; i <= Math.min(6, d.numPages); i++) {
+    const pj = await d.getPage(i), v1 = pj.getViewport({ scale: 1 }), v = pj.getViewport({ scale: Math.min(200 / 72, 2600 / Math.max(v1.width, v1.height)) }), c = document.createElement('canvas');
+    c.width = Math.round(v.width); c.height = Math.round(v.height);
+    await pj.render({ canvasContext: c.getContext('2d'), viewport: v, background: '#fff' }).promise;
+    im.push(c); pages.push({ w: v1.width / 72 * 25.4, h: v1.height / 72 * 25.4, pj });
+  }
+  return { doc: { id: '', pages }, im };
+}
+/* contenu exact du cadre en PDF 10 × 15, noir et blanc, 406 points par pouce (2 × l'imprimante à étiquettes) */
+async function labPdf(P, v) {
+  const D = 406, k = D / 25.4, W = Math.round(LW * k / 8) * 8, H = Math.round(LH * k), c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d', { willReadFrequently: true }); x.fillStyle = '#fff'; x.fillRect(0, 0, W, H);
+  await P.pj.render({ canvasContext: x, viewport: P.pj.getViewport({ scale: v.s * D / 72, rotation: (P.pj.rotate + v.rot) % 360, offsetX: v.x * k, offsetY: v.y * k }), background: '#fff' }).promise;
+  const d = x.getImageData(0, 0, W, H).data, g = new Uint8Array(W * H), out = new Uint8Array(W / 8 * H), M = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+  for (let i = 0, j = 0; i < g.length; i++, j += 4) g[i] = d[j] * .299 + d[j + 1] * .587 + d[j + 2] * .114;
+  for (let y = 0, i = 0; y < H; y++) for (let a = 0; a < W; a++, i++) {
+    const q = g[i]; let w = q >= 128;
+    if (q > 40 && q < 235 && a > 1 && y > 1 && a < W - 2 && y < H - 2 && Math.abs(g[i - 2] - q) < 12 && Math.abs(g[i + 2] - q) < 12 && Math.abs(g[i - 2 * W] - q) < 12 && Math.abs(g[i + 2 * W] - q) < 12) w = q > (M[(y >> 1 & 3) * 4 + (a >> 1 & 3)] + .5) * 16;
+    if (w) out[y * W / 8 + (a >> 3)] |= 128 >> (a & 7);
+  }
+  const z = new Uint8Array(await new Response(new Blob([out]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer());
+  const parts = [], off = []; let n = 0; const add = t => { const b = typeof t === 'string' ? new TextEncoder().encode(t) : t; parts.push(b); n += b.length; }, obj = t => { off.push(n); add(off.length + ' 0 obj\n'); add(t); };
+  const pw = (LW / 25.4 * 72).toFixed(3), ph = (LH / 25.4 * 72).toFixed(3), cs = `q ${pw} 0 0 ${ph} 0 0 cm /I Do Q`;
+  add('%PDF-1.4\n');
+  obj('<</Type/Catalog/Pages 2 0 R>>\nendobj\n'); obj('<</Type/Pages/Kids[3 0 R]/Count 1>>\nendobj\n');
+  obj(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${pw} ${ph}]/Resources<</XObject<</I 4 0 R>>>>/Contents 5 0 R>>\nendobj\n`);
+  obj(`<</Type/XObject/Subtype/Image/Width ${W}/Height ${H}/ColorSpace/DeviceGray/BitsPerComponent 1/Filter/FlateDecode/Length ${z.length}>>\nstream\n`); add(z); add('\nendstream\nendobj\n');
+  obj(`<</Length ${cs.length}>>\nstream\n${cs}\nendstream\nendobj\n`);
+  const at = n; add(`xref\n0 6\n0000000000 65535 f \n${off.map(o => String(o).padStart(10, '0') + ' 00000 n \n').join('')}trailer\n<</Size 6/Root 1 0 R>>\nstartxref\n${at}\n%%EOF\n`);
+  return new Blob(parts, { type: 'application/pdf' });
+}
+const labApi = (p, body) => fetch(p, { method: body === undefined ? 'GET' : 'POST', headers: { 'X-Token': window.RESELL_APP.token }, body }).then(async r => { const j = await r.json(); if (!r.ok) throw new Error(j.erreur || r.status); return j; });
+function labelPrint(file) {
+  if (dlg.open) dlg.close();
+  dlg.classList.remove('side', 'fdlg', 'full'); document.body.classList.remove('withside'); markCur('');
+  let prs = []; try { prs = JSON.parse(localStorage.getItem('resell-prn') || '[]'); } catch (e) {}
+  dlg.innerHTML = `<div class="lab"><div class="dtop" style="padding-bottom:2px"><div class="row"><h3>🖨️ Bordereau 10 × 15</h3><button type="button" class="b sec" id="cx" aria-label="Fermer">✕</button></div></div>
+  <div class="labs" id="lbS"><canvas id="lbC"></canvas><button type="button" class="labd" id="lbO"><span>📄</span><b>${LTXT}</b></button></div>
+  <div class="labt"><button type="button" data-lb="rot" title="Tourner" aria-label="Tourner">↻</button><button type="button" data-lb="out" title="Réduire" aria-label="Réduire">−</button><button type="button" data-lb="in" title="Agrandir" aria-label="Agrandir">+</button><button type="button" data-lb="auto">Auto</button><button type="button" data-lb="open">Ouvrir</button><span id="lbP"></span></div>
+  ${DESK ? `<div class="labp"><select id="lbI" aria-label="Imprimante"></select><input id="lbN" type="number" min="1" max="20" value="1" aria-label="Copies"></div>
+  <div class="btns" style="margin-top:10px"><button type="button" class="b" id="lbGo" disabled>Imprimer</button></div>` : `<div class="btns" style="margin-top:10px"><button type="button" class="b" id="lbSv" disabled>Enregistrer</button><button type="button" class="b sec" id="lbGo" disabled>Partager</button></div>`}<input type="file" id="lbF" accept="application/pdf,.pdf" hidden></div>`;
+  dlg.showModal();
+  const cv = $('#lbC'), box = $('#lbS'), cx = cv.getContext('2d'), st = LAB = { doc: null, pg: 0, im: [], v: null, busy: false }, live = () => LAB === st && dlg.open && $('#lbC') === cv;
+  const G = () => { const W = box.clientWidth, H = box.clientHeight, p = Math.min((H - 28) / LH, (W - 28) / LW); return { W, H, p, x: (W - LW * p) / 2, y: (H - LH * p) / 2 }; };
+  const draw = () => {
+    if (!live()) return;
+    const g = G(), d = devicePixelRatio || 1; cv.width = g.W * d; cv.height = g.H * d; cx.setTransform(d, 0, 0, d, 0, 0);
+    cx.fillStyle = '#fff'; cx.fillRect(g.x, g.y, LW * g.p, LH * g.p);
+    if (st.v) {
+      const P = st.doc.pages[st.pg], v = st.v, k = v.s * g.p, rw = v.rot % 180 ? P.h : P.w, rh = v.rot % 180 ? P.w : P.h;
+      cx.save(); cx.translate(g.x + v.x * g.p + rw * k / 2, g.y + v.y * g.p + rh * k / 2); cx.rotate(v.rot * Math.PI / 180); cx.imageSmoothingQuality = 'high';
+      cx.fillStyle = '#fff'; cx.fillRect(-P.w * k / 2, -P.h * k / 2, P.w * k, P.h * k); cx.drawImage(st.im[st.pg], -P.w * k / 2, -P.h * k / 2, P.w * k, P.h * k); cx.restore();
+      cx.fillStyle = '#0b0f19a8'; cx.beginPath(); cx.rect(0, 0, g.W, g.H); cx.rect(g.x, g.y, LW * g.p, LH * g.p); cx.fill('evenodd');
+    }
+    cx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--acc'); cx.lineWidth = 2; cx.strokeRect(g.x - 1, g.y - 1, LW * g.p + 2, LH * g.p + 2);
+    $('#lbO').style.display = st.v ? 'none' : ''; $('#lbGo').disabled = !st.v || st.busy || (DESK && !$('#lbI').value); if (!DESK) $('#lbSv').disabled = $('#lbGo').disabled;
+    const n = st.doc ? st.doc.pages.length : 0;
+    $('#lbP').innerHTML = n > 1 ? `<button type="button" data-pg="-1" aria-label="Page précédente">‹</button>${st.pg + 1}/${n}<button type="button" data-pg="1" aria-label="Page suivante">›</button>` : '';
+    $('#lbP').querySelectorAll('button').forEach(b => b.onclick = () => { st.pg = (st.pg + +b.dataset.pg + n) % n; auto(); });
+  };
+  const find = i => {
+    const P = st.doc.pages[i]; if (P.f !== undefined) return P.f;
+    const im = st.im[i], c = document.createElement('canvas'); c.width = im.naturalWidth || im.width; c.height = im.naturalHeight || im.height;
+    const x = c.getContext('2d', { willReadFrequently: true }); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0);
+    const d = x.getImageData(0, 0, c.width, c.height).data, g = new Uint8Array(c.width * c.height);
+    for (let k = 0, j = 0; k < g.length; k++, j += 4) g[k] = d[j] * .299 + d[j + 1] * .587 + d[j + 2] * .114;
+    return P.f = labFind(g, c.width, c.height, P.w, P.h);
+  };
+  const auto = () => {
+    if (!st.doc) return; const P = st.doc.pages[st.pg], all = { x: 0, y: 0, w: P.w, h: P.h }, small = Math.min(P.w, P.h) <= 120 && Math.max(P.w, P.h) <= 170;
+    st.v = small ? labFit(P.w, P.h, all, 0) : (f => f ? labFit(P.w, P.h, f, 2) : labFit(P.w, P.h, all, 2))(find(st.pg)); draw();
+  };
+  const zoom = (f, mx = LW / 2, my = LH / 2) => { const v = st.v; if (!v) return; const s = Math.max(.2, Math.min(8, v.s * f)), r = s / v.s; v.x = mx - (mx - v.x) * r; v.y = my - (my - v.y) * r; v.s = s; draw(); };
+  const rotate = () => { const v = st.v; if (!v) return; const P = st.doc.pages[st.pg], rh = v.rot % 180 ? P.w : P.h, ux = LW / 2 - v.x, uy = LH / 2 - v.y; v.rot = (v.rot + 90) % 360; v.x = LW / 2 - (rh * v.s - uy); v.y = LH / 2 - ux; draw(); };
+  const load = async f => {
+    if (!f || st.busy) return; st.busy = true; st.v = null; st.doc = null; draw(); const t = $('#lbO').querySelector('b'); t.textContent = 'Ouverture…';
+    try {
+      const { doc, im } = await labOpen(f);
+      if (!live()) return;
+      st.doc = doc; st.im = im; st.nom = f.name; const sc = doc.pages.map((_, i) => (find(i) || { sc: -1e9 }).sc); st.pg = sc.indexOf(Math.max(...sc)); st.busy = false; t.textContent = LTXT; auto();
+    } catch (e) { if (live()) { st.busy = false; t.textContent = LTXT; draw(); toast('Bordereau impossible à ouvrir : ' + (e.message || 'fichier illisible')); } }
+  };
+  st.load = load;
+  if (DESK) {
+    const fill = L => { const s = $('#lbI'), old = s.value || localStorage.getItem('resell-prn-sel') || '', d = L.find(p => p.nom === old) || L.find(p => p.dpi === 203) || L.find(p => p.defaut) || L[0]; s.innerHTML = L.length ? L.map(p => `<option${p === d ? ' selected' : ''}>${esc(p.nom)}</option>`).join('') : '<option value="">Recherche des imprimantes…</option>'; draw(); };
+    fill(prs);
+    labApi('/imprimantes').then(j => { localStorage.setItem('resell-prn', JSON.stringify(j.imprimantes)); if (!live()) return; if (j.imprimantes.length) fill(j.imprimantes); else { $('#lbI').innerHTML = '<option value="">Aucune imprimante</option>'; draw(); } }).catch(() => {});
+    $('#lbI').onchange = () => { localStorage.setItem('resell-prn-sel', $('#lbI').value); draw(); };
+  }
+  /* un doigt ou la souris : déplacer ; deux doigts : zoomer */
+  const pts = new Map(), mid = () => { const L = [...pts.values()], n = L.length; return { x: L.reduce((a, p) => a + p.x, 0) / n, y: L.reduce((a, p) => a + p.y, 0) / n, d: n > 1 ? Math.hypot(L[0].x - L[1].x, L[0].y - L[1].y) : 0 }; };
+  cv.onpointerdown = e => { if (!st.v || pts.size > 1) return; try { cv.setPointerCapture(e.pointerId); } catch (x) {} pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); };
+  cv.onpointermove = e => {
+    if (!pts.has(e.pointerId) || !st.v) return;
+    const a = mid(); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); const b = mid(), g = G(), q = cv.getBoundingClientRect();
+    st.v.x += (b.x - a.x) / g.p; st.v.y += (b.y - a.y) / g.p;
+    if (a.d > 10 && b.d > 10) zoom(b.d / a.d, (b.x - q.left - g.x) / g.p, (b.y - q.top - g.y) / g.p); else draw();
+  };
+  cv.onpointerup = cv.onpointercancel = e => pts.delete(e.pointerId);
+  cv.addEventListener('wheel', e => { e.preventDefault(); const g = G(), q = cv.getBoundingClientRect(); zoom(Math.exp(-Math.max(-120, Math.min(120, e.deltaY)) / 900), (e.clientX - q.left - g.x) / g.p, (e.clientY - q.top - g.y) / g.p); }, { passive: false });
+  dlg.querySelectorAll('[data-lb]').forEach(b => b.onclick = () => ({ rot: rotate, in: () => zoom(1.05), out: () => zoom(1 / 1.05), auto, open: () => $('#lbF').click() })[b.dataset.lb]());
+  $('#lbO').onclick = () => { if (!st.busy) $('#lbF').click(); }; $('#lbF').onchange = e => { load(e.target.files[0]); e.target.value = ''; };
+  $('#cx').onclick = () => dlg.close();
+  if (!DESK) {
+    const make = async () => { const v = st.v, key = JSON.stringify([st.pg, v]); if (st.out && st.out.key === key) return st.out.f; const b = await labPdf(st.doc.pages[st.pg], v); st.out = { key, f: new File([b], String(st.nom || 'bordereau').replace(/\.pdf$/i, '') + '-10x15.pdf', { type: 'application/pdf' }) }; return st.out.f; };
+    const run = (b, act) => async () => { if (!st.v || st.busy) return; const t = b.textContent; st.busy = true; draw(); b.textContent = 'Préparation…'; try { await act(await make()); } catch (e) { if (e.name !== 'AbortError') toast(e.name === 'NotAllowedError' ? 'Bordereau prêt : appuie encore sur Partager' : 'Impossible : ' + e.message); } st.busy = false; if (live()) { b.textContent = t; draw(); } };
+    const can = (() => { try { return navigator.canShare && navigator.canShare({ files: [new File(['x'], 'a.pdf', { type: 'application/pdf' })] }); } catch (e) { return false; } })();
+    $('#lbGo').onclick = run($('#lbGo'), f => navigator.share({ files: [f] })); if (!can) $('#lbGo').style.display = 'none';
+    $('#lbSv').onclick = run($('#lbSv'), f => { const a = document.createElement('a'), u = URL.createObjectURL(f); a.href = u; a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 60000); toast('Bordereau enregistré dans Téléchargements'); });
+  } else $('#lbGo').onclick = async () => {
+    const v = st.v; if (!v || st.busy) return; st.busy = true; draw(); $('#lbGo').textContent = 'Impression…';
+    try { await labApi('/bordereau/imprimer', JSON.stringify({ id: st.doc.id, page: st.pg, rot: v.rot, s: v.s, x: v.x, y: v.y, imprimante: $('#lbI').value, copies: +$('#lbN').value || 1 })); toast('🖨️ Bordereau envoyé à l’imprimante'); }
+    catch (e) { toast('Impression impossible : ' + e.message); }
+    st.busy = false; if (live()) { $('#lbGo').textContent = 'Imprimer'; draw(); }
+  };
+  const ro = new ResizeObserver(draw); ro.observe(box); const end = () => { if (live()) return; dlg.removeEventListener('close', end); ro.disconnect(); if (LAB === st) LAB = null; }; dlg.addEventListener('close', end);
+  draw(); if (file) load(file); else if (!DESK) pdfJs().catch(() => {});
+}
+/* un PDF glissé n'importe où dans Resell ouvre le cadre */
+if (DESK) {
+  const hasF = e => e.dataTransfer && [...e.dataTransfer.types].includes('Files');
+  addEventListener('dragover', e => { if (hasF(e) && !e.defaultPrevented) { e.preventDefault(); if (LAB) $('#lbS').classList.add('on'); } });
+  addEventListener('dragleave', e => { if (!e.relatedTarget && $('#lbS')) $('#lbS').classList.remove('on'); });
+  addEventListener('drop', e => {
+    if ($('#lbS')) $('#lbS').classList.remove('on');
+    if (!hasF(e) || e.defaultPrevented) return; e.preventDefault();
+    const f = [...e.dataTransfer.files].find(x => x.type === 'application/pdf' || /\.pdf$/i.test(x.name));
+    if (!f) { if (LAB) toast('Ce fichier n’est pas un PDF'); return; }
+    if (LAB) LAB.load(f); else if (!dlg.open || dlg.classList.contains('side')) labelPrint(f);
+  });
+}
