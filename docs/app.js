@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '1.73';
+const VERSION = '1.74';
 // ---------- Données ----------
 const KEY = 'resell-data-v1';
 let DB = { stock: [], achats: [], frais: [], cfg: [] };
@@ -2824,12 +2824,12 @@ async function pdfBits(L, wmm, hmm) {
 const labApi = (p, body) => fetch(p, { method: body === undefined ? 'GET' : 'POST', headers: { 'X-Token': window.RESELL_APP.token }, body }).then(async r => { const j = await r.json(); if (!r.ok) throw new Error(j.erreur || r.status); return j; });
 /* ---------- 🖨️ impression : bordereaux 10 × 15 et étiquettes 8 × 4 avec le code de l'article ---------- */
 const EW = 80, EH = 40;
-let ETQ = new Map(), ETQQ = '', ETQF = 'stock', ETO = { dx: 0, dy: 0, nom: false }; try { ETO = { ...ETO, ...JSON.parse(localStorage.getItem('resell-etq') || '{}') }; } catch (e) {}
+let ETQ = new Map(), ETQQ = '', ETQF = 'stock', ETO = { dx: 0, dy: 0, z: 100, nom: false }; try { ETO = { ...ETO, ...JSON.parse(localStorage.getItem('resell-etq') || '{}') }; } catch (e) {}
 const etqSub = s => [noBrand(baseModel(s.model) || artName(s), s.brand), s.size].filter(Boolean).join(' · ');
 /* dessine une étiquette ; k = points par millimètre */
-function etqDraw(x, k, code, sub, dx = 0, dy = 0) {
+function etqDraw(x, k, code, sub, dx = 0, dy = 0, z0 = 100) {
   x.fillStyle = '#fff'; x.fillRect(0, 0, EW * k, EH * k); x.fillStyle = '#000'; x.textAlign = 'center'; x.textBaseline = 'alphabetic';
-  let f = sub ? 22 : 26; x.font = `bold ${f * k}px Arial, sans-serif`; const w = x.measureText(code).width / k; if (w > 72) f *= 72 / w; x.font = `bold ${f * k}px Arial, sans-serif`;
+  let f = (sub ? 19 : 22) * z0 / 100; x.font = `bold ${f * k}px Arial, sans-serif`; const w = x.measureText(code).width / k; if (w > 72) f *= 72 / w; x.font = `bold ${f * k}px Arial, sans-serif`;
   const m = x.measureText(code), h = m.actualBoundingBoxAscent - m.actualBoundingBoxDescent, cy = (sub ? 16 : 20) * k;
   x.fillText(code, (EW / 2 + dx) * k + (m.actualBoundingBoxLeft - m.actualBoundingBoxRight) / 2, cy + dy * k + h / 2);
   if (sub) { const i = sub.lastIndexOf(' · '), z = i > 0 ? sub.slice(i) : ''; let t = i > 0 ? sub.slice(0, i) : sub; x.font = `bold ${4.6 * k}px Arial, sans-serif`; while (t.length > 4 && x.measureText(t + z).width > 72 * k) t = t.replace(/…$/, '').slice(0, -1).trimEnd() + '…'; x.fillText(t + z, (EW / 2 + dx) * k, (35 + dy) * k); }
@@ -2852,27 +2852,27 @@ function bindImpression() {
     document.querySelectorAll('[data-ef]').forEach(b => { b.classList.toggle('on', !ETQQ && b.dataset.ef === ETQF); b.onclick = () => { ETQF = b.dataset.ef; ETQQ = $('#eqQ').value = ''; list(); }; });
   };
   const keep = () => localStorage.setItem('resell-etq', JSON.stringify(ETO)), total = () => etqList().reduce((t, x) => t + x.n, 0);
-  const prev = () => { const c = $('#eqC'), L = etqList(); if (!c || !L.length) return; const k = 8; c.width = EW * k; c.height = EH * k; const s = L[L.length - 1].s; etqDraw(c.getContext('2d'), k, s.code, ETO.nom ? etqSub(s) : '', ETO.dx, ETO.dy); };
+  const prev = () => { const c = $('#eqC'), L = etqList(); if (!c || !L.length) return; const k = 8; c.width = EW * k; c.height = EH * k; const s = L[L.length - 1].s; etqDraw(c.getContext('2d'), k, s.code, ETO.nom ? etqSub(s) : '', ETO.dx, ETO.dy, ETO.z); };
   const bar = () => {
     const L = etqList(), b = $('#eqB'); if (!L.length) { b.innerHTML = ''; return; }
     let prs = []; try { prs = JSON.parse(localStorage.getItem('resell-prn') || '[]'); } catch (e) {}
-    const sel = localStorage.getItem('resell-prn-sel') || '', d = prs.find(p => p.nom === sel) || prs.find(p => p.dpi === 203) || prs.find(p => p.defaut) || prs[0], mm = v => (v > 0 ? '+' : '') + String(v).replace('.', ',') + ' mm';
+    const sel = localStorage.getItem('resell-prn-sel') || '', d = prs.find(p => p.nom === sel) || prs.find(p => p.dpi === 203) || prs.find(p => p.defaut) || prs[0], mm = v => (v > 0 ? '+' : '') + String(v).replace('.', ',') + ' mm', lab = k => k === 'z' ? `Taille ${ETO.z} %` : (k === 'dx' ? '↔ ' : '↕ ') + mm(ETO[k]);
     b.innerHTML = `<canvas id="eqC" class="eqc"></canvas>
     <div class="chips" style="margin:10px 0">${L.map(({ s, n }) => `<span class="chip on eqn"><button type="button" data-en="${s.id}|-1" aria-label="Moins">−</button><b>${esc(s.code)}${n > 1 ? ' ×' + n : ''}</b><button type="button" data-en="${s.id}|1" aria-label="Plus">+</button></span>`).join('')}</div>
     <label class="chk"><input type="checkbox" id="eqN" ${ETO.nom ? 'checked' : ''}> Nom et taille</label>
-    <details class="more"><summary>Centrage</summary>${[['dx', '↔'], ['dy', '↕']].map(([k, l]) => `<div class="row s eqd"><span>${l} ${mm(ETO[k])}</span><span><button type="button" class="b sec" data-ed2="${k}|-0.5">−</button><button type="button" class="b sec" data-ed2="${k}|0.5">+</button></span></div>`).join('')}</details>
+    <details class="more"><summary>Taille et centrage</summary>${['z', 'dx', 'dy'].map(k => `<div class="row s eqd"><span>${lab(k)}</span><span><button type="button" class="b sec" data-ed2="${k}|${k === 'z' ? -5 : -.5}">−</button><button type="button" class="b sec" data-ed2="${k}|${k === 'z' ? 5 : .5}">+</button></span></div>`).join('')}</details>
     ${DESK ? `<select id="eqP" aria-label="Imprimante" style="margin-top:10px">${prs.length ? prs.map(p => `<option${p === d ? ' selected' : ''}>${esc(p.nom)}</option>`).join('') : '<option value="">Recherche des imprimantes…</option>'}</select>` : ''}
     <div class="btns" style="margin-top:10px"><button type="button" class="b sec" id="eqX">Vider</button><button type="button" class="b" id="eqGo" style="flex:2">${DESK ? 'Imprimer' : 'Enregistrer en PDF'} (${total()})</button></div>`;
     prev();
     b.querySelectorAll('[data-en]').forEach(x => x.onclick = () => { const [i, v] = x.dataset.en.split('|'), n = Math.min(20, ETQ.get(i) + +v); n < 1 ? ETQ.delete(i) : ETQ.set(i, n); bar(); list(); });
     $('#eqN').onchange = e => { ETO.nom = e.target.checked; keep(); prev(); };
-    b.querySelectorAll('[data-ed2]').forEach(x => x.onclick = () => { const [k, v] = x.dataset.ed2.split('|'); ETO[k] = Math.max(-15, Math.min(15, ETO[k] + +v)); keep(); x.closest('.eqd').firstChild.textContent = (k === 'dx' ? '↔ ' : '↕ ') + mm(ETO[k]); prev(); });
+    b.querySelectorAll('[data-ed2]').forEach(x => x.onclick = () => { const [k, v] = x.dataset.ed2.split('|'); ETO[k] = k === 'z' ? Math.max(40, Math.min(130, ETO.z + +v)) : Math.max(-15, Math.min(15, ETO[k] + +v)); keep(); x.closest('.eqd').firstChild.textContent = lab(k); prev(); });
     $('#eqX').onclick = () => { ETQ.clear(); bar(); list(); };
     if ($('#eqP')) $('#eqP').onchange = () => localStorage.setItem('resell-prn-sel', $('#eqP').value);
     $('#eqGo').onclick = async () => {
       const g = $('#eqGo'), T = etqList(); if (!T.length || (DESK && !$('#eqP').value)) return; g.disabled = true; const t = g.textContent; g.textContent = DESK ? 'Impression…' : 'Préparation…';
       try {
-        const dpi = DESK ? Math.min(600, (prs.find(p => p.nom === $('#eqP').value) || {}).dpi || 203) : 406, k = dpi / 25.4, P = T.map(({ s, n }) => { const c = document.createElement('canvas'); c.width = Math.round(EW * k); c.height = Math.round(EH * k); etqDraw(c.getContext('2d', { willReadFrequently: true }), k, s.code, ETO.nom ? etqSub(s) : '', ETO.dx, ETO.dy); return { c, n }; });
+        const dpi = DESK ? Math.min(600, (prs.find(p => p.nom === $('#eqP').value) || {}).dpi || 203) : 406, k = dpi / 25.4, P = T.map(({ s, n }) => { const c = document.createElement('canvas'); c.width = Math.round(EW * k); c.height = Math.round(EH * k); etqDraw(c.getContext('2d', { willReadFrequently: true }), k, s.code, ETO.nom ? etqSub(s) : '', ETO.dx, ETO.dy, ETO.z); return { c, n }; });
         if (DESK) { await deskPost('/etiquettes', { imprimante: $('#eqP').value, pages: P.map(({ c, n }) => ({ png: c.toDataURL('image/png'), n })) }); toast('🖨️ Étiquettes envoyées à l’imprimante'); }
         else { const f = await pdfBits(P.flatMap(({ c, n }) => { const b1 = bitsOf(c); return Array(n).fill(b1); }), EW, EH), a = document.createElement('a'), u = URL.createObjectURL(f); a.href = u; a.download = T.length === 1 ? `etiquette ${T[0].s.code}.pdf` : `etiquettes (${total()}).pdf`; a.click(); setTimeout(() => URL.revokeObjectURL(u), 60000); toast('Étiquettes enregistrées dans Téléchargements'); }
       } catch (e) { toast('Impossible : ' + e.message); }
