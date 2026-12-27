@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '1.71';
+const VERSION = '1.72';
 // ---------- Données ----------
 const KEY = 'resell-data-v1';
 let DB = { stock: [], achats: [], frais: [], cfg: [] };
@@ -339,7 +339,7 @@ function formStock(id) {
   <div class="g2"><div><label>Marque</label><input name="brand" list="bl" required value="${esc(s.brand)}"><datalist id="bl">${['AYBL', 'ON', 'ALO YOGA', 'GYMSHARK', 'TEVEO'].map(b => `<option>${b}`).join('')}</datalist></div>
   <div><label>Type</label><input name="type" placeholder="short, bra, leggings…" value="${esc(s.type)}"></div></div>
   <div class="g2"><div><label>Couleur / modèle</label><input name="model" value="${esc(s.model)}"></div><div><label>Taille</label><input name="size" placeholder="S, M, 38…" value="${esc(s.size)}"></div></div>
-  <label>Photos</label><div class="phgal" id="phg"></div><div class="btns" style="margin-top:6px"><button type="button" class="b sec" id="phAdd">📷 Ajouter des photos</button></div><input type="file" id="ph" accept="image/*" multiple hidden>
+  <label>Photos</label><div class="phgal" id="phg"></div><div class="btns" style="margin-top:6px"><button type="button" class="b sec" id="phAdd">📷 Ajouter des photos</button><button type="button" class="b sec" id="phEmb">✨ Embellir</button></div><input type="file" id="ph" accept="image/*" multiple hidden>
   <div class="g2"><div><label>Prix d'achat €</label><input name="buy" inputmode="decimal" value="${s.buy ?? ''}"></div>
   <div><label>Prix espéré €</label><input name="expected" inputmode="decimal" value="${s.expected ?? ''}"></div>
   <div><label>Prix de vente réel €</label><input name="real" inputmode="decimal" value="${s.real ?? ''}"></div>
@@ -367,7 +367,7 @@ function formStock(id) {
   let photos = photosOf(s);
   const drawPh = () => {
     $('#phg').innerHTML = photos.map((p, i) => `<div class="ph${i ? '' : ' main'}"><img src="${p}" alt="" data-big="${i}">${i ? `<button type="button" class="phb phm" data-main="${i}" title="Photo principale">★</button>` : ''}<button type="button" class="phb phr" data-rot="${i}" title="Tourner">⟳</button><button type="button" class="phb" data-rm="${i}" title="Retirer">✕</button></div>`).join('');
-    $('#phAdd').hidden = photos.length >= MAXPH;
+    $('#phAdd').hidden = photos.length >= MAXPH; $('#phEmb').hidden = !photos.length;
     $('#phg').querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { photos.splice(+b.dataset.rm, 1); drawPh(); });
     $('#phg').querySelectorAll('[data-main]').forEach(b => b.onclick = () => { photos.unshift(photos.splice(+b.dataset.main, 1)[0]); drawPh(); });
     $('#phg').querySelectorAll('[data-rot]').forEach(b => b.onclick = async () => { const i = +b.dataset.rot; photos[i] = await rotatePhoto(photos[i]); await fitPhotos(photos); drawPh(); });
@@ -383,6 +383,7 @@ function formStock(id) {
   };
   drawPh();
   $('#phAdd').onclick = () => $('#ph').click();
+  $('#phEmb').onclick = () => { const d = { ...Object.fromEntries(new FormData(f)), code: s.code }; embBox(photos.slice(), annonce(d, d.etat || ETATS[0], 0).titre || 'article').catch(e => toast('Impossible : ' + e.message)); };
   $('#ph').onchange = e => { takePh([...e.target.files]); e.target.value = ''; };
   f.addEventListener('paste', e => { const it = [...((e.clipboardData || {}).items || [])].filter(x => x.type.startsWith('image/')); if (it.length) { e.preventDefault(); takePh(it.map(x => x.getAsFile())); } });
   const upd = () => { const d = new FormData(f); const p = d.get('status') === 'vendu' ? num(d.get('real')) * (+d.get('qty') || 1) : null;
@@ -2074,6 +2075,108 @@ function bigPhoto(list, i) {
   show(); o.onclick = () => o.remove();
   (dlg.open ? dlg : document.body).appendChild(o);
 }
+/* ---------- ✨ embellir : lumière, contraste, cadrage 3:4 ; les photos de l'article ne changent pas ---------- */
+const EL = new Float32Array(256).map((_, i) => { const a = i / 255; return a <= .04045 ? a / 12.92 : ((a + .055) / 1.055) ** 2.4; });
+const eSr = a => a <= .0031308 ? a * 12.92 : 1.055 * a ** (1 / 2.4) - .055, eSm = x => { const t = x < 0 ? 0 : x > 1 ? 1 : x; return t * t * (3 - 2 * t); }, eCl = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x;
+/* flou : 3 passes de moyenne glissante (≈ gaussien d'écart type s) */
+function eBlur(p, W, H, s) {
+  const r = Math.max(1, Math.round((Math.sqrt(4 * s * s + 1) - 1) / 2)), d = 2 * r + 1; let a = p, b = new Float32Array(p.length);
+  const line = (src, dst, o, st, n) => { let t = src[o] * r; for (let i = 0; i <= r; i++) t += src[o + Math.min(i, n - 1) * st]; for (let i = 0; i < n; i++) { dst[o + i * st] = t / d; t += src[o + Math.min(i + r + 1, n - 1) * st] - src[o + Math.max(i - r, 0) * st]; } };
+  a = Float32Array.from(p);
+  for (let k = 0; k < 3; k++) { for (let y = 0; y < H; y++) line(a, b, y * W, 1, W); for (let x = 0; x < W; x++) line(b, a, x, W, H); }
+  return a;
+}
+/* o = { c: centre du cadrage (null = photo entière), w: [x, y] zone blanche touchée ou null } */
+function embellir(im, o) {
+  const w = im.naturalWidth, h = im.naturalHeight, c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true });
+  let g = [1, 1, 1], wl = null;
+  if (o.w) {
+    const a = Math.max(0, Math.round((o.w[0] - .03) * w)), b = Math.max(0, Math.round((o.w[1] - .018) * h)), zw = Math.min(w - a, Math.max(4, Math.round(w * .06))), zh = Math.min(h - b, Math.max(4, Math.round(h * .036)));
+    c.width = zw; c.height = zh; x.drawImage(im, -a, -b);
+    const d = x.getImageData(0, 0, zw, zh).data, P = []; for (let i = 0; i < d.length; i += 4) { const r = EL[d[i]], v = EL[d[i + 1]], u = EL[d[i + 2]]; P.push([r, v, u, .2126 * r + .7152 * v + .0722 * u]); }
+    P.sort((p, q) => p[3] - q[3]); const T = P.slice(Math.floor(P.length * .6)), md = k => T.map(p => p[k]).sort((p, q) => p - q)[T.length >> 1], m = [md(0), md(1), md(2)];
+    wl = .2126 * m[0] + .7152 * m[1] + .0722 * m[2]; g = m.map(v => eCl(wl / Math.max(v, 1e-4), .6, 1.7));
+  }
+  let sx = 0, sy = 0, sw = w, sh = h, W, H;
+  if (o.c !== null && w > h) { sw = Math.min(w, h * 4 / 3); sx = eCl(o.c * w - sw / 2, 0, w - sw); W = 1440; H = 1080; }
+  else if (o.c !== null) { sh = Math.min(h, w * 4 / 3); sy = eCl(o.c * h - sh / 2, 0, h - sh); W = 1080; H = 1440; }
+  if (o.c === null || Math.abs(sw / sh - W / H) > .01) { const k = 1440 / Math.max(sw, sh); W = Math.round(sw * k); H = Math.round(sh * k); }
+  c.width = W; c.height = H; x.imageSmoothingQuality = 'high'; x.drawImage(im, sx, sy, sw, sh, 0, 0, W, H);
+  const I = x.getImageData(0, 0, W, H), d = I.data, N = W * H, F = new Float32Array(N * 3), Y = new Float32Array(N);
+  /* article noir ou très vif : ni éclairci ni décalé (mesuré au centre de la photo) */
+  const M = []; for (let y = H * .3 | 0; y < H * .7; y += 6) for (let a = W * .28 | 0; a < W * .72; a += 6) { const i = (y * W + a) * 4, mx = Math.max(d[i], d[i + 1], d[i + 2]); M.push([(.2126 * d[i] + .7152 * d[i + 1] + .0722 * d[i + 2]) / 255, 1 - Math.min(d[i], d[i + 1], d[i + 2]) / Math.max(mx, 1)]); }
+  const med = k => M.map(m => m[k]).sort((p, q) => p - q)[M.length >> 1], cl = med(0), sat0 = med(1), noir = cl < .3, vif = !noir && sat0 > .55, fonce = cl < .5;
+  const e = noir ? (wl && wl < .55 ? 1.12 : 1) : vif || (fonce && !wl) ? 1 : wl ? eCl(.8 / wl, 1, 1.35) : 1.12, ws = wl ? eSr(wl) : 1, q0 = .4;
+  for (let i = 0, j = 0, k = 0; i < N; i++, j += 4, k += 3) {
+    let r = EL[d[j]], v = EL[d[j + 1]], u = EL[d[j + 2]];
+    if (wl) { const R = r * g[0], V = v * g[1], U = u * g[2], sat = 1 - Math.min(R, V, U) / Math.max(R, V, U, 1e-4), z = eSm((eSr(.2126 * r + .7152 * v + .0722 * u) / ws - .55) / .3) * eSm((.45 - sat) / .25), p = q0 * (1 - eSm((sat - .5) / .2)), q = p + (.9 - p) * z; r *= g[0] ** q; v *= g[1] ** q; u *= g[2] ** q; }
+    r *= e; v *= e; u *= e;
+    if (r > .8) r = .8 + .2 * (1 - Math.exp((.8 - r) / .2)); if (v > .8) v = .8 + .2 * (1 - Math.exp((.8 - v) / .2)); if (u > .8) u = .8 + .2 * (1 - Math.exp((.8 - u) / .2));
+    r = eSr(r); v = eSr(v); u = eSr(u);
+    const l = .2126 * r + .7152 * v + .0722 * u, t = (l - .022 * Math.sin(2 * Math.PI * l)) / Math.max(l, 1e-4);
+    F[k] = r = Math.min(1, r * t); F[k + 1] = v = Math.min(1, v * t); F[k + 2] = u = Math.min(1, u * t); Y[i] = .2126 * r + .7152 * v + .0722 * u;
+  }
+  const S = eBlur(Y, W, H, 1.4), n = new Float32Array(N), gam = fonce ? 1 : vif ? .95 : .92;
+  for (let i = 0; i < N; i++) { const f = Y[i] - S[i]; Y[i] = eCl(Math.abs(f) > .0157 ? Y[i] + .35 * f : Y[i]); const l = Y[i] ** gam; n[i] = eCl(l - .035 * Math.sin(2 * Math.PI * l)); S[i] = f; }
+  const B = eBlur(n, W, H, 28);
+  for (let y = 0, i = 0; y < H; y++) for (let a = 0; a < W; a++, i++) {
+    let t = eCl(n[i] + .12 * (n[i] - B[i]) * (1 - eCl((n[i] - .75) / .2)));
+    if (o.c !== null) { const r = Math.hypot((a / W - .5) * 1.7, (y / H - .5) * 1.9); if (r > .62) t *= 1 - .24 * Math.min(1, (r - .62) / .6) ** 1.5; }
+    const k = i * 3, j = i * 4, add = Math.abs(S[i]) > .0157 ? .35 * S[i] : 0, ra = t / Math.max(Y[i], .004), r = Math.max(0, F[k] + add) * ra, v = Math.max(0, F[k + 1] + add) * ra, u = Math.max(0, F[k + 2] + add) * ra, m = Math.max(1, r, v, u);
+    d[j] = r / m * 255 + .5; d[j + 1] = v / m * 255 + .5; d[j + 2] = u / m * 255 + .5;
+  }
+  x.putImageData(I, 0, 0);
+  return c.toDataURL('image/jpeg', .93);
+}
+/* aperçu : ‹ › passe d'une photo à l'autre, « Avant » compare, glisser recadre, « Blanc » corrige la couleur d'après une zone blanche */
+async function embBox(photos, nom) {
+  const imgs = await Promise.all(photos.map(p => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ko(new Error('photo illisible')); i.src = p; })));
+  const O = imgs.map(() => ({ c: .55, w: null })), out = []; let i = 0, av = false, pick = false, busy = false, gone = false;
+  const b = document.createElement('div'); b.className = 'emb';
+  b.innerHTML = `<div class="embt"><b>✨ Embellir</b><span id="ebN"></span><button type="button" class="b sec" id="ebX" aria-label="Fermer">✕</button></div>
+  <div class="embv"><img id="ebI" alt="" draggable="false">${photos.length > 1 ? '<button type="button" class="phnav" data-ed="-1" aria-label="Précédente">‹</button><button type="button" class="phnav r" data-ed="1" aria-label="Suivante">›</button>' : ''}</div>
+  <div class="embb"><button type="button" class="b sec" id="ebA">Avant</button><button type="button" class="b sec" id="ebC">Entière</button><button type="button" class="b sec" id="ebW">Blanc</button></div>
+  <button type="button" class="b" id="ebS">Enregistrer</button>`;
+  (dlg.open ? dlg : document.body).appendChild(b);
+  const $e = k => b.querySelector(k), im = $e('#ebI'), wait = () => new Promise(r => setTimeout(r, 20)), get = k => out[k] || (out[k] = embellir(imgs[k], O[k]));
+  const show = async () => {
+    $e('#ebN').textContent = `${i + 1} / ${photos.length}`; $e('#ebA').classList.toggle('on', av); $e('#ebC').textContent = O[i].c === null ? 'Recadrer' : 'Entière'; $e('#ebW').classList.toggle('on', pick || !!O[i].w); $e('#ebW').textContent = pick ? 'Touche une zone blanche' : O[i].w ? 'Blanc ✓' : 'Blanc';
+    im.style.cursor = pick ? 'crosshair' : 'grab';
+    if (av || pick) { im.src = photos[i]; return; }
+    const k = i; if (!out[k]) { im.style.opacity = .5; await wait(); } if (gone) return; const r = get(k); if (k === i && !av && !pick) { im.src = r; im.style.opacity = 1; }
+  };
+  const go = d => { i = (i + d + photos.length) % photos.length; av = pick = false; im.style.opacity = 1; show(); };
+  const ov = dlg.style.overflow; dlg.style.overflow = 'hidden';
+  const end = () => { gone = true; dlg.style.overflow = ov; b.remove(); };
+  dlg.addEventListener('close', end, { once: true });
+  b.onclick = e => e.stopPropagation(); $e('#ebX').onclick = end;
+  b.querySelectorAll('[data-ed]').forEach(x => x.onclick = () => go(+x.dataset.ed));
+  $e('#ebA').onclick = () => { av = !av; pick = false; show(); };
+  $e('#ebC').onclick = () => { O[i].c = O[i].c === null ? .55 : null; out[i] = null; av = pick = false; show(); };
+  $e('#ebW').onclick = () => { if (O[i].w) { O[i].w = null; out[i] = null; pick = false; } else pick = !pick; av = false; show(); };
+  let dr = null;
+  im.onpointerdown = e => { if (busy) return; e.preventDefault(); const q = im.getBoundingClientRect();
+    if (pick) { O[i].w = [eCl((e.clientX - q.left) / q.width), eCl((e.clientY - q.top) / q.height)]; out[i] = null; pick = false; show(); return; }
+    if (av || O[i].c === null) return; const n = imgs[i], l = n.naturalWidth > n.naturalHeight; dr = { l, p: l ? e.clientX : e.clientY, c: O[i].c, z: l ? q.width / Math.min(1, n.naturalHeight * 4 / 3 / n.naturalWidth) : q.height / Math.min(1, n.naturalWidth * 4 / 3 / n.naturalHeight), d: 0 }; try { im.setPointerCapture(e.pointerId); } catch (x) {} };
+  im.onpointermove = e => { if (!dr) return; dr.d = (dr.l ? e.clientX : e.clientY) - dr.p; im.style.transform = `translate${dr.l ? 'X' : 'Y'}(${dr.d}px)`; };
+  im.onpointerup = im.onpointercancel = () => { if (!dr) return; const n = imgs[i], f = dr.l ? Math.min(1, n.naturalHeight * 4 / 3 / n.naturalWidth) : Math.min(1, n.naturalWidth * 4 / 3 / n.naturalHeight), t = dr; dr = null; im.style.transform = ''; if (Math.abs(t.d) < 3) return; O[i].c = eCl(eCl(t.c, f / 2, 1 - f / 2) - t.d / t.z, f / 2, 1 - f / 2); out[i] = null; show(); };
+  $e('#ebS').onclick = async () => {
+    if (busy) return; busy = true; const s = $e('#ebS'); s.disabled = true;
+    try {
+      const L = []; for (let k = 0; k < photos.length; k++) { s.textContent = `${k + 1} / ${photos.length}`; await wait(); if (gone) return; L.push(get(k)); }
+      if (DESK) { const r = await fetch('/embellir', { method: 'POST', headers: { 'X-Token': window.RESELL_APP.token, 'Content-Type': 'application/json' }, body: JSON.stringify({ nom, photos: L }) }), j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.erreur || 'erreur'); toast('✨ Photos rangées dans photos_retouchees'); }
+      else {
+        const base = nom.replace(/[<>:"/\\|?*]/g, '').slice(0, 60).trim() || 'article', fs = L.map((p, k) => { const f = dataFile(p, k); return new File([f], `${base} - retouchée ${k + 1}.jpg`, { type: 'image/jpeg' }); });
+        fs.forEach((f, k) => setTimeout(() => { const a = document.createElement('a'), u = URL.createObjectURL(f); a.href = u; a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 60000); }, k * 400));
+        toast('✨ Photos enregistrées dans Téléchargements');
+      }
+      end();
+    } catch (e) { toast('Impossible : ' + e.message); }
+    busy = false; s.disabled = false; s.textContent = 'Enregistrer';
+  };
+  show();
+}
+
 /* tourne une photo d'un quart de tour vers la droite */
 function rotatePhoto(p) {
   return new Promise((res, rej) => { const img = new Image(); img.onload = () => { const c = document.createElement('canvas'); c.width = img.height; c.height = img.width; const x = c.getContext('2d'); x.translate(c.width, 0); x.rotate(Math.PI / 2); x.drawImage(img, 0, 0); res(fitJpeg(c, c.width, c.height)); }; img.onerror = rej; img.src = p; });
