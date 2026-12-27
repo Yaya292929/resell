@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '1.72';
+const VERSION = '1.73';
 // ---------- Données ----------
 const KEY = 'resell-data-v1';
 let DB = { stock: [], achats: [], frais: [], cfg: [] };
@@ -164,16 +164,16 @@ function render() {
   if (gate) { $('#title').textContent = 'Resell'; $('#fab').style.display = 'none'; $('#app').innerHTML = `<div class="card"><h3>☁️ Connexion</h3>${CSTATE.phase === 'init' ? '<p>Connexion…</p>' : loginForm()}</div>${installCard()}${DESK ? `<div class="card"><p>Version ${VERSION}</p><div class="btns"><button class="b sec" id="updChk">Vérifier les mises à jour</button></div><div class="s" id="updMsg"></div></div>` : ''}`; bind(); return; }
   codesMigrate(); codesMigrate2();
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.v === view));
-  $('#title').textContent = { accueil: 'Accueil', stock: 'Stock', achats: 'Achats & remboursements', ventes: 'Ventes', data: 'Données' }[view];
+  $('#title').textContent = { accueil: 'Accueil', stock: 'Stock', achats: 'Achats & remboursements', ventes: 'Ventes', impression: 'Impression', data: 'Données' }[view];
   $('#fab').style.display = '';
   if (CLOUD && CSTATE.phase === 'sync' && !DB.stock.length && !DB.achats.length) { $('#app').innerHTML = skeleton(); return; }
-  $('#app').innerHTML = { accueil: vAccueil, stock: vStock, achats: vAchats, ventes: vVentes, data: vData }[view]();
+  $('#app').innerHTML = { accueil: vAccueil, stock: vStock, achats: vAchats, ventes: vVentes, impression: vImpression, data: vData }[view]();
   badgeCheck(); if (view === 'accueil') goalCheck();
   $('#app').classList.toggle('anim', ANIM && !CALM());
   if (ANIM) { ANIM = false; if (view === 'accueil') countUp(); }
   const nA = alerts().length, nb = $('#nbAch'); if (nb) { nb.textContent = nA; nb.style.display = nA ? '' : 'none'; }
   ntBadge();
-  bind();
+  bind(); if (view === 'impression') bindImpression();
 }
 
 const ACCENTS = [['indigo', 'Indigo', '#6366f1'], ['bleu', 'Bleu', '#2563eb'], ['vert', 'Vert', '#059669'], ['rose', 'Rose', '#db2777'], ['ambre', 'Ambre', '#d97706'], ['vinted', 'Vinted', '#09b1ba']];
@@ -335,11 +335,12 @@ document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && (e.k
 const dlg = $('#dlg');
 function formStock(id) {
   const s = DB.stock.find(x => x.id === id) || { status: 'stock', qty: 1 }, NAMES = accNames();
+  const NEW = !s.id;
   dlg.innerHTML = `<form method="dialog" id="f"><h3 style="margin:0">${id ? 'Modifier' : 'Nouvel'} article</h3>
   <div class="g2"><div><label>Marque</label><input name="brand" list="bl" required value="${esc(s.brand)}"><datalist id="bl">${['AYBL', 'ON', 'ALO YOGA', 'GYMSHARK', 'TEVEO'].map(b => `<option>${b}`).join('')}</datalist></div>
   <div><label>Type</label><input name="type" placeholder="short, bra, leggings…" value="${esc(s.type)}"></div></div>
   <div class="g2"><div><label>Couleur / modèle</label><input name="model" value="${esc(s.model)}"></div><div><label>Taille</label><input name="size" placeholder="S, M, 38…" value="${esc(s.size)}"></div></div>
-  <label>Photos</label><div class="phgal" id="phg"></div><div class="btns" style="margin-top:6px"><button type="button" class="b sec" id="phAdd">📷 Ajouter des photos</button><button type="button" class="b sec" id="phEmb">✨ Embellir</button></div><input type="file" id="ph" accept="image/*" multiple hidden>
+  <label>Photos</label>${retSw()}<div class="phgal" id="phg"></div><div class="btns" style="margin-top:6px"><button type="button" class="b sec" id="phAdd">📷 Ajouter des photos</button><button type="button" class="b sec" id="phEmb">✨ Embellir</button></div><input type="file" id="ph" accept="image/*" multiple hidden>
   <div class="g2"><div><label>Prix d'achat €</label><input name="buy" inputmode="decimal" value="${s.buy ?? ''}"></div>
   <div><label>Prix espéré €</label><input name="expected" inputmode="decimal" value="${s.expected ?? ''}"></div>
   <div><label>Prix de vente réel €</label><input name="real" inputmode="decimal" value="${s.real ?? ''}"></div>
@@ -361,11 +362,13 @@ function formStock(id) {
   <label>Titre</label><div class="cp"><input id="annT"><button type="button" class="b sec" data-copy="annT">Copier</button></div>
   <label>Description</label><textarea id="annD" rows="9"></textarea><div class="btns" style="margin-top:6px"><button type="button" class="b sec" data-copy="annD">Copier la description</button></div>
   <div class="s" style="margin-top:8px">Prix conseillé : <b id="annP" style="color:var(--acc2)"></b></div>
-  <div class="btns" style="margin-top:8px">${NAMES.length ? `<select id="shAcc" style="flex:1;width:auto">${NAMES.map(n => `<option ${((s.acc || []).length ? NAMES.find(x => !s.acc.includes(x)) || s.acc[0] : NAMES[0]) === n ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>` : ''}<button type="button" class="b" id="shBtn" style="flex:2">📤 Partager vers Vinted</button></div><div class="s" id="shMsg"></div>
+  ${retSw('rs2')}<div class="btns" style="margin-top:8px">${NAMES.length ? `<select id="shAcc" style="flex:1;width:auto">${NAMES.map(n => `<option ${((s.acc || []).length ? NAMES.find(x => !s.acc.includes(x)) || s.acc[0] : NAMES[0]) === n ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>` : ''}<button type="button" class="b" id="shBtn" style="flex:2">📤 Partager vers Vinted</button></div><div class="s" id="shMsg"></div>
   ${NAMES.length ? '<div class="btns" style="margin-top:8px"><button type="button" class="b sec" id="annPost">✅ Postée sur ce compte : marquer en ligne</button></div>' : s.online ? '' : '<div class="btns" style="margin-top:8px"><button type="button" class="b" id="annPost">✅ Annonce postée : marquer en ligne</button></div>'}</div>` : `<input type="hidden" name="etat" value="${esc(s.etat || '')}">`}</form>`;
   const f = $('#f');
-  let photos = photosOf(s);
+  let photos = photosOf(s), RV = null;
+  const drawRv = v => { f.querySelectorAll('.rsw').forEach(x => x.hidden = !retOf(s)); if (retOf(s)) RV = retBind(f, () => retPhotos(s), () => drawPh(), v); };
   const drawPh = () => {
+    if (RV && RV.v === 'ret' && RV.d) { $('#phg').innerHTML = RV.d.map((p, i) => `<div class="ph"><img src="${p}" alt="" data-big="${i}"></div>`).join(''); $('#phAdd').hidden = $('#phEmb').hidden = true; $('#phg').querySelectorAll('[data-big]').forEach(im => im.onclick = () => bigPhoto(RV.d, +im.dataset.big)); return; }
     $('#phg').innerHTML = photos.map((p, i) => `<div class="ph${i ? '' : ' main'}"><img src="${p}" alt="" data-big="${i}">${i ? `<button type="button" class="phb phm" data-main="${i}" title="Photo principale">★</button>` : ''}<button type="button" class="phb phr" data-rot="${i}" title="Tourner">⟳</button><button type="button" class="phb" data-rm="${i}" title="Retirer">✕</button></div>`).join('');
     $('#phAdd').hidden = photos.length >= MAXPH; $('#phEmb').hidden = !photos.length;
     $('#phg').querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { photos.splice(+b.dataset.rm, 1); drawPh(); });
@@ -381,9 +384,9 @@ function formStock(id) {
     }
     await fitPhotos(photos); drawPh();
   };
-  drawPh();
+  drawPh(); drawRv('ori');
   $('#phAdd').onclick = () => $('#ph').click();
-  $('#phEmb').onclick = () => { const d = { ...Object.fromEntries(new FormData(f)), code: s.code }; embBox(photos.slice(), annonce(d, d.etat || ETATS[0], 0).titre || 'article').catch(e => toast('Impossible : ' + e.message)); };
+  $('#phEmb').onclick = () => { const d = { ...Object.fromEntries(new FormData(f)), code: s.code }; if (retOf(s) && !confirm('Remplacer les photos retouchées de cet article ?')) return; s.id = s.id || uid(); embBox(photos.slice(), annonce(d, d.etat || ETATS[0], 0).titre || 'article', s.id, async (L, fl) => { await retSave(s, L, fl); drawRv('ret'); }).catch(e => toast('Impossible : ' + e.message)); };
   $('#ph').onchange = e => { takePh([...e.target.files]); e.target.value = ''; };
   f.addEventListener('paste', e => { const it = [...((e.clipboardData || {}).items || [])].filter(x => x.type.startsWith('image/')); if (it.length) { e.preventDefault(); takePh(it.map(x => x.getAsFile())); } });
   const upd = () => { const d = new FormData(f); const p = d.get('status') === 'vendu' ? num(d.get('real')) * (+d.get('qty') || 1) : null;
@@ -392,17 +395,17 @@ function formStock(id) {
   const annFill = () => { const d = { ...Object.fromEntries(new FormData(f)), code: s.code }, dr = baisse(s), a = annonce(d, d.etat || ETATS[0], dr); $('#annT').value = a.titre; $('#annD').value = a.desc; $('#annP').textContent = eur(a.prix) + (dr ? ` (−${dr} % : ${ageDays(s)} j en stock, sans baisse ${eur(a.base)})` : ''); };
   if ($('#annPost')) $('#annPost').onclick = () => { const pr = Math.ceil(prixFinal(s)); if (pr > 0 && num(f.elements.expected.value) !== pr && (!num(f.elements.expected.value) || baisse(s))) f.elements.expected.value = pr; if (NAMES.length) { const c = [...f.querySelectorAll('input[name=acc]')].find(x => x.value === $('#shAcc').value); if (c) c.checked = true; } else $('#onl').checked = true; f.requestSubmit(); };
   if ($('#shBtn')) $('#shBtn').onclick = async () => { const b = $('#shBtn'); annFill(); b.disabled = true; $('#shMsg').textContent = '…';
-    try { $('#shMsg').textContent = await shareListing(photos.slice(), $('#annT').value, $('#annD').value, NAMES.length ? $('#shAcc').value : ''); } catch (e) { $('#shMsg').textContent = 'Partage impossible : ' + e.message; } b.disabled = false; };
+    try { $('#shMsg').textContent = await (async () => { const R = RV && retOf(s) ? await RV.get() : null; return shareListing(R || photos.slice(), $('#annT').value, $('#annD').value, NAMES.length ? $('#shAcc').value : '', R && { f: s.ret.f, id: s.id }); })(); } catch (e) { $('#shMsg').textContent = 'Partage impossible : ' + e.message; } b.disabled = false; };
   const soldVis = () => { const sb = $('#soldBox'); if (sb) sb.hidden = !(f.elements.status.value === 'vendu' || (s.qty > 1 && s.status !== 'vendu')); };
   f.addEventListener('change', soldVis); soldVis();
   f.querySelectorAll('[data-rmacc]').forEach(b => b.onclick = () => { rmAcc(b.dataset.rmacc); b.disabled = true; b.textContent = 'Retiré ✓'; });
-  if ($('#annBtn')) { $('#annBtn').onclick = () => { const b = $('#annBox'); b.hidden = !b.hidden; if (!b.hidden) { annFill(); b.scrollIntoView({ block: 'nearest' }); } }; $('#annEtat').onchange = annFill; }
+  if ($('#annBtn')) { $('#annBtn').onclick = () => { const b = $('#annBox'); b.hidden = !b.hidden; if (!b.hidden) { if (RV && retOf(s)) RV.go('ret', true); annFill(); b.scrollIntoView({ block: 'nearest' }); } }; $('#annEtat').onchange = annFill; }
   f.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => { const v = $('#' + b.dataset.copy).value, t = b.textContent; navigator.clipboard.writeText(v).then(() => { b.textContent = 'Copié ✓'; setTimeout(() => b.textContent = t, 1500); }, () => alert('Copie impossible : sélectionne le texte et fais Ctrl+C.')); });
   f.onsubmit = () => {
     const d = Object.fromEntries(new FormData(f));
     const o = { ...s, online: d.online === 'on' ? (s.online || today()) : '', size: (d.size || '').trim(), etat: d.etat || s.etat || '', photo: photos[0] || '', photos: photos.length > 1 ? photos.slice() : undefined, added: s.added || today(), id: s.id || uid(), orderId: d.orderId, brand: d.brand.trim().toUpperCase(), type: d.type, model: d.model, buy: num(d.buy), expected: num(d.expected), real: num(d.real), qty: Math.max(1, +d.qty || 1), status: d.status, soldDate: d.soldDate };
     if (!o.photos) delete o.photos;
-    if (!s.id && (o.status === 'stock' || o.status === 'attente')) giveCode(o);
+    if (NEW && (o.status === 'stock' || o.status === 'attente')) giveCode(o);
     if (NAMES.length) {
       if (f.querySelector('input[name=acc]')) { o.acc = new FormData(f).getAll('acc'); o.online = o.acc.length ? (s.online || today()) : ''; }
       o.soldAcc = o.status === 'vendu' ? (d.soldAcc || '') : '';
@@ -839,13 +842,13 @@ function dataFile(p, i) {
   return new File([u], 'photo_' + (i + 1) + '.' + (m[2] === 'jpeg' ? 'jpg' : m[2]), { type: m[1] });
 }
 /* partage : texte copié ; PC = photos dans un dossier ouvert + Vinted dans le profil Chrome du compte ; téléphone = menu Partager */
-async function shareListing(photos, titre, desc, acc) {
+async function shareListing(photos, titre, desc, acc, ret) {
   const txt = titre + '\n\n' + desc;
   const cp = navigator.clipboard ? navigator.clipboard.writeText(txt).then(() => true, () => false) : Promise.resolve(false);
   if (DESK) {
-    const r = await fetch('/partage', { method: 'POST', headers: { 'X-Token': window.RESELL_APP.token, 'Content-Type': 'application/json' }, body: JSON.stringify({ nom: titre, titre, desc, photos, profil: accProf(acc) }) });
+    const r = await fetch('/partage', { method: 'POST', headers: { 'X-Token': window.RESELL_APP.token, 'Content-Type': 'application/json' }, body: JSON.stringify({ nom: titre, titre, desc, photos, profil: accProf(acc), ...(ret ? { retouchees: true, f: ret.f || null, id: ret.id } : {}) }) });
     const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.erreur || 'erreur');
-    return ((await cp) ? 'Texte copié · ' : '') + 'photos dans le dossier ouvert' + (accProf(acc) ? ' · Vinted ouvert sur ' + acc : '');
+    return ((await cp) ? 'Texte copié · ' : '') + (ret ? 'photos retouchées' : 'photos originales') + ' dans le dossier ouvert' + (accProf(acc) ? ' · Vinted ouvert sur ' + acc : '');
   }
   const files = photos.map(dataFile);
   if (files.length && navigator.canShare && navigator.canShare({ files })) {
@@ -971,16 +974,16 @@ let CURF = '';
 function ficheStock(id, dir) {
   const s = DB.stock.find(x => x.id === id); if (!s) return;
   CURF = id;
-  const ph = photosOf(s), st = s.status, NAMES = accNames(), o = DB.achats.find(x => x.id === s.orderId), pill = pillOf(s), live = st === 'stock' || st === 'attente';
+  let ph = photosOf(s); const st = s.status, NAMES = accNames(), o = DB.achats.find(x => x.id === s.orderId), pill = pillOf(s), live = st === 'stock' || st === 'attente';
   const info = (l, v) => v ? `<div class="row s"><span>${l}</span><b>${v}</b></div>` : '';
   const defAcc = NAMES.find(n => !(s.acc || []).includes(n)) || NAMES[0];
   dlg.innerHTML = `<div class="fiche">
   <div class="fgal" id="fgal">${ph.length ? ph.map((p, i) => `<img src="${p}" data-big="${i}" alt="">`).join('') : `<div class="pnoimg">${esc((s.brand || '?').slice(0, 1))}</div>`}</div>
-  ${ph.length > 1 ? `<div class="fdots">${ph.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>` : ''}
+  <div class="fdots"></div>
   <button type="button" class="fx" id="fx" aria-label="Fermer">✕</button>
   ${(i => i >= 0 && LASTLIST.length > 1 ? `<div class="fpn"><button type="button" id="fPrev" ${i ? '' : 'disabled'}>‹</button><span>${i + 1} / ${LASTLIST.length}</span><button type="button" id="fNext" ${i < LASTLIST.length - 1 ? '' : 'disabled'}>›</button></div>` : '')(LASTLIST.indexOf(id))}
   <div class="fbody">
-    <div class="pbrand">${esc(s.brand)}${s.code ? `<span class="fcode">${esc(s.code)}</span>` : ''}</div><h2 class="fname">${esc(noBrand(String(s.model || '').trim() || artName(s), s.brand) || s.brand)}</h2>
+    ${retOf(s) ? retSw() : ''}<div class="pbrand">${esc(s.brand)}${s.code ? `<span class="fcode">${esc(s.code)}</span>` : ''}</div><h2 class="fname">${esc(noBrand(String(s.model || '').trim() || artName(s), s.brand) || s.brand)}</h2>
     <div class="fmeta"><span class="pill static p-${pill[0]}">${pill[1]}</span>${s.size ? `<span class="psize">${esc(s.size)}</span>` : ''}${s.qty > 1 ? `<span class="psize">×${s.qty}</span>` : ''}${st === 'stock' && ageDays(s) >= 30 ? `<span class="psize">💤 ${ageDays(s)} j</span>` : ''}</div>
     ${accTags(s)}
     ${live && lotMates(s).length ? `<div class="auto">🧺 Posté en lot avec : ${lotMates(s).map(x => `<b>${x.code ? esc(x.code) + ' ' : ''}${esc(niceBrand((x.brand || '').toUpperCase()))} ${esc(artName(x))}${x.size ? ' ' + esc(x.size) : ''}</b>`).join(', ')}<div class="btns" style="margin-top:6px">${st === 'stock' ? '<button type="button" class="b" id="fLotSell">💰 Vendre le lot</button>' : ''}<button type="button" class="b sec" id="fLotOut">Retirer du lot</button></div></div>` : ''}
@@ -991,11 +994,14 @@ function ficheStock(id, dir) {
     ${st === 'vendu' ? `<div class="btns" style="margin-top:12px;flex-wrap:wrap"><button type="button" class="b sec" id="fTrack">🚚 ${s.track ? 'N° ' + esc(s.track) : 'N° de suivi'}</button>${s.track ? `<a class="b sec" href="${trackUrl(s.track, s.carrier)}" target="_blank" rel="noopener">🔗 Suivre</a>` : ''}${s.ship === 'e' ? '<button type="button" class="b" id="fDeliv">✅ Livré</button>' : ''}<button type="button" class="b sec" id="fRet">🔁 Retour acheteur</button></div>` : ''}
     <div class="btns" style="margin-top:12px"><a class="b sec" href="${marketUrl(s)}" target="_blank" rel="noopener">🔎 Prix sur Vinted</a></div>
     ${live && NAMES.length ? `<div class="row s facc"><span>Partager sur</span><select id="fAcc">${NAMES.map(n => `<option ${n === defAcc ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div>` : ''}
+    ${live && retOf(s) ? `<div class="row s facc"><span>Photos à envoyer</span>${retSw('rs2')}</div>` : ''}
     <div class="s" id="shMsg"></div>
   </div>
   <div class="fbar"><button type="button" class="b sec" id="fEdit">✏️ Modifier</button>${st === 'vendu' && s.ship === 'a' ? `<button type="button" class="b" data-ship="${s.id}" id="fShip">✅ Expédié</button>` : ''}${live ? `<button type="button" class="b sec" id="fShare">📤 Partager</button>${st === 'stock' ? '<button type="button" class="b" id="fSell">✅ Vendu</button>' : ''}` : ''}</div></div>`;
   const gal = $('#fgal');
-  gal.querySelectorAll('[data-big]').forEach(im => im.onclick = () => bigPhoto(ph, +im.dataset.big));
+  const dots = () => dlg.querySelector('.fdots').innerHTML = ph.length > 1 ? ph.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('') : '', galB = () => { gal.querySelectorAll('[data-big]').forEach(im => im.onclick = () => bigPhoto(ph, +im.dataset.big)); dots(); }, ori = ph;
+  galB();
+  const RV = retOf(s) ? retBind(dlg.querySelector('.fiche'), () => retPhotos(s), L => { if (CURF !== id || !gal.isConnected || (!L && ph === ori)) return; ph = L || ori; gal.innerHTML = ph.map((p, i) => `<img src="${p}" data-big="${i}" alt="">`).join(''); gal.scrollLeft = 0; galB(); }, 'ret') : null;
   gal.onscroll = () => { const i = Math.round(gal.scrollLeft / gal.clientWidth); dlg.querySelectorAll('.fdots i').forEach((d, k) => d.classList.toggle('on', k === i)); };
   $('#fx').onclick = () => dlg.close();
   if ($('#fPrev')) { $('#fPrev').onclick = () => ficheStep(id, -1); $('#fNext').onclick = () => ficheStep(id, 1); }
@@ -1015,7 +1021,7 @@ function ficheStock(id, dir) {
     const acc = $('#fAcc') ? $('#fAcc').value : '', a = annonce(s, s.etat || ETATS[0], baisse(s)), m = $('#shMsg');
     m.textContent = '…';
     try {
-      const r = await shareListing(ph, a.titre, a.desc, acc);
+      const R = RV ? await RV.get() : null, r = await shareListing(R || ori, a.titre, a.desc, acc, R && { f: s.ret.f, id: s.id });
       m.innerHTML = esc(r) + (s.status === 'stock' && (acc ? !(s.acc || []).includes(acc) : !s.online) ? `<div class="btns" style="margin-top:8px"><button type="button" class="b" id="fOnl">🟢 Marquer en ligne${acc ? ' sur ' + esc(acc) : ''}</button></div>` : '');
       if ($('#fOnl')) $('#fOnl').onclick = () => { setOnline(s, acc); save(); render(); ficheStock(id); };
     } catch (e) { m.textContent = 'Partage impossible : ' + e.message; }
@@ -2075,108 +2081,160 @@ function bigPhoto(list, i) {
   show(); o.onclick = () => o.remove();
   (dlg.open ? dlg : document.body).appendChild(o);
 }
-/* ---------- ✨ embellir : lumière, contraste, cadrage 3:4 ; les photos de l'article ne changent pas ---------- */
-const EL = new Float32Array(256).map((_, i) => { const a = i / 255; return a <= .04045 ? a / 12.92 : ((a + .055) / 1.055) ** 2.4; });
-const eSr = a => a <= .0031308 ? a * 12.92 : 1.055 * a ** (1 / 2.4) - .055, eSm = x => { const t = x < 0 ? 0 : x > 1 ? 1 : x; return t * t * (3 - 2 * t); }, eCl = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x;
-/* flou : 3 passes de moyenne glissante (≈ gaussien d'écart type s) */
-function eBlur(p, W, H, s) {
-  const r = Math.max(1, Math.round((Math.sqrt(4 * s * s + 1) - 1) / 2)), d = 2 * r + 1; let a = p, b = new Float32Array(p.length);
-  const line = (src, dst, o, st, n) => { let t = src[o] * r; for (let i = 0; i <= r; i++) t += src[o + Math.min(i, n - 1) * st]; for (let i = 0; i < n; i++) { dst[o + i * st] = t / d; t += src[o + Math.min(i + r + 1, n - 1) * st] - src[o + Math.max(i - r, 0) * st]; } };
-  a = Float32Array.from(p);
-  for (let k = 0; k < 3; k++) { for (let y = 0; y < H; y++) line(a, b, y * W, 1, W); for (let x = 0; x < W; x++) line(b, a, x, W, H); }
-  return a;
-}
-/* o = { c: centre du cadrage (null = photo entière), w: [x, y] zone blanche touchée ou null } */
-function embellir(im, o) {
-  const w = im.naturalWidth, h = im.naturalHeight, c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true });
-  let g = [1, 1, 1], wl = null;
-  if (o.w) {
-    const a = Math.max(0, Math.round((o.w[0] - .03) * w)), b = Math.max(0, Math.round((o.w[1] - .018) * h)), zw = Math.min(w - a, Math.max(4, Math.round(w * .06))), zh = Math.min(h - b, Math.max(4, Math.round(h * .036)));
-    c.width = zw; c.height = zh; x.drawImage(im, -a, -b);
-    const d = x.getImageData(0, 0, zw, zh).data, P = []; for (let i = 0; i < d.length; i += 4) { const r = EL[d[i]], v = EL[d[i + 1]], u = EL[d[i + 2]]; P.push([r, v, u, .2126 * r + .7152 * v + .0722 * u]); }
-    P.sort((p, q) => p[3] - q[3]); const T = P.slice(Math.floor(P.length * .6)), md = k => T.map(p => p[k]).sort((p, q) => p - q)[T.length >> 1], m = [md(0), md(1), md(2)];
-    wl = .2126 * m[0] + .7152 * m[1] + .0722 * m[2]; g = m.map(v => eCl(wl / Math.max(v, 1e-4), .6, 1.7));
-  }
-  let sx = 0, sy = 0, sw = w, sh = h, W, H;
-  if (o.c !== null && w > h) { sw = Math.min(w, h * 4 / 3); sx = eCl(o.c * w - sw / 2, 0, w - sw); W = 1440; H = 1080; }
-  else if (o.c !== null) { sh = Math.min(h, w * 4 / 3); sy = eCl(o.c * h - sh / 2, 0, h - sh); W = 1080; H = 1440; }
-  if (o.c === null || Math.abs(sw / sh - W / H) > .01) { const k = 1440 / Math.max(sw, sh); W = Math.round(sw * k); H = Math.round(sh * k); }
-  c.width = W; c.height = H; x.imageSmoothingQuality = 'high'; x.drawImage(im, sx, sy, sw, sh, 0, 0, W, H);
-  const I = x.getImageData(0, 0, W, H), d = I.data, N = W * H, F = new Float32Array(N * 3), Y = new Float32Array(N);
-  /* article noir ou très vif : ni éclairci ni décalé (mesuré au centre de la photo) */
-  const M = []; for (let y = H * .3 | 0; y < H * .7; y += 6) for (let a = W * .28 | 0; a < W * .72; a += 6) { const i = (y * W + a) * 4, mx = Math.max(d[i], d[i + 1], d[i + 2]); M.push([(.2126 * d[i] + .7152 * d[i + 1] + .0722 * d[i + 2]) / 255, 1 - Math.min(d[i], d[i + 1], d[i + 2]) / Math.max(mx, 1)]); }
-  const med = k => M.map(m => m[k]).sort((p, q) => p - q)[M.length >> 1], cl = med(0), sat0 = med(1), noir = cl < .3, vif = !noir && sat0 > .55, fonce = cl < .5;
-  const e = noir ? (wl && wl < .55 ? 1.12 : 1) : vif || (fonce && !wl) ? 1 : wl ? eCl(.8 / wl, 1, 1.35) : 1.12, ws = wl ? eSr(wl) : 1, q0 = .4;
-  for (let i = 0, j = 0, k = 0; i < N; i++, j += 4, k += 3) {
-    let r = EL[d[j]], v = EL[d[j + 1]], u = EL[d[j + 2]];
-    if (wl) { const R = r * g[0], V = v * g[1], U = u * g[2], sat = 1 - Math.min(R, V, U) / Math.max(R, V, U, 1e-4), z = eSm((eSr(.2126 * r + .7152 * v + .0722 * u) / ws - .55) / .3) * eSm((.45 - sat) / .25), p = q0 * (1 - eSm((sat - .5) / .2)), q = p + (.9 - p) * z; r *= g[0] ** q; v *= g[1] ** q; u *= g[2] ** q; }
-    r *= e; v *= e; u *= e;
-    if (r > .8) r = .8 + .2 * (1 - Math.exp((.8 - r) / .2)); if (v > .8) v = .8 + .2 * (1 - Math.exp((.8 - v) / .2)); if (u > .8) u = .8 + .2 * (1 - Math.exp((.8 - u) / .2));
-    r = eSr(r); v = eSr(v); u = eSr(u);
-    const l = .2126 * r + .7152 * v + .0722 * u, t = (l - .022 * Math.sin(2 * Math.PI * l)) / Math.max(l, 1e-4);
-    F[k] = r = Math.min(1, r * t); F[k + 1] = v = Math.min(1, v * t); F[k + 2] = u = Math.min(1, u * t); Y[i] = .2126 * r + .7152 * v + .0722 * u;
-  }
-  const S = eBlur(Y, W, H, 1.4), n = new Float32Array(N), gam = fonce ? 1 : vif ? .95 : .92;
-  for (let i = 0; i < N; i++) { const f = Y[i] - S[i]; Y[i] = eCl(Math.abs(f) > .0157 ? Y[i] + .35 * f : Y[i]); const l = Y[i] ** gam; n[i] = eCl(l - .035 * Math.sin(2 * Math.PI * l)); S[i] = f; }
-  const B = eBlur(n, W, H, 28);
-  for (let y = 0, i = 0; y < H; y++) for (let a = 0; a < W; a++, i++) {
-    let t = eCl(n[i] + .12 * (n[i] - B[i]) * (1 - eCl((n[i] - .75) / .2)));
-    if (o.c !== null) { const r = Math.hypot((a / W - .5) * 1.7, (y / H - .5) * 1.9); if (r > .62) t *= 1 - .24 * Math.min(1, (r - .62) / .6) ** 1.5; }
-    const k = i * 3, j = i * 4, add = Math.abs(S[i]) > .0157 ? .35 * S[i] : 0, ra = t / Math.max(Y[i], .004), r = Math.max(0, F[k] + add) * ra, v = Math.max(0, F[k + 1] + add) * ra, u = Math.max(0, F[k + 2] + add) * ra, m = Math.max(1, r, v, u);
-    d[j] = r / m * 255 + .5; d[j + 1] = v / m * 255 + .5; d[j + 2] = u / m * 255 + .5;
-  }
-  x.putImageData(I, 0, 0);
-  return c.toDataURL('image/jpeg', .93);
-}
-/* aperçu : ‹ › passe d'une photo à l'autre, « Avant » compare, glisser recadre, « Blanc » corrige la couleur d'après une zone blanche */
-async function embBox(photos, nom) {
-  const imgs = await Promise.all(photos.map(p => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ko(new Error('photo illisible')); i.src = p; })));
-  const O = imgs.map(() => ({ c: .55, w: null })), out = []; let i = 0, av = false, pick = false, busy = false, gone = false;
-  const b = document.createElement('div'); b.className = 'emb';
-  b.innerHTML = `<div class="embt"><b>✨ Embellir</b><span id="ebN"></span><button type="button" class="b sec" id="ebX" aria-label="Fermer">✕</button></div>
-  <div class="embv"><img id="ebI" alt="" draggable="false">${photos.length > 1 ? '<button type="button" class="phnav" data-ed="-1" aria-label="Précédente">‹</button><button type="button" class="phnav r" data-ed="1" aria-label="Suivante">›</button>' : ''}</div>
-  <div class="embb"><button type="button" class="b sec" id="ebA">Avant</button><button type="button" class="b sec" id="ebC">Entière</button><button type="button" class="b sec" id="ebW">Blanc</button></div>
-  <button type="button" class="b" id="ebS">Enregistrer</button>`;
-  (dlg.open ? dlg : document.body).appendChild(b);
-  const $e = k => b.querySelector(k), im = $e('#ebI'), wait = () => new Promise(r => setTimeout(r, 20)), get = k => out[k] || (out[k] = embellir(imgs[k], O[k]));
-  const show = async () => {
-    $e('#ebN').textContent = `${i + 1} / ${photos.length}`; $e('#ebA').classList.toggle('on', av); $e('#ebC').textContent = O[i].c === null ? 'Recadrer' : 'Entière'; $e('#ebW').classList.toggle('on', pick || !!O[i].w); $e('#ebW').textContent = pick ? 'Touche une zone blanche' : O[i].w ? 'Blanc ✓' : 'Blanc';
-    im.style.cursor = pick ? 'crosshair' : 'grab';
-    if (av || pick) { im.src = photos[i]; return; }
-    const k = i; if (!out[k]) { im.style.opacity = .5; await wait(); } if (gone) return; const r = get(k); if (k === i && !av && !pick) { im.src = r; im.style.opacity = 1; }
-  };
-  const go = d => { i = (i + d + photos.length) % photos.length; av = pick = false; im.style.opacity = 1; show(); };
-  const ov = dlg.style.overflow; dlg.style.overflow = 'hidden';
-  const end = () => { gone = true; dlg.style.overflow = ov; b.remove(); };
-  dlg.addEventListener('close', end, { once: true });
-  b.onclick = e => e.stopPropagation(); $e('#ebX').onclick = end;
-  b.querySelectorAll('[data-ed]').forEach(x => x.onclick = () => go(+x.dataset.ed));
-  $e('#ebA').onclick = () => { av = !av; pick = false; show(); };
-  $e('#ebC').onclick = () => { O[i].c = O[i].c === null ? .55 : null; out[i] = null; av = pick = false; show(); };
-  $e('#ebW').onclick = () => { if (O[i].w) { O[i].w = null; out[i] = null; pick = false; } else pick = !pick; av = false; show(); };
-  let dr = null;
-  im.onpointerdown = e => { if (busy) return; e.preventDefault(); const q = im.getBoundingClientRect();
-    if (pick) { O[i].w = [eCl((e.clientX - q.left) / q.width), eCl((e.clientY - q.top) / q.height)]; out[i] = null; pick = false; show(); return; }
-    if (av || O[i].c === null) return; const n = imgs[i], l = n.naturalWidth > n.naturalHeight; dr = { l, p: l ? e.clientX : e.clientY, c: O[i].c, z: l ? q.width / Math.min(1, n.naturalHeight * 4 / 3 / n.naturalWidth) : q.height / Math.min(1, n.naturalWidth * 4 / 3 / n.naturalHeight), d: 0 }; try { im.setPointerCapture(e.pointerId); } catch (x) {} };
-  im.onpointermove = e => { if (!dr) return; dr.d = (dr.l ? e.clientX : e.clientY) - dr.p; im.style.transform = `translate${dr.l ? 'X' : 'Y'}(${dr.d}px)`; };
-  im.onpointerup = im.onpointercancel = () => { if (!dr) return; const n = imgs[i], f = dr.l ? Math.min(1, n.naturalHeight * 4 / 3 / n.naturalWidth) : Math.min(1, n.naturalWidth * 4 / 3 / n.naturalHeight), t = dr; dr = null; im.style.transform = ''; if (Math.abs(t.d) < 3) return; O[i].c = eCl(eCl(t.c, f / 2, 1 - f / 2) - t.d / t.z, f / 2, 1 - f / 2); out[i] = null; show(); };
-  $e('#ebS').onclick = async () => {
-    if (busy) return; busy = true; const s = $e('#ebS'); s.disabled = true;
-    try {
-      const L = []; for (let k = 0; k < photos.length; k++) { s.textContent = `${k + 1} / ${photos.length}`; await wait(); if (gone) return; L.push(get(k)); }
-      if (DESK) { const r = await fetch('/embellir', { method: 'POST', headers: { 'X-Token': window.RESELL_APP.token, 'Content-Type': 'application/json' }, body: JSON.stringify({ nom, photos: L }) }), j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.erreur || 'erreur'); toast('✨ Photos rangées dans photos_retouchees'); }
-      else {
-        const base = nom.replace(/[<>:"/\\|?*]/g, '').slice(0, 60).trim() || 'article', fs = L.map((p, k) => { const f = dataFile(p, k); return new File([f], `${base} - retouchée ${k + 1}.jpg`, { type: 'image/jpeg' }); });
-        fs.forEach((f, k) => setTimeout(() => { const a = document.createElement('a'), u = URL.createObjectURL(f); a.href = u; a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 60000); }, k * 400));
-        toast('✨ Photos enregistrées dans Téléchargements');
-      }
-      end();
-    } catch (e) { toast('Impossible : ' + e.message); }
-    busy = false; s.disabled = false; s.textContent = 'Enregistrer';
-  };
-  show();
-}
-
+/* ---------- ✨ embellir : lumière, contraste, cadrage 3:4 ; les photos de l'article ne changent pas ---------- */
+const EL = new Float32Array(256).map((_, i) => { const a = i / 255; return a <= .04045 ? a / 12.92 : ((a + .055) / 1.055) ** 2.4; });
+const eSr = a => a <= .0031308 ? a * 12.92 : 1.055 * a ** (1 / 2.4) - .055, eSm = x => { const t = x < 0 ? 0 : x > 1 ? 1 : x; return t * t * (3 - 2 * t); }, eCl = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x;
+/* flou : 3 passes de moyenne glissante (≈ gaussien d'écart type s) */
+function eBlur(p, W, H, s) {
+  const r = Math.max(1, Math.round((Math.sqrt(4 * s * s + 1) - 1) / 2)), d = 2 * r + 1; let a = p, b = new Float32Array(p.length);
+  const line = (src, dst, o, st, n) => { let t = src[o] * r; for (let i = 0; i <= r; i++) t += src[o + Math.min(i, n - 1) * st]; for (let i = 0; i < n; i++) { dst[o + i * st] = t / d; t += src[o + Math.min(i + r + 1, n - 1) * st] - src[o + Math.max(i - r, 0) * st]; } };
+  a = Float32Array.from(p);
+  for (let k = 0; k < 3; k++) { for (let y = 0; y < H; y++) line(a, b, y * W, 1, W); for (let x = 0; x < W; x++) line(b, a, x, W, H); }
+  return a;
+}
+/* o = { c: centre du cadrage (null = photo entière), w: [x, y] zone blanche touchée ou null } */
+function embellir(im, o) {
+  const w = im.naturalWidth, h = im.naturalHeight, c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true });
+  let g = [1, 1, 1], wl = null;
+  if (o.w) {
+    const a = Math.max(0, Math.round((o.w[0] - .03) * w)), b = Math.max(0, Math.round((o.w[1] - .018) * h)), zw = Math.min(w - a, Math.max(4, Math.round(w * .06))), zh = Math.min(h - b, Math.max(4, Math.round(h * .036)));
+    c.width = zw; c.height = zh; x.drawImage(im, -a, -b);
+    const d = x.getImageData(0, 0, zw, zh).data, P = []; for (let i = 0; i < d.length; i += 4) { const r = EL[d[i]], v = EL[d[i + 1]], u = EL[d[i + 2]]; P.push([r, v, u, .2126 * r + .7152 * v + .0722 * u]); }
+    P.sort((p, q) => p[3] - q[3]); const T = P.slice(Math.floor(P.length * .6)), md = k => T.map(p => p[k]).sort((p, q) => p - q)[T.length >> 1], m = [md(0), md(1), md(2)];
+    wl = .2126 * m[0] + .7152 * m[1] + .0722 * m[2]; g = m.map(v => eCl(wl / Math.max(v, 1e-4), .6, 1.7));
+  }
+  let sx = 0, sy = 0, sw = w, sh = h, W, H;
+  if (o.c !== null && w > h) { sw = Math.min(w, h * 4 / 3); sx = eCl(o.c * w - sw / 2, 0, w - sw); W = 1440; H = 1080; }
+  else if (o.c !== null) { sh = Math.min(h, w * 4 / 3); sy = eCl(o.c * h - sh / 2, 0, h - sh); W = 1080; H = 1440; }
+  if (o.c === null || Math.abs(sw / sh - W / H) > .01) { const k = 1440 / Math.max(sw, sh); W = Math.round(sw * k); H = Math.round(sh * k); }
+  c.width = W; c.height = H; x.imageSmoothingQuality = 'high'; x.drawImage(im, sx, sy, sw, sh, 0, 0, W, H);
+  const I = x.getImageData(0, 0, W, H), d = I.data, N = W * H, F = new Float32Array(N * 3), Y = new Float32Array(N);
+  /* article noir ou très vif : ni éclairci ni décalé (mesuré au centre de la photo) */
+  const M = []; for (let y = H * .3 | 0; y < H * .7; y += 6) for (let a = W * .28 | 0; a < W * .72; a += 6) { const i = (y * W + a) * 4, mx = Math.max(d[i], d[i + 1], d[i + 2]); M.push([(.2126 * d[i] + .7152 * d[i + 1] + .0722 * d[i + 2]) / 255, 1 - Math.min(d[i], d[i + 1], d[i + 2]) / Math.max(mx, 1)]); }
+  const med = k => M.map(m => m[k]).sort((p, q) => p - q)[M.length >> 1], cl = med(0), sat0 = med(1), noir = cl < .3, vif = !noir && sat0 > .55, fonce = cl < .5;
+  const e = noir ? (wl && wl < .55 ? 1.12 : 1) : vif || (fonce && !wl) ? 1 : wl ? eCl(.8 / wl, 1, 1.35) : 1.12, ws = wl ? eSr(wl) : 1, q0 = .4;
+  for (let i = 0, j = 0, k = 0; i < N; i++, j += 4, k += 3) {
+    let r = EL[d[j]], v = EL[d[j + 1]], u = EL[d[j + 2]];
+    if (wl) { const R = r * g[0], V = v * g[1], U = u * g[2], sat = 1 - Math.min(R, V, U) / Math.max(R, V, U, 1e-4), z = eSm((eSr(.2126 * r + .7152 * v + .0722 * u) / ws - .55) / .3) * eSm((.45 - sat) / .25), p = q0 * (1 - eSm((sat - .5) / .2)), q = p + (.9 - p) * z; r *= g[0] ** q; v *= g[1] ** q; u *= g[2] ** q; }
+    r *= e; v *= e; u *= e;
+    if (r > .8) r = .8 + .2 * (1 - Math.exp((.8 - r) / .2)); if (v > .8) v = .8 + .2 * (1 - Math.exp((.8 - v) / .2)); if (u > .8) u = .8 + .2 * (1 - Math.exp((.8 - u) / .2));
+    r = eSr(r); v = eSr(v); u = eSr(u);
+    const l = .2126 * r + .7152 * v + .0722 * u, t = (l - .022 * Math.sin(2 * Math.PI * l)) / Math.max(l, 1e-4);
+    F[k] = r = Math.min(1, r * t); F[k + 1] = v = Math.min(1, v * t); F[k + 2] = u = Math.min(1, u * t); Y[i] = .2126 * r + .7152 * v + .0722 * u;
+  }
+  const S = eBlur(Y, W, H, 1.4), n = new Float32Array(N), gam = fonce ? 1 : vif ? .95 : .92;
+  for (let i = 0; i < N; i++) { const f = Y[i] - S[i]; Y[i] = eCl(Math.abs(f) > .0157 ? Y[i] + .35 * f : Y[i]); const l = Y[i] ** gam; n[i] = eCl(l - .035 * Math.sin(2 * Math.PI * l)); S[i] = f; }
+  const B = eBlur(n, W, H, 28);
+  for (let y = 0, i = 0; y < H; y++) for (let a = 0; a < W; a++, i++) {
+    let t = eCl(n[i] + .12 * (n[i] - B[i]) * (1 - eCl((n[i] - .75) / .2)));
+    if (o.c !== null) { const r = Math.hypot((a / W - .5) * 1.7, (y / H - .5) * 1.9); if (r > .62) t *= 1 - .24 * Math.min(1, (r - .62) / .6) ** 1.5; }
+    const k = i * 3, j = i * 4, add = Math.abs(S[i]) > .0157 ? .35 * S[i] : 0, ra = t / Math.max(Y[i], .004), r = Math.max(0, F[k] + add) * ra, v = Math.max(0, F[k + 1] + add) * ra, u = Math.max(0, F[k + 2] + add) * ra, m = Math.max(1, r, v, u);
+    d[j] = r / m * 255 + .5; d[j + 1] = v / m * 255 + .5; d[j + 2] = u / m * 255 + .5;
+  }
+  x.putImageData(I, 0, 0);
+  return c.toDataURL('image/jpeg', .93);
+}
+/* ---------- photos retouchées : à part des originales. s.ret = { n, t, f: fichiers du PC, k: clé en ligne } ; copie légère en ligne pour le téléphone ---------- */
+const RETC = new Map();
+const retOf = s => s && s.ret && s.ret.n ? s.ret : null;
+const deskPost = async (url, o) => { const r = await fetch(url, { method: 'POST', headers: { 'X-Token': window.RESELL_APP.token, 'Content-Type': 'application/json' }, body: JSON.stringify(o) }), j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.erreur || 'erreur'); return j; };
+async function retPhotos(s) {
+  const r = retOf(s); if (!r) return [];
+  const id = r.k || s.id, k = id + '|' + r.t; if (RETC.has(k)) return RETC.get(k);
+  let L = null;
+  if (DESK && r.f) try { const j = await deskPost('/retouchees/lire', { f: r.f }); if (j.photos.length && j.photos.every(okPhoto)) L = j.photos; } catch (e) {}
+  if (!L && window.cloudRet) try { L = await window.cloudRet.get(id, r.t); } catch (e) {}
+  if (!L || !L.length || !L.every(okPhoto)) throw new Error('photos retouchées pas encore synchronisées');
+  retKeep(k, L); return L;
+}
+function retKeep(k, L) { RETC.set(k, L); if (RETC.size > 6) RETC.delete(RETC.keys().next().value); }
+/* enregistre les retouchées d'un article (L : photos, f : fichiers sur le PC) */
+async function retSave(s, L, f) {
+  s.id = s.id || uid();
+  const r = { n: L.length, t: Date.now(), k: s.id, ...(f ? { f } : {}) }, light = await fitPhotos(L.slice());
+  if (window.cloudRet) window.cloudRet.put(s.id, light, r.t).catch(e => toast('Photos retouchées non synchronisées : ' + (e.code || e.message)));
+  else if (!DESK) throw new Error('pas de connexion au compte');
+  retKeep(s.id + '|' + r.t, DESK ? L : light); s.ret = r;
+  const o = DB.stock.find(x => x.id === s.id); if (o) { o.ret = r; save(true); }
+}
+const retSw = cls => `<div class="rsw ${cls || ''}"><button type="button" data-rv="ret">✨ Retouchées</button><button type="button" data-rv="ori">Originales</button></div>`;
+/* choix Retouchées / Originales : le même pour l'affichage et pour l'envoi */
+function retBind(root, L, show, v0) {
+  const st = { v: 'ori', d: null, last: null };
+  const paint = () => root.querySelectorAll('[data-rv]').forEach(b => b.classList.toggle('on', b.dataset.rv === st.v));
+  st.go = (v, quiet) => {
+    st.v = v; paint(); if (v === 'ori') { st.last = null; show(null); return; }
+    const p = st.last = (async () => { await 0; try { st.d = st.d || await L(); if (st.last === p && root.isConnected) show(st.d); } catch (e) { if (st.last !== p) return; st.v = 'ori'; paint(); show(null); if (!quiet) toast(e.message[0].toUpperCase() + e.message.slice(1)); throw e; } })(); p.catch(() => {}); return p;
+  };
+  st.reset = () => { st.d = null; };
+  st.get = async () => { if (st.v !== 'ret') return null; await st.last; return st.d; }; // null = originales
+  st.bind = () => { root.querySelectorAll('[data-rv]').forEach(b => b.onclick = () => st.go(b.dataset.rv)); paint(); };
+  st.bind(); if (v0) st.go(v0, true); return st;
+}
+/* une seule fois sur le PC : relie les photos déjà retouchées à la main (photos_retouchees/_index.json : empreinte de l'originale → fichier) */
+let RETLK = false;
+async function retLink() {
+  if (!DESK || RETLK || !window.cloudRet || CSTATE.phase !== 'ok') return; RETLK = true;
+  try {
+    const j = await deskPost('/retouchees/index', {}), I = j.index || {}; if (!j.v || localStorage.getItem('resell-ret-idx') === String(j.v)) return;
+    const sha = async p => [...new Uint8Array(await crypto.subtle.digest('SHA-1', await dataFile(p, 0).arrayBuffer()))].map(b => b.toString(16).padStart(2, '0')).join('');
+    let n = 0;
+    for (const id of DB.stock.map(s => s.id)) {
+      const s = DB.stock.find(x => x.id === id), ph = s ? photosOf(s) : []; if (!ph.length || s.ret) continue;
+      const f = []; for (const p of ph) f.push(I[await sha(p)]); if (!f.every(Boolean)) continue;
+      const q = await deskPost('/retouchees/lire', { f }); if (!q.photos.every(okPhoto)) continue;
+      const t = Date.now(); await window.cloudRet.put(id, await fitPhotos(q.photos.slice()), t);
+      const o = DB.stock.find(x => x.id === id); if (o && !o.ret) { o.ret = { n: f.length, t, k: id, f }; n++; save(true); }
+    }
+    localStorage.setItem('resell-ret-idx', String(j.v)); if (n) { toast(`✨ ${n} articles reliés à leurs photos retouchées`); if (!dlg.open) render(); }
+  } catch (e) { RETLK = false; }
+}
+
+/* aperçu : ‹ › passe d'une photo à l'autre, « Avant » compare, glisser recadre, « Blanc » corrige la couleur d'après une zone blanche */
+async function embBox(photos, nom, id, onSave) {
+  const imgs = await Promise.all(photos.map(p => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ko(new Error('photo illisible')); i.src = p; })));
+  const O = imgs.map(() => ({ c: .55, w: null })), out = []; let i = 0, av = false, pick = false, busy = false, gone = false;
+  const b = document.createElement('div'); b.className = 'emb';
+  b.innerHTML = `<div class="embt"><b>✨ Embellir</b><span id="ebN"></span><button type="button" class="b sec" id="ebX" aria-label="Fermer">✕</button></div>
+  <div class="embv"><img id="ebI" alt="" draggable="false">${photos.length > 1 ? '<button type="button" class="phnav" data-ed="-1" aria-label="Précédente">‹</button><button type="button" class="phnav r" data-ed="1" aria-label="Suivante">›</button>' : ''}</div>
+  <div class="embb"><button type="button" class="b sec" id="ebA">Avant</button><button type="button" class="b sec" id="ebC">Entière</button><button type="button" class="b sec" id="ebW">Blanc</button></div>
+  <button type="button" class="b" id="ebS">Enregistrer</button>`;
+  (dlg.open ? dlg : document.body).appendChild(b);
+  const $e = k => b.querySelector(k), im = $e('#ebI'), wait = () => new Promise(r => setTimeout(r, 20)), get = k => out[k] || (out[k] = embellir(imgs[k], O[k]));
+  const show = async () => {
+    $e('#ebN').textContent = `${i + 1} / ${photos.length}`; $e('#ebA').classList.toggle('on', av); $e('#ebC').textContent = O[i].c === null ? 'Recadrer' : 'Entière'; $e('#ebW').classList.toggle('on', pick || !!O[i].w); $e('#ebW').textContent = pick ? 'Touche une zone blanche' : O[i].w ? 'Blanc ✓' : 'Blanc';
+    im.style.cursor = pick ? 'crosshair' : 'grab';
+    if (av || pick) { im.src = photos[i]; return; }
+    const k = i; if (!out[k]) { im.style.opacity = .5; await wait(); } if (gone) return; const r = get(k); if (k === i && !av && !pick) { im.src = r; im.style.opacity = 1; }
+  };
+  const go = d => { i = (i + d + photos.length) % photos.length; av = pick = false; im.style.opacity = 1; show(); };
+  const ov = dlg.style.overflow; dlg.style.overflow = 'hidden';
+  const onC = () => { if (!dlg.open) end(); }, end = () => { gone = true; dlg.style.overflow = ov; dlg.removeEventListener('close', onC); b.remove(); };
+  dlg.addEventListener('close', onC);
+  b.onclick = e => e.stopPropagation(); $e('#ebX').onclick = end;
+  b.querySelectorAll('[data-ed]').forEach(x => x.onclick = () => go(+x.dataset.ed));
+  $e('#ebA').onclick = () => { av = !av; pick = false; show(); };
+  $e('#ebC').onclick = () => { O[i].c = O[i].c === null ? .55 : null; out[i] = null; av = pick = false; show(); };
+  $e('#ebW').onclick = () => { if (O[i].w) { O[i].w = null; out[i] = null; pick = false; } else pick = !pick; av = false; show(); };
+  let dr = null;
+  im.onpointerdown = e => { if (busy) return; e.preventDefault(); const q = im.getBoundingClientRect();
+    if (pick) { O[i].w = [eCl((e.clientX - q.left) / q.width), eCl((e.clientY - q.top) / q.height)]; out[i] = null; pick = false; show(); return; }
+    if (av || O[i].c === null) return; const n = imgs[i], l = n.naturalWidth > n.naturalHeight; dr = { l, p: l ? e.clientX : e.clientY, c: O[i].c, z: l ? q.width / Math.min(1, n.naturalHeight * 4 / 3 / n.naturalWidth) : q.height / Math.min(1, n.naturalWidth * 4 / 3 / n.naturalHeight), d: 0 }; try { im.setPointerCapture(e.pointerId); } catch (x) {} };
+  im.onpointermove = e => { if (!dr) return; dr.d = (dr.l ? e.clientX : e.clientY) - dr.p; im.style.transform = `translate${dr.l ? 'X' : 'Y'}(${dr.d}px)`; };
+  im.onpointerup = im.onpointercancel = () => { if (!dr) return; const n = imgs[i], f = dr.l ? Math.min(1, n.naturalHeight * 4 / 3 / n.naturalWidth) : Math.min(1, n.naturalWidth * 4 / 3 / n.naturalHeight), t = dr; dr = null; im.style.transform = ''; if (Math.abs(t.d) < 3) return; O[i].c = eCl(eCl(t.c, f / 2, 1 - f / 2) - t.d / t.z, f / 2, 1 - f / 2); out[i] = null; show(); };
+  $e('#ebS').onclick = async () => {
+    if (busy) return; busy = true; const s = $e('#ebS'); s.disabled = true;
+    try {
+      const L = []; for (let k = 0; k < photos.length; k++) { s.textContent = `${k + 1} / ${photos.length}`; await wait(); if (gone) return; L.push(get(k)); }
+      const j = DESK ? await deskPost('/embellir', { nom, photos: L, id }) : null; if (gone) return;
+      await onSave(L, j && j.f); toast('✨ Photos retouchées enregistrées');
+      end();
+    } catch (e) { toast('Impossible : ' + e.message); }
+    busy = false; s.disabled = false; s.textContent = 'Enregistrer';
+  };
+  show();
+}
+
 /* tourne une photo d'un quart de tour vers la droite */
 function rotatePhoto(p) {
   return new Promise((res, rej) => { const img = new Image(); img.onload = () => { const c = document.createElement('canvas'); c.width = img.height; c.height = img.width; const x = c.getContext('2d'); x.translate(c.width, 0); x.rotate(Math.PI / 2); x.drawImage(img, 0, 0); res(fitJpeg(c, c.width, c.height)); }; img.onerror = rej; img.src = p; });
@@ -2414,7 +2472,7 @@ function lotBar() {
 }
 /* annonce Vinted d'un lot : titre, description, prix et photos de tous les articles */
 const LOT_TITLE = 50;
-function lotAnnonce(L) {
+function lotAnnonce(L, RL) {
   const A = L.map(x => ({ s: x, a: annonce(x, x.etat || ETATS[0], 0, null) }));
   // titre court (Vinted coupe les titres longs) : « Lot Aybl Short S et Brassière M »
   const nb = x => (x.brand || '').trim().toLowerCase().replace(/(^|\s)\S/g, c => c.toUpperCase()), one = new Set(L.map(nb)).size === 1, kind = x => (x.type || artName(x).split(' ')[0] || 'Article').trim();
@@ -2423,23 +2481,24 @@ function lotAnnonce(L) {
   if (titre.length > LOT_TITLE) titre = titre.slice(0, LOT_TITLE + 1).replace(/\s+\S*$/, '').replace(/\s+et$/, '');
   const tags = [...new Set(L.flatMap(x => [x.brand, x.type]).filter(Boolean).map(x => '#' + fold(x).replace(/[^a-z0-9]/g, '')).filter(x => x.length > 1))];
   const desc = sansMaj(`Lot de ${L.length} articles :\n\n${A.map(({ s: x, a }) => `• ${a.titre} – ${x.etat || ETATS[0]}`).join('\n')}\n\nEnvoi rapide et soigné 📦\nN’hésite pas si tu as des questions !\n\n${tags.join(' ')}`) + (L.some(x => x.code) ? '\n\nRéf. ' + L.map(x => x.code).filter(Boolean).join(' ') : '');
-  const lists = L.map(photosOf), photos = [];
-  for (let k = 0; photos.length < 20 && lists.some(l => l[k]); k++) for (const l of lists) if (l[k] && photos.length < 20) photos.push(l[k]);
-  return { titre, desc, prix: Math.ceil(L.reduce((t, x) => t + prixFinal(x), 0)), photos };
+  const lists = L.map((x, i) => RL && RL[i] || photosOf(x)), photos = [], fl = [];
+  for (let k = 0; photos.length < 20 && lists.some(l => l[k]); k++) lists.forEach((l, i) => { if (l[k] && photos.length < 20) { photos.push(l[k]); fl.push(RL && RL[i] && L[i].ret.f ? L[i].ret.f[k] : null); } });
+  return { titre, desc, f: fl.every(Boolean) ? fl : null, prix: Math.ceil(L.reduce((t, x) => t + prixFinal(x), 0)), photos };
 }
 function lotPost(L) {
   const a = lotAnnonce(L), NAMES = accNames();
   dlg.innerHTML = `<form method="dialog" id="f"><h3 style="margin:0">📣 Poster un lot de ${L.length} articles</h3>
-  <div class="phgal">${a.photos.map((p, i) => `<div class="ph${i ? '' : ' main'}"><img src="${p}" alt=""></div>`).join('')}</div>
+  ${L.some(retOf) ? retSw() : ''}<div class="phgal" id="lotG">${a.photos.map((p, i) => `<div class="ph${i ? '' : ' main'}"><img src="${p}" alt=""></div>`).join('')}</div>
   <label>Titre</label><div class="cp"><input id="lotT" value="${esc(a.titre)}"><button type="button" class="b sec" data-copy="lotT">Copier</button></div>
   <label>Description</label><textarea id="lotD" rows="10">${esc(a.desc)}</textarea><div class="btns" style="margin-top:6px"><button type="button" class="b sec" data-copy="lotD">Copier la description</button></div>
   <div class="s" style="margin-top:8px">Prix conseillé du lot : <b style="color:var(--acc2)">${eur(a.prix)}</b> (somme des prix conseillés)</div>
   <div class="btns" style="margin-top:8px">${NAMES.length ? `<select id="lotAcc" style="flex:1;width:auto">${NAMES.map(n => `<option>${esc(n)}</option>`).join('')}</select>` : ''}<button type="button" class="b" id="lotSh">📤 Partager vers Vinted</button></div><div class="s" id="lotMsg"></div>
   <div class="btns"><button type="button" class="b sec" id="cx">Fermer</button><button class="b">✅ Lot posté : marquer en ligne</button></div></form>`;
-  const f = $('#f'), acc = () => $('#lotAcc') ? $('#lotAcc').value : '';
+  const f = $('#f'), acc = () => $('#lotAcc') ? $('#lotAcc').value : ''; let ra = null;
+  const RV = L.some(retOf) ? retBind(f, async () => { const RL = []; for (const x of L) RL.push(retOf(x) ? await retPhotos(x) : null); ra = lotAnnonce(L, RL); return ra.photos; }, P => { $('#lotG').innerHTML = (P || a.photos).map((p, i) => `<div class="ph${i ? '' : ' main'}"><img src="${p}" alt=""></div>`).join(''); }, 'ret') : null;
   f.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => { const v = $('#' + b.dataset.copy).value, t = b.textContent; navigator.clipboard.writeText(v).then(() => { b.textContent = 'Copié ✓'; setTimeout(() => b.textContent = t, 1500); }, () => alert('Copie impossible : sélectionne le texte à la main.')); });
   $('#lotSh').onclick = async () => { const b = $('#lotSh'); b.disabled = true; $('#lotMsg').textContent = '…';
-    try { $('#lotMsg').textContent = await shareListing(a.photos.slice(), $('#lotT').value, $('#lotD').value, acc()); } catch (e) { $('#lotMsg').textContent = 'Partage impossible : ' + e.message; } b.disabled = false; };
+    try { $('#lotMsg').textContent = await (async () => { const R = RV ? await RV.get() : null; return shareListing(R || a.photos.slice(), $('#lotT').value, $('#lotD').value, acc(), R && { f: ra.f, id: 'lot-' + L.map(x => x.id).join('-').slice(0, 90) }); })(); } catch (e) { $('#lotMsg').textContent = 'Partage impossible : ' + e.message; } b.disabled = false; };
   f.onsubmit = () => {
     const n = acc(), lp = uid();
     L.forEach(x => { x.online = x.online || today(); if (n) x.acc = [...new Set([...(x.acc || []), n])]; x.lp = lp; });
@@ -2590,7 +2649,7 @@ window.RS = {
   mails(L) { mailDigest(L.map(x => ({ ...x, texte: '' }))); cloudRender(); }, // déposés par le script Gmail
   box(o) { BOXST = { ...BOXST, ...o }; if (o.t) boxCheck(); if (view === 'data') cloudRender(); },
   boxOut: () => boxOut(),
-  synced() { LAST = JSON.stringify(DB); if (DESK) pushData(); cloudRender(); },
+  synced() { LAST = JSON.stringify(DB); if (DESK) pushData(); cloudRender(); setTimeout(retLink, 4000); },
   cloud(s) {
     const was = CSTATE.email; CSTATE = s;
     if (s.email) localStorage.setItem('resell-cloud-last', s.email);
@@ -2745,18 +2804,92 @@ async function labPdf(P, v) {
     if (q > 40 && q < 235 && a > 1 && y > 1 && a < W - 2 && y < H - 2 && Math.abs(g[i - 2] - q) < 12 && Math.abs(g[i + 2] - q) < 12 && Math.abs(g[i - 2 * W] - q) < 12 && Math.abs(g[i + 2 * W] - q) < 12) w = q > (M[(y >> 1 & 3) * 4 + (a >> 1 & 3)] + .5) * 16;
     if (w) out[y * W / 8 + (a >> 3)] |= 128 >> (a & 7);
   }
-  const z = new Uint8Array(await new Response(new Blob([out]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer());
+  return pdfBits([{ W, H, out }], LW, LH);
+}
+/* PDF en noir et blanc, une image par page, à la taille exacte (mm) */
+async function pdfBits(L, wmm, hmm) {
   const parts = [], off = []; let n = 0; const add = t => { const b = typeof t === 'string' ? new TextEncoder().encode(t) : t; parts.push(b); n += b.length; }, obj = t => { off.push(n); add(off.length + ' 0 obj\n'); add(t); };
-  const pw = (LW / 25.4 * 72).toFixed(3), ph = (LH / 25.4 * 72).toFixed(3), cs = `q ${pw} 0 0 ${ph} 0 0 cm /I Do Q`;
+  const pw = (wmm / 25.4 * 72).toFixed(3), ph = (hmm / 25.4 * 72).toFixed(3), cs = `q ${pw} 0 0 ${ph} 0 0 cm /I Do Q`;
   add('%PDF-1.4\n');
-  obj('<</Type/Catalog/Pages 2 0 R>>\nendobj\n'); obj('<</Type/Pages/Kids[3 0 R]/Count 1>>\nendobj\n');
-  obj(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${pw} ${ph}]/Resources<</XObject<</I 4 0 R>>>>/Contents 5 0 R>>\nendobj\n`);
-  obj(`<</Type/XObject/Subtype/Image/Width ${W}/Height ${H}/ColorSpace/DeviceGray/BitsPerComponent 1/Filter/FlateDecode/Length ${z.length}>>\nstream\n`); add(z); add('\nendstream\nendobj\n');
+  obj('<</Type/Catalog/Pages 2 0 R>>\nendobj\n'); obj(`<</Type/Pages/Kids[${L.map((_, k) => 4 + k * 2 + ' 0 R').join(' ')}]/Count ${L.length}>>\nendobj\n`);
   obj(`<</Length ${cs.length}>>\nstream\n${cs}\nendstream\nendobj\n`);
-  const at = n; add(`xref\n0 6\n0000000000 65535 f \n${off.map(o => String(o).padStart(10, '0') + ' 00000 n \n').join('')}trailer\n<</Size 6/Root 1 0 R>>\nstartxref\n${at}\n%%EOF\n`);
+  for (let k = 0; k < L.length; k++) {
+    const { W, H, out } = L[k], z = new Uint8Array(await new Response(new Blob([out]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer());
+    obj(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${pw} ${ph}]/Resources<</XObject<</I ${5 + k * 2} 0 R>>>>/Contents 3 0 R>>\nendobj\n`);
+    obj(`<</Type/XObject/Subtype/Image/Width ${W}/Height ${H}/ColorSpace/DeviceGray/BitsPerComponent 1/Filter/FlateDecode/Length ${z.length}>>\nstream\n`); add(z); add('\nendstream\nendobj\n');
+  }
+  const at = n, N = off.length + 1; add(`xref\n0 ${N}\n0000000000 65535 f \n${off.map(o => String(o).padStart(10, '0') + ' 00000 n \n').join('')}trailer\n<</Size ${N}/Root 1 0 R>>\nstartxref\n${at}\n%%EOF\n`);
   return new Blob(parts, { type: 'application/pdf' });
 }
 const labApi = (p, body) => fetch(p, { method: body === undefined ? 'GET' : 'POST', headers: { 'X-Token': window.RESELL_APP.token }, body }).then(async r => { const j = await r.json(); if (!r.ok) throw new Error(j.erreur || r.status); return j; });
+/* ---------- 🖨️ impression : bordereaux 10 × 15 et étiquettes 8 × 4 avec le code de l'article ---------- */
+const EW = 80, EH = 40;
+let ETQ = new Map(), ETQQ = '', ETQF = 'stock', ETO = { dx: 0, dy: 0, nom: false }; try { ETO = { ...ETO, ...JSON.parse(localStorage.getItem('resell-etq') || '{}') }; } catch (e) {}
+const etqSub = s => [noBrand(baseModel(s.model) || artName(s), s.brand), s.size].filter(Boolean).join(' · ');
+/* dessine une étiquette ; k = points par millimètre */
+function etqDraw(x, k, code, sub, dx = 0, dy = 0) {
+  x.fillStyle = '#fff'; x.fillRect(0, 0, EW * k, EH * k); x.fillStyle = '#000'; x.textAlign = 'center'; x.textBaseline = 'alphabetic';
+  let f = sub ? 22 : 26; x.font = `bold ${f * k}px Arial, sans-serif`; const w = x.measureText(code).width / k; if (w > 72) f *= 72 / w; x.font = `bold ${f * k}px Arial, sans-serif`;
+  const m = x.measureText(code), h = m.actualBoundingBoxAscent - m.actualBoundingBoxDescent, cy = (sub ? 16 : 20) * k;
+  x.fillText(code, (EW / 2 + dx) * k + (m.actualBoundingBoxLeft - m.actualBoundingBoxRight) / 2, cy + dy * k + h / 2);
+  if (sub) { const i = sub.lastIndexOf(' · '), z = i > 0 ? sub.slice(i) : ''; let t = i > 0 ? sub.slice(0, i) : sub; x.font = `bold ${4.6 * k}px Arial, sans-serif`; while (t.length > 4 && x.measureText(t + z).width > 72 * k) t = t.replace(/…$/, '').slice(0, -1).trimEnd() + '…'; x.fillText(t + z, (EW / 2 + dx) * k, (35 + dy) * k); }
+}
+const etqList = () => [...ETQ].map(([id, n]) => ({ s: DB.stock.find(x => x.id === id), n })).filter(x => x.s && x.s.code);
+function vImpression() {
+  return `<div class="card"><h3>📦 Bordereau 10 × 15</h3><div class="btns"><button type="button" class="b" data-a="label">Ouvrir un bordereau</button></div></div>
+  <div class="card" id="etq"><h3>🏷️ Étiquettes 8 × 4</h3>
+  <input id="eqQ" type="search" placeholder="Code, marque, modèle…" autocomplete="off" value="${esc(ETQQ)}">
+  <div class="chips" style="margin:10px 0 0">${[['stock', 'En stock'], ['attente', 'En attente'], ['vendu', 'À expédier']].map(([k, l]) => `<button type="button" class="chip" data-ef="${k}">${l}</button>`).join('')}</div>
+  <div class="eql" id="eqL"></div>
+  <div id="eqB"></div></div>`;
+}
+function bindImpression() {
+  if (!$('#etq')) return;
+  const find = () => { const v = ETQQ.trim(), C = v ? byCode(v) : []; return (C.length ? C : DB.stock.filter(s => s.code && (v ? hit(artHay(s), v) : ETQF === 'vendu' ? s.status === 'vendu' && s.ship === 'a' : s.status === ETQF))).filter(s => s.code).sort((a, b) => (parseInt(String(b.code).slice(1)) || 0) - (parseInt(String(a.code).slice(1)) || 0)); };
+  const list = () => {
+    const L = find(); $('#eqL').innerHTML = L.slice(0, 80).map(s => { const p = photosOf(s)[0], on = ETQ.has(s.id); return `<button type="button" class="eqi${on ? ' on' : ''}" data-ei="${s.id}">${p ? `<img src="${p}" alt="" loading="lazy">` : '<i></i>'}<b>${esc(s.code)}</b><span>${esc(niceBrand((s.brand || '').toUpperCase()))} ${esc(etqSub(s))}</span><em>${on ? '✓' : ''}</em></button>`; }).join('') || '<div class="s" style="padding:10px 0">Aucun article</div>';
+    $('#eqL').querySelectorAll('[data-ei]').forEach(b => b.onclick = () => { const i = b.dataset.ei; ETQ.has(i) ? ETQ.delete(i) : ETQ.set(i, 1); b.classList.toggle('on', ETQ.has(i)); b.querySelector('em').textContent = ETQ.has(i) ? '✓' : ''; bar(); });
+    document.querySelectorAll('[data-ef]').forEach(b => { b.classList.toggle('on', !ETQQ && b.dataset.ef === ETQF); b.onclick = () => { ETQF = b.dataset.ef; ETQQ = $('#eqQ').value = ''; list(); }; });
+  };
+  const keep = () => localStorage.setItem('resell-etq', JSON.stringify(ETO)), total = () => etqList().reduce((t, x) => t + x.n, 0);
+  const prev = () => { const c = $('#eqC'), L = etqList(); if (!c || !L.length) return; const k = 8; c.width = EW * k; c.height = EH * k; const s = L[L.length - 1].s; etqDraw(c.getContext('2d'), k, s.code, ETO.nom ? etqSub(s) : '', ETO.dx, ETO.dy); };
+  const bar = () => {
+    const L = etqList(), b = $('#eqB'); if (!L.length) { b.innerHTML = ''; return; }
+    let prs = []; try { prs = JSON.parse(localStorage.getItem('resell-prn') || '[]'); } catch (e) {}
+    const sel = localStorage.getItem('resell-prn-sel') || '', d = prs.find(p => p.nom === sel) || prs.find(p => p.dpi === 203) || prs.find(p => p.defaut) || prs[0], mm = v => (v > 0 ? '+' : '') + String(v).replace('.', ',') + ' mm';
+    b.innerHTML = `<canvas id="eqC" class="eqc"></canvas>
+    <div class="chips" style="margin:10px 0">${L.map(({ s, n }) => `<span class="chip on eqn"><button type="button" data-en="${s.id}|-1" aria-label="Moins">−</button><b>${esc(s.code)}${n > 1 ? ' ×' + n : ''}</b><button type="button" data-en="${s.id}|1" aria-label="Plus">+</button></span>`).join('')}</div>
+    <label class="chk"><input type="checkbox" id="eqN" ${ETO.nom ? 'checked' : ''}> Nom et taille</label>
+    <details class="more"><summary>Centrage</summary>${[['dx', '↔'], ['dy', '↕']].map(([k, l]) => `<div class="row s eqd"><span>${l} ${mm(ETO[k])}</span><span><button type="button" class="b sec" data-ed2="${k}|-0.5">−</button><button type="button" class="b sec" data-ed2="${k}|0.5">+</button></span></div>`).join('')}</details>
+    ${DESK ? `<select id="eqP" aria-label="Imprimante" style="margin-top:10px">${prs.length ? prs.map(p => `<option${p === d ? ' selected' : ''}>${esc(p.nom)}</option>`).join('') : '<option value="">Recherche des imprimantes…</option>'}</select>` : ''}
+    <div class="btns" style="margin-top:10px"><button type="button" class="b sec" id="eqX">Vider</button><button type="button" class="b" id="eqGo" style="flex:2">${DESK ? 'Imprimer' : 'Enregistrer en PDF'} (${total()})</button></div>`;
+    prev();
+    b.querySelectorAll('[data-en]').forEach(x => x.onclick = () => { const [i, v] = x.dataset.en.split('|'), n = Math.min(20, ETQ.get(i) + +v); n < 1 ? ETQ.delete(i) : ETQ.set(i, n); bar(); list(); });
+    $('#eqN').onchange = e => { ETO.nom = e.target.checked; keep(); prev(); };
+    b.querySelectorAll('[data-ed2]').forEach(x => x.onclick = () => { const [k, v] = x.dataset.ed2.split('|'); ETO[k] = Math.max(-15, Math.min(15, ETO[k] + +v)); keep(); x.closest('.eqd').firstChild.textContent = (k === 'dx' ? '↔ ' : '↕ ') + mm(ETO[k]); prev(); });
+    $('#eqX').onclick = () => { ETQ.clear(); bar(); list(); };
+    if ($('#eqP')) $('#eqP').onchange = () => localStorage.setItem('resell-prn-sel', $('#eqP').value);
+    $('#eqGo').onclick = async () => {
+      const g = $('#eqGo'), T = etqList(); if (!T.length || (DESK && !$('#eqP').value)) return; g.disabled = true; const t = g.textContent; g.textContent = DESK ? 'Impression…' : 'Préparation…';
+      try {
+        const dpi = DESK ? Math.min(600, (prs.find(p => p.nom === $('#eqP').value) || {}).dpi || 203) : 406, k = dpi / 25.4, P = T.map(({ s, n }) => { const c = document.createElement('canvas'); c.width = Math.round(EW * k); c.height = Math.round(EH * k); etqDraw(c.getContext('2d', { willReadFrequently: true }), k, s.code, ETO.nom ? etqSub(s) : '', ETO.dx, ETO.dy); return { c, n }; });
+        if (DESK) { await deskPost('/etiquettes', { imprimante: $('#eqP').value, pages: P.map(({ c, n }) => ({ png: c.toDataURL('image/png'), n })) }); toast('🖨️ Étiquettes envoyées à l’imprimante'); }
+        else { const f = await pdfBits(P.flatMap(({ c, n }) => { const b1 = bitsOf(c); return Array(n).fill(b1); }), EW, EH), a = document.createElement('a'), u = URL.createObjectURL(f); a.href = u; a.download = T.length === 1 ? `etiquette ${T[0].s.code}.pdf` : `etiquettes (${total()}).pdf`; a.click(); setTimeout(() => URL.revokeObjectURL(u), 60000); toast('Étiquettes enregistrées dans Téléchargements'); }
+      } catch (e) { toast('Impossible : ' + e.message); }
+      g.disabled = false; g.textContent = t;
+    };
+  };
+  $('#eqQ').oninput = e => { ETQQ = e.target.value; list(); };
+  list(); bar();
+  if (DESK) labApi('/imprimantes').then(j => { const o = localStorage.getItem('resell-prn'), n = JSON.stringify(j.imprimantes); localStorage.setItem('resell-prn', n); if (o !== n && $('#etq')) bar(); }).catch(() => {});
+}
+/* image noir et blanc d'un dessin : 1 bit par point */
+function bitsOf(c) {
+  const W = c.width, H = c.height, d = c.getContext('2d').getImageData(0, 0, W, H).data, B = Math.ceil(W / 8), out = new Uint8Array(B * H);
+  for (let y = 0, j = 0; y < H; y++) for (let a = 0; a < W; a++, j += 4) if (d[j] > 127) out[y * B + (a >> 3)] |= 128 >> (a & 7);
+  return { W, H, out };
+}
+
 function labelPrint(file) {
   if (dlg.open) dlg.close();
   dlg.classList.remove('side', 'fdlg', 'full'); document.body.classList.remove('withside'); markCur('');

@@ -3,7 +3,7 @@
    Un document par article ou commande : { c: 'stock' | 'achats', d: JSON de la ligne, n: ordre, t: date }. */
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js';
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut, GoogleAuthProvider, signInWithPopup, signInWithRedirect } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
-import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, onSnapshot, writeBatch, setDoc, terminate, clearIndexedDbPersistence } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, onSnapshot, query, where, getDoc, writeBatch, setDoc, terminate, clearIndexedDbPersistence } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 
 const RS = window.RS;
 const fapp = initializeApp(window.FIREBASE_CONFIG);
@@ -40,7 +40,7 @@ function push() {
   const L = localMap(), ops = [];
   for (const c of COLLS) RS.db[c].forEach((r, i) => { const k = keyOf(c, r.id); if (N[k] === undefined) N[k] = rankFor(c, i); });
   for (const [k, v] of Object.entries(L)) { const h = hash(v.j); if (S[k] !== h) { S[k] = h; ops.push(['set', k, { c: v.c, d: v.j, n: N[k], t: Date.now() }]); } }
-  for (const k of Object.keys(S)) if (!L[k]) { delete S[k]; delete N[k]; ops.push(['del', k]); }
+  for (const k of Object.keys(S)) if (!L[k]) { delete S[k]; delete N[k]; ops.push(['del', k]); if (k.startsWith('stock_')) ops.push(['del', 'ret_' + k.slice(6)]); }
   boxWatch();
   if (!ops.length) return;
   store();
@@ -54,6 +54,12 @@ function push() {
   }).catch(e => status('err', 'Synchronisation impossible : ' + (e.code || e.message)));
 }
 window.cloudSoon = () => { clearTimeout(timer); timer = setTimeout(push, 800); };
+
+/* photos retouchées : un document à part par article (« ret_<id> »), lu seulement quand on l'ouvre */
+window.cloudRet = {
+  put: async (id, L, t) => { if (!U) throw new Error('non connecté'); await setDoc(doc(fdb, 'users', U.uid, 'rec', 'ret_' + id), { c: 'ret', d: JSON.stringify(L), n: 0, t }); },
+  get: async (id, t) => { if (!U) return null; const d = await getDoc(doc(fdb, 'users', U.uid, 'rec', 'ret_' + id)); return d.exists() && d.data().t >= t ? JSON.parse(d.data().d) : null; }
+};
 
 /* 📱 boîte aux lettres du script Gmail : boites/{clé} { uid, j }, mails/{id} { j }, push/etat { j } */
 let boxS = '', boxH = '', boxStop = [], boxT = null, online = false;
@@ -149,7 +155,7 @@ function start(user) {
   U = user; ready = false; S = {}; N = {};
   if (RS.desk) try { const o = JSON.parse(localStorage.getItem('resell-cloud-' + user.uid) || '{}'); S = o.S || {}; N = o.N || {}; } catch (e) {}
   status('sync');
-  unsub = onSnapshot(collection(fdb, 'users', user.uid, 'rec'), { includeMetadataChanges: true }, snap => {
+  unsub = onSnapshot(query(collection(fdb, 'users', user.uid, 'rec'), where('c', 'in', COLLS)), { includeMetadataChanges: true }, snap => {
     if (!ready) { if (RS.desk && snap.metadata.fromCache) return; reconcile(snap.docs); }
     else live(snap);
     status(snap.metadata.fromCache ? 'offline' : 'ok');
