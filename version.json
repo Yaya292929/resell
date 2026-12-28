@@ -1,6 +1,6 @@
 {
-  "version": "1.76",
-  "sha256": "2519b8a29d5234546e2141d59d96876ea7cddc8fda557eaf8876874c2f3293a2",
-  "signature": "ieCSVPku53Xyo+tgkoWfC6szjL7a187oB8cOMHhVzv3rsVVmgACxoS81OGOxrBn5c4qHV/nNii/SBlbl6PJtbNbf49xdrT28Q701d0w2wDCoNxMDpN5VPAwnKGKVlhZGFdbjl6Q3CShdskmRq0djxX1C5ciEqQznCyhs777WJoVRmEyQjZ9kCzOfIqZu1aZWycmrqt+xoxEVqGBA1aHS+FKVvF11wMWogxgsk6UAZ3O8GLHHxhX7TlkI6MyHCefiRLKmCx+IOHhrbV2pvc6PDYncqQaatYg/tExTaY1sjpuzackw9cdXDDUSYEvpRdLz2sfM4dqScB1xDdSUZghSfU/XDUm9eIYBBIMAAMlm8+W5vwL6esn+GMypBdIrq/WqC3bVqivQwfyl/8XsoiJDZi6FvNad78wPMOcsNl3jqTREs4Qbp+eHwgVCtNI15j0M9dHdEEY9OqGGx8mcqJSfmBX7/R23ZuErqw/ARBVVRk6IOZ1sV8R4EIPlyDgk91eo",
-  "notes": "Ajout de plusieurs photos corrigé"
+  "version": "1.77",
+  "sha256": "715f5145f80e3a68941b51690396e9f04118777347c7bbcae53de98ad623be28",
+  "signature": "OfD1ED1yro8TOeoqS5/U9hZ42dx1IrJRc1A5+rNsYpQm6dOm/AnVsEHN6FYNQt7oowHTj02g98IpmRYkZZt9f9GXUaRw+WSwPYG7PUQMqeWj4zNjU3dLWDeCPvAcsSFrQA0BpJEhmB6oHnMVqoetsElEGu7ANmiaVKQBmblD58wJpY8gcYoRYx2mkoZNL/xnILjbb769bpgEUgZTn5mrwlQlfxAlxwdHlfhJzYsfQLM1qtlEIZtxIu4r0jO4fIK9VrIktqWGiFOUUTPAFbgRtQ6mie8ZEwkg9i3NT40DbNGx/mDnqlViskg4S0ig10AgUyKPxZzQnHj6yHtPVzUmae2gqrcn4utWXw2aHhe+bJh+HkegkcGtikJ/W8woIgNF2Jcg+WDkZfFimemR97Xwf8hj2d2FES1TXu0ZVEnOVdW2P2dWmU9nXvtczntuQ7nYo48jWI+zodI9sXExMdZP6MreQqzTQdW3N7SATjJ+vuCNH+LkhwauYWFZQ6Z0W6Xf",
+  "notes": "Jusqu'à 12 photos par article"
 }
