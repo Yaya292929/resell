@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '1.76';
+const VERSION = '1.77';
 // ---------- Données ----------
 const KEY = 'resell-data-v1';
 let DB = { stock: [], achats: [], frais: [], cfg: [] };
@@ -2069,8 +2069,8 @@ function buyerReturn(s) {
 }
 
 /* ---------- photo ---------- */
-const MAXPH = 10; // une ligne en ligne doit rester sous 1 Mo : au-delà de 5 photos, chacune est un peu plus compressée
-const phBudget = n => n <= 5 ? 150000 : Math.floor(820000 / (n + 1));
+const MAXPH = 12; // une ligne en ligne doit rester sous 1 Mo : au-delà de 5 photos, chacune est un peu plus compressée
+const phBudget = n => n <= 5 ? 150000 : Math.floor(930000 / (n + 1));
 /* recompresse les photos trop lourdes pour que l'article entier tienne en ligne */
 async function fitPhotos(list) {
   const max = phBudget(list.length);
