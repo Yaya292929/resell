@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '1.77';
+const VERSION = '1.78';
 // ---------- Données ----------
 const KEY = 'resell-data-v1';
 let DB = { stock: [], achats: [], frais: [], cfg: [] };
@@ -186,7 +186,8 @@ function applyTheme() {
 function themeCard() {
   const a = localStorage.getItem('resell-acc') || 'indigo', m = localStorage.getItem('resell-mode') || 'auto';
   return `<div class="card"><h3>🎨 Apparence</h3><div class="swatches">${ACCENTS.map(([k, l, c]) => `<button class="swatch ${a === k ? 'on' : ''}" data-acc="${k}"><i style="background:${c}"></i>${l}</button>`).join('')}</div>
-  <div class="chips">${[['auto', 'Automatique'], ['light', 'Clair'], ['creme', 'Crème'], ['dark', 'Sombre'], ['noir', 'Noir']].map(([k, l]) => `<span class="chip ${m === k ? 'on' : ''}" data-mode="${k}">${l}</span>`).join('')}</div></div>`;
+  <div class="chips">${[['auto', 'Automatique'], ['light', 'Clair'], ['creme', 'Crème'], ['dark', 'Sombre'], ['noir', 'Noir']].map(([k, l]) => `<span class="chip ${m === k ? 'on' : ''}" data-mode="${k}">${l}</span>`).join('')}</div>
+  <div class="chips"><span class="chip ${LOGOON ? 'on' : ''}" data-blogo="1">Logos des marques</span></div></div>`;
 }
 function vStock() {
   const all = DB.stock;
@@ -276,6 +277,7 @@ function bind() {
   });
   /* .swatch : la page entière porte aussi data-acc (couleur choisie), sinon tout clic redessinait la page */
   document.querySelectorAll('.swatch[data-acc]').forEach(b => b.onclick = () => { localStorage.setItem('resell-acc', b.dataset.acc); applyTheme(); render(); });
+  document.querySelectorAll('.chip[data-blogo]').forEach(c => c.onclick = () => { LOGOON = !LOGOON; localStorage.setItem('resell-logos', LOGOON ? '1' : '0'); render(); });
   document.querySelectorAll('.chip[data-mode]').forEach(c => c.onclick = () => { localStorage.setItem('resell-mode', c.dataset.mode); applyTheme(); render(); });
   document.querySelectorAll('details.grp').forEach(d => d.ontoggle = () => { d.open ? GOPEN.add(d.dataset.g) : GOPEN.delete(d.dataset.g); });
   const fbs = $('#fBrandSel'); if (fbs) fbs.onchange = () => { fBrand = fbs.value; render(); };
@@ -727,7 +729,7 @@ function vVentes() {
   <div class="card"><h3>📉 Pertes et remboursements à venir${st.ach.perdu + st.ach.reste + st.ach.trait > 0 ? ` · ${eur(st.ach.perdu + st.ach.reste + st.ach.trait)}` : ''}</h3><div class="s">Par mois de commande · <span class="lg" style="background:var(--ko)"></span> perdu (jamais ou partiellement remboursé) · <span class="lg" style="background:var(--wa)"></span> en attente de remboursement · <span class="lg" style="background:var(--acc)"></span> à traiter</div>
   ${st.ach.perdu + st.ach.reste + st.ach.trait > 0 ? lossSvg(st.by) + `<table class="tbl" style="margin-top:8px"><tr><th>Mois</th><th>Perdu</th><th>En attente</th><th>À traiter</th><th>Total</th></tr>${months.slice().reverse().filter(m => st.by[m].perdu + st.by[m].reste + st.by[m].trait > 0).map(m => { const x = st.by[m]; return `<tr><td>${mLabel(m)}</td><td class="${x.perdu ? 'neg' : ''}">${eur(x.perdu)}${x.nP ? ` <span class="s">(${x.nP} cde${x.nP > 1 ? 's' : ''})</span>` : ''}</td><td>${eur(x.reste)}${x.nR ? ` <span class="s">(${x.nR} cde${x.nR > 1 ? 's' : ''})</span>` : ''}</td><td>${eur(x.trait)}${x.nT ? ` <span class="s">(${x.nT} cde${x.nT > 1 ? 's' : ''})</span>` : ''}</td><td><b>${eur(x.perdu + x.reste + x.trait)}</b></td></tr>`; }).join('')}<tr class="totr"><td>Total</td><td class="neg">${eur(st.ach.perdu)}</td><td>${eur(st.ach.reste)}</td><td>${eur(st.ach.trait)}</td><td>${eur(st.ach.perdu + st.ach.reste + st.ach.trait)}</td></tr></table>` : `<p>Aucune perte ${per}.</p>`}</div>
   <div class="card"><h3>📅 Détail par mois</h3><table class="tbl"><tr><th>Mois</th><th>Ventes</th><th>CA</th><th>Bénéfice</th></tr>${months.slice().reverse().map(m => { const x = st.by[m]; return `<tr class="${x.n ? '' : 'mut'}"><td>${mLabel(m)}</td><td>${x.n}</td><td>${eur(x.ca)}</td><td>${eur(x.ben)}</td></tr>`; }).join('')}<tr class="totr"><td>Total</td><td>${T.n}</td><td>${eur(T.ca)}</td><td>${eur(T.ben)}</td></tr></table>${sansDate ? `<div class="s" style="margin-top:6px">${sansDate} vente${sansDate > 1 ? 's' : ''} sans date de vente, non comptée${sansDate > 1 ? 's' : ''} ici.</div>` : ''}</div>
-  <div class="card"><h3>🏷️ Par marque</h3>${marques.length ? `<table class="tbl"><tr><th>Marque</th><th>Ventes</th><th>CA</th><th>% achat</th><th>Vendu en</th></tr>${marques.map(([b, x]) => `<tr><td>${esc(b)}</td><td>${x.n}</td><td>${eur(x.ca)}</td><td>${x.buy > 0 ? Math.round(x.ca / x.buy * 100) + ' %' : '—'}</td><td>${(d => d === null ? '—' : d + ' j')(brandDelay(b))}</td></tr>`).join('')}</table><div class="s" style="margin-top:6px">Vendu en : nombre moyen de jours entre la réception et la vente, sur toutes tes ventes de la marque.</div>` : `<p>Aucune vente ${per}.</p>`}</div>
+  <div class="card"><h3>🏷️ Par marque</h3>${marques.length ? `<table class="tbl"><tr><th>Marque</th><th>Ventes</th><th>CA</th><th>% achat</th><th>Vendu en</th></tr>${marques.map(([b, x]) => `<tr><td>${bTag(b)}</td><td>${x.n}</td><td>${eur(x.ca)}</td><td>${x.buy > 0 ? Math.round(x.ca / x.buy * 100) + ' %' : '—'}</td><td>${(d => d === null ? '—' : d + ' j')(brandDelay(b))}</td></tr>`).join('')}</table><div class="s" style="margin-top:6px">Vendu en : nombre moyen de jours entre la réception et la vente, sur toutes tes ventes de la marque.</div>` : `<p>Aucune vente ${per}.</p>`}</div>
   ${badgeCard()}${cumCard()}${pieCard(st)}${whenCard()}${delayCard()}${rentaCard()}${fraisCard(months, vYear || '· 12 derniers mois')}${rebuyCard()}${priceHistCard()}
   ${accNames().length || Object.keys(st.accs).some(Boolean) ? `<div class="card"><h3>👤 Par compte Vinted</h3><table class="tbl"><tr><th>Compte</th><th>Ventes</th><th>CA</th><th>Bénéfice</th></tr>${Object.entries(st.accs).sort((a, b) => b[1].ca - a[1].ca).map(([k, x]) => `<tr><td>${accDot(k)}${k ? esc(k) : 'Sans compte'}</td><td>${x.n}</td><td>${eur(x.ca)}</td><td>${eur(x.ben)}</td></tr>`).join('')}</table></div>` : ''}${dac7Card()}
   <div class="card"><h3>🧾 Récap ${vYear || 'des 12 derniers mois'}</h3>
@@ -916,7 +918,7 @@ function formExpress() {
   let photos = [];
   dlg.innerHTML = `<form method="dialog" id="f"><h3 style="margin:0">⚡ Ajout express</h3>
   <div class="phgal" id="phg"></div><div class="btns" style="margin-top:6px"><button type="button" class="b" id="xCam">📷 Photo</button></div><input type="file" id="xph" accept="image/*" capture="environment" hidden><input type="file" id="xph2" accept="image/*" multiple hidden>
-  <label>Marque</label><div class="chips">${brands.map(b => `<span class="chip ${XP.brand === b ? 'on' : ''}" data-xb="${esc(b)}">${esc(b)}</span>`).join('')}</div><input name="brand" value="${esc(XP.brand)}" autocomplete="off">
+  <label>Marque</label><div class="chips">${brands.map(b => `<span class="chip ${XP.brand === b ? 'on' : ''}" data-xb="${esc(b)}">${bTag(b)}</span>`).join('')}</div><input name="brand" value="${esc(XP.brand)}" autocomplete="off">
   <label>Taille</label><div class="chips">${TAILLES.map(t => `<span class="chip" data-xs="${t}">${t}</span>`).join('')}</div><input name="size" autocomplete="off">
   <div class="g2"><div><label>Type / modèle</label><input name="model" placeholder="facultatif"></div><div><label>Prix d'achat €</label><input name="buy" inputmode="decimal" placeholder="facultatif"></div></div>
   <label>Commande</label><select name="orderId"><option value="">— aucune —</option>${orders.map(o => `<option value="${o.id}" ${o.id === XP.order ? 'selected' : ''}>${esc(o.site)} · ${dfr(o.date)}${o.num ? ' · ' + esc(o.num) : ''}</option>`).join('')}</select>
@@ -982,12 +984,12 @@ function ficheStock(id, dir) {
   const info = (l, v) => v ? `<div class="row s"><span>${l}</span><b>${v}</b></div>` : '';
   const defAcc = NAMES.find(n => !(s.acc || []).includes(n)) || NAMES[0];
   dlg.innerHTML = `<div class="fiche">
-  <div class="fgal" id="fgal">${ph.length ? ph.map((p, i) => `<img src="${p}" data-big="${i}" alt="">`).join('') : `<div class="pnoimg">${esc((s.brand || '?').slice(0, 1))}</div>`}</div>
+  <div class="fgal" id="fgal">${ph.length ? ph.map((p, i) => `<img src="${p}" data-big="${i}" alt="">`).join('') : bNone(s.brand, 'pnoimg')}</div>
   <div class="fdots"></div>
   <button type="button" class="fx" id="fx" aria-label="Fermer">✕</button>
   ${(i => i >= 0 && LASTLIST.length > 1 ? `<div class="fpn"><button type="button" id="fPrev" ${i ? '' : 'disabled'}>‹</button><span>${i + 1} / ${LASTLIST.length}</span><button type="button" id="fNext" ${i < LASTLIST.length - 1 ? '' : 'disabled'}>›</button></div>` : '')(LASTLIST.indexOf(id))}
   <div class="fbody">
-    ${retOf(s) ? retSw() : ''}<div class="pbrand">${esc(s.brand)}${s.code ? `<span class="fcode">${esc(s.code)}</span>` : ''}</div><h2 class="fname">${esc(noBrand(String(s.model || '').trim() || artName(s), s.brand) || s.brand)}</h2>
+    ${retOf(s) ? retSw() : ''}<div class="pbrand">${bTag(s.brand)}${s.code ? `<span class="fcode">${esc(s.code)}</span>` : ''}</div><h2 class="fname">${esc(noBrand(String(s.model || '').trim() || artName(s), s.brand) || s.brand)}</h2>
     <div class="fmeta"><span class="pill static p-${pill[0]}">${pill[1]}</span>${s.size ? `<span class="psize">${esc(s.size)}</span>` : ''}${s.qty > 1 ? `<span class="psize">×${s.qty}</span>` : ''}${st === 'stock' && ageDays(s) >= 30 ? `<span class="psize">💤 ${ageDays(s)} j</span>` : ''}</div>
     ${accTags(s)}
     ${live && lotMates(s).length ? `<div class="auto">🧺 Posté en lot avec : ${lotMates(s).map(x => `<b>${x.code ? esc(x.code) + ' ' : ''}${esc(niceBrand((x.brand || '').toUpperCase()))} ${esc(artName(x))}${x.size ? ' ' + esc(x.size) : ''}</b>`).join(', ')}<div class="btns" style="margin-top:6px">${st === 'stock' ? '<button type="button" class="b" id="fLotSell">💰 Vendre le lot</button>' : ''}<button type="button" class="b sec" id="fLotOut">Retirer du lot</button></div></div>` : ''}
@@ -1102,10 +1104,17 @@ function heroCard() {
 }
 
 /* ---------- achats : logo du site ---------- */
+/* vrais logos : icône du site officiel de la marque, par le service d'icônes de Google (réglage « Logos des marques ») */
+const LOGOS = { gymshark: 'gymshark.com', on: 'on.com', onrunning: 'on.com', aloyoga: 'aloyoga.com', alo: 'aloyoga.com', teveo: 'teveo.com', aybl: 'aybl.com', victoriassecret: 'victoriassecret.com', victoriasecret: 'victoriassecret.com', bellesdespins: 'bellesdespins.com', thenorthface: 'thenorthface.com', northface: 'thenorthface.com', zalando: 'zalando.fr', nike: 'nike.com', jordan: 'jordan.com', adidas: 'adidas.fr', lululemon: 'lululemon.com', vinted: 'vinted.fr', asos: 'asos.com', decathlon: 'decathlon.fr', shein: 'shein.com', zara: 'zara.com', uniqlo: 'uniqlo.com', jdsports: 'jdsports.fr', courir: 'courir.com', puma: 'puma.com', newbalance: 'newbalance.fr', underarmour: 'underarmour.fr', ellesse: 'ellesse.com', oneractive: 'oneractive.com', vuori: 'vuoriclothing.com', sweatybetty: 'sweatybetty.com', reebok: 'reebok.com', fila: 'fila.com', hm: 'hm.com', levis: 'levi.com', ralphlauren: 'ralphlauren.fr', poloralphlauren: 'ralphlauren.fr', tommyhilfiger: 'tommy.com', lacoste: 'lacoste.com', carhartt: 'carhartt-wip.com', carharttwip: 'carhartt-wip.com', stussy: 'stussy.com', patagonia: 'patagonia.com', columbia: 'columbia.com', salomon: 'salomon.com', asics: 'asics.com', hoka: 'hoka.com', champion: 'champion.com', calvinklein: 'calvinklein.fr', bershka: 'bershka.com', stradivarius: 'stradivarius.com', pullbear: 'pullandbear.com', pullandbear: 'pullandbear.com', mango: 'mango.com', skims: 'skims.com', nvgtn: 'nvgtn.com', darcsport: 'darcsport.com', youngla: 'youngla.com', fabletics: 'fabletics.fr', converse: 'converse.com', vans: 'vans.fr', arcteryx: 'arcteryx.com', moncler: 'moncler.com', napapijri: 'napapijri.fr' };
+let LOGOON = localStorage.getItem('resell-logos') !== '0';
+const bLogo = (b, cl) => { const d = LOGOON && LOGOS[fold(String(b || '')).replace(/[^a-z0-9]/g, '')]; return d ? `<img class="${cl || 'blogo'}" src="https://www.google.com/s2/favicons?domain=${d}&sz=128" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ''; };
+const bTag = b => bLogo(b) + esc(b);
+/* article sans photo : l'initiale, recouverte par le logo quand il existe */
+const bNone = (b, cl) => { const l = bLogo(b, 'blogo-xl'); return `<div class="${cl}${l ? ' haslogo' : ''}">${esc((b || '?').slice(0, 1))}${l}</div>`; };
 function siteLogo(site) {
   const n = String(site || '?').trim(); let h = 0; for (const c of n.toLowerCase()) h = (h * 31 + c.charCodeAt(0)) >>> 0;
   const ini = n.split(/[\s.-]+/).filter(Boolean).map(w => w[0]).join('').slice(0, 2).toUpperCase() || '?';
-  return `<span class="slogo" style="--c:${ACOL[h % ACOL.length]}">${esc(ini)}</span>`;
+  return `<span class="slogo" style="--c:${ACOL[h % ACOL.length]}">${esc(ini)}${bLogo(site, 'blogo-in')}</span>`;
 }
 
 /* ---------- photos nettes : 1080 px, compressées sous ~150 ko (moins au-delà de 5 photos : l'article doit rester < 1 Mo en ligne) ---------- */
@@ -1344,7 +1353,7 @@ const TPL_HELP = '{marque} {nom} {taille} {etat} {hashtags} {code}';
 const tplFor = B => { const L = DB.cfg || []; return (L.find(x => x.id === 'tpl_' + B) || L.find(x => x.id === 'tpl_*') || {}).text || ''; };
 function tplCard() {
   const L = (DB.cfg || []).filter(x => x.id.startsWith('tpl_'));
-  return `<div class="card"><h3>📝 Modèles d’annonce</h3>${L.length ? L.map(x => `<div class="res" data-tpl="${esc(x.brand)}"><div class="row"><span><b>${x.brand === '*' ? 'Toutes les marques' : esc(x.brand)}</b></span><span class="s">${esc(x.text.split('\n')[0].slice(0, 40))}…</span></div></div>`).join('') : '<p>Aucun modèle : la description standard est utilisée.</p>'}
+  return `<div class="card"><h3>📝 Modèles d’annonce</h3>${L.length ? L.map(x => `<div class="res" data-tpl="${esc(x.brand)}"><div class="row"><span><b>${x.brand === '*' ? 'Toutes les marques' : bTag(x.brand)}</b></span><span class="s">${esc(x.text.split('\n')[0].slice(0, 40))}…</span></div></div>`).join('') : '<p>Aucun modèle : la description standard est utilisée.</p>'}
   <div class="btns"><button class="b sec" data-a="tplAdd">+ Nouveau modèle</button></div></div>`;
 }
 function formTpl(brand) {
@@ -1519,7 +1528,7 @@ function listTable(list) {
   if (c) L.sort((a, b) => { const x = c[2](a), y = c[2](b); return (typeof x === 'number' ? x - y : String(x).localeCompare(String(y), 'fr', { numeric: true })) * LS.d; });
   LASTLIST = L.map(s => s.id);
   return `<table class="ltbl"><tr><th class="lth"></th>${LCOLS.map(([k, l, , cl]) => `<th class="${cl}" data-ls="${k}">${l}${LS.k === k ? (LS.d > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('')}</tr>${L.map(s => { const p = pillOf(s), ph = photosOf(s)[0];
-    return `<tr class="lrow${LOT && LOT.has(s.id) ? ' sel' : ''}" data-lr="${s.id}"><td class="lth">${ph ? `<img src="${ph}" alt="" loading="lazy">` : `<div class="lno">${esc((s.brand || '?').slice(0, 1))}</div>`}</td><td class="lcode">${esc(s.code || '')}</td><td class="lbr">${esc(s.brand)}</td><td class="lnm">${esc(noBrand(baseModel(s.model) || artName(s), s.brand))}<div class="lsub">${esc(s.brand)}${sizeOf(s) ? ' · ' + esc(sizeOf(s)) : ''}${s.code ? ' · ' + esc(s.code) : ''}</div></td><td class="lsz">${esc(sizeOf(s))}</td><td class="lpr">${eur(priceOf(s))}</td><td class="lst"><span class="pill static p-${p[0]}">${p[1]}</span></td></tr>`; }).join('')}</table>`;
+    return `<tr class="lrow${LOT && LOT.has(s.id) ? ' sel' : ''}" data-lr="${s.id}"><td class="lth">${ph ? `<img src="${ph}" alt="" loading="lazy">` : bNone(s.brand, 'lno')}</td><td class="lcode">${esc(s.code || '')}</td><td class="lbr">${bTag(s.brand)}</td><td class="lnm">${esc(noBrand(baseModel(s.model) || artName(s), s.brand))}<div class="lsub">${esc(s.brand)}${sizeOf(s) ? ' · ' + esc(sizeOf(s)) : ''}${s.code ? ' · ' + esc(s.code) : ''}</div></td><td class="lsz">${esc(sizeOf(s))}</td><td class="lpr">${eur(priceOf(s))}</td><td class="lst"><span class="pill static p-${p[0]}">${p[1]}</span></td></tr>`; }).join('')}</table>`;
 }
 
 /* ---------- accueil : raccourcis ---------- */
@@ -1566,7 +1575,7 @@ function weekCard() {
 function carouselCard() {
   const L = DB.stock.filter(s => s.status === 'stock' || s.status === 'attente').slice().sort((a, b) => (b.added || '').localeCompare(a.added || '')).slice(0, 14);
   if (!L.length) return '';
-  return `<div class="card"><h3>🆕 Derniers ajouts</h3><div class="caro">${L.map(s => { const ph = photosOf(s)[0]; return `<div class="ci" data-os="${s.id}">${ph ? `<img src="${ph}" alt="" loading="lazy">` : `<div class="pnoimg">${esc((s.brand || '?').slice(0, 1))}</div>`}${s.code ? `<span class="pcode">${esc(s.code)}</span>` : ''}<div class="s">${esc(s.brand)}${s.size ? ' · ' + esc(s.size) : ''}</div></div>`; }).join('')}</div></div>`;
+  return `<div class="card"><h3>🆕 Derniers ajouts</h3><div class="caro">${L.map(s => { const ph = photosOf(s)[0]; return `<div class="ci" data-os="${s.id}">${ph ? `<img src="${ph}" alt="" loading="lazy">` : bNone(s.brand, 'pnoimg')}${s.code ? `<span class="pcode">${esc(s.code)}</span>` : ''}<div class="s">${bTag(s.brand)}${s.size ? ' · ' + esc(s.size) : ''}</div></div>`; }).join('')}</div></div>`;
 }
 
 /* ---------- conseil du jour ---------- */
@@ -2449,8 +2458,8 @@ function pcard(s) {
   const ph = photosOf(s), st = s.status, p = profit(s);
   const pill = pillOf(s);
   const price = st === 'vendu' ? `<span class="s ${p < 0 ? 'neg' : 'pos'}">${p >= 0 ? '+' : ''}${eur(p)}</span><b>${eur(num(s.real))}</b>` : st === 'stock' ? `${baisse(s) ? `<span class="s">−${baisse(s)} %</span>` : ''}<b>${eur(prixFinal(s))}</b>` : `<b class="mut">${eur(num(s.buy))}</b>`;
-  return `<div class="item pc${LOT && LOT.has(s.id) ? ' sel' : ''}${st === 'retourne' || st === 'retire' ? ' pc-off' : ''}" data-id="${s.id}"><div class="pimg">${ph.length ? `<img src="${ph[0]}" alt="" loading="lazy">` : `<div class="pnoimg">${esc((s.brand || '?').slice(0, 1))}</div>`}<span class="pill p-${pill[0]}">${pill[1]}</span>${st === 'stock' && ageDays(s) >= 30 ? '<span class="pz">💤</span>' : ''}${s.qty > 1 ? `<span class="pq">×${s.qty}</span>` : ''}${ph.length > 1 ? `<span class="pn">📷 ${ph.length}</span>` : ''}${s.favs || (s.offers || []).length ? `<span class="pfav">${s.favs ? '❤️ ' + s.favs : ''}${s.favs && (s.offers || []).length ? ' · ' : ''}${(s.offers || []).length ? '💬 ' + s.offers.length : ''}</span>` : ''}</div>
-  <div class="pb"><div class="pbrand">${esc(s.brand)}${codeTag(s)}</div><div class="pname">${esc(noBrand(baseModel(s.model) || artName(s), s.brand))}</div>${accTags(s)}<div class="pmeta">${s.size ? `<span class="psize">${esc(s.size)}</span>` : ''}${price}</div></div></div>`;
+  return `<div class="item pc${LOT && LOT.has(s.id) ? ' sel' : ''}${st === 'retourne' || st === 'retire' ? ' pc-off' : ''}" data-id="${s.id}"><div class="pimg">${ph.length ? `<img src="${ph[0]}" alt="" loading="lazy">` : bNone(s.brand, 'pnoimg')}<span class="pill p-${pill[0]}">${pill[1]}</span>${st === 'stock' && ageDays(s) >= 30 ? '<span class="pz">💤</span>' : ''}${s.qty > 1 ? `<span class="pq">×${s.qty}</span>` : ''}${ph.length > 1 ? `<span class="pn">📷 ${ph.length}</span>` : ''}${s.favs || (s.offers || []).length ? `<span class="pfav">${s.favs ? '❤️ ' + s.favs : ''}${s.favs && (s.offers || []).length ? ' · ' : ''}${(s.offers || []).length ? '💬 ' + s.offers.length : ''}</span>` : ''}</div>
+  <div class="pb"><div class="pbrand">${bTag(s.brand)}${codeTag(s)}</div><div class="pname">${esc(noBrand(baseModel(s.model) || artName(s), s.brand))}</div>${accTags(s)}<div class="pmeta">${s.size ? `<span class="psize">${esc(s.size)}</span>` : ''}${price}</div></div></div>`;
 }
 function stockList(list, card) {
   if (view === 'stock') LASTLIST = list.map(s => s.id);
@@ -2469,8 +2478,8 @@ function stockCards(list, card) {
       .sort((a, b) => { const i = TAILLES.indexOf(a), j = TAILLES.indexOf(b); return i >= 0 && j >= 0 ? i - j : a.localeCompare(b, 'fr', { numeric: true }); });
     const stk = L.filter(x => x.status === 'stock'), vend = stk.reduce((t, x) => t + prixFinal(x) * (x.qty || 1), 0);
     const ph = L.find(x => okPhoto(x.photo)), f = L[0], live = L.some(x => x.status === 'stock' || x.status === 'attente');
-    return `<details class="grp gcard ${live ? '' : 'grp-off'}" data-g="${esc(k)}" ${GOPEN.has(k) || LOT || q ? 'open' : ''}><summary class="pc gsum"><div class="pimg">${ph ? `<img src="${ph.photo}" alt="" loading="lazy">` : `<div class="pnoimg">${esc((f.brand || '?').slice(0, 1))}</div>`}<span class="pill p-st">×${n}</span></div>
-      <div class="pb"><div class="pbrand">${esc(f.brand)}</div><div class="pname">${esc(noBrand(baseModel(f.model) || f.model, f.brand))}</div><div class="s">${parts}</div><div class="pmeta">${sizes.map(z => `<span class="psize">${esc(z)}</span>`).join('')}${vend ? `<b>${eur(vend)}</b>` : ''}</div>${(P => P.length ? `<div class="s"><b class="apost">📣 Pas en vente${P.some(b => b.size) ? ' : ' + P.map(b => esc(b.size || 'sans taille') + (b.n > 1 ? ' (×' + b.n + ')' : '')).join(', ') : ''}</b></div>` : '')(post.filter(b => b.gk === k))}</div></summary>
+    return `<details class="grp gcard ${live ? '' : 'grp-off'}" data-g="${esc(k)}" ${GOPEN.has(k) || LOT || q ? 'open' : ''}><summary class="pc gsum"><div class="pimg">${ph ? `<img src="${ph.photo}" alt="" loading="lazy">` : bNone(f.brand, 'pnoimg')}<span class="pill p-st">×${n}</span></div>
+      <div class="pb"><div class="pbrand">${bTag(f.brand)}</div><div class="pname">${esc(noBrand(baseModel(f.model) || f.model, f.brand))}</div><div class="s">${parts}</div><div class="pmeta">${sizes.map(z => `<span class="psize">${esc(z)}</span>`).join('')}${vend ? `<b>${eur(vend)}</b>` : ''}</div>${(P => P.length ? `<div class="s"><b class="apost">📣 Pas en vente${P.some(b => b.size) ? ' : ' + P.map(b => esc(b.size || 'sans taille') + (b.n > 1 ? ' (×' + b.n + ')' : '')).join(', ') : ''}</b></div>` : '')(post.filter(b => b.gk === k))}</div></summary>
       <div class="pgrid gin">${L.map(card).join('')}</div></details>`;
   }).join('');
 }
