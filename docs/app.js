@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '1.78';
+const VERSION = '1.79';
 // ---------- Données ----------
 const KEY = 'resell-data-v1';
 let DB = { stock: [], achats: [], frais: [], cfg: [] };
@@ -2076,6 +2076,13 @@ function buyerReturn(s) {
   s.status = 'stock'; s.real = 0; s.soldDate = ''; s.online = ''; ['soldAcc', 'ship', 'shipDate', 'delivered', 'track', 'carrier', 'soldAt', 'lot', 'lp'].forEach(k => delete s[k]);
   buzz(20); save(); render(); ficheStock(s.id); toast('🔁 Article remis en stock');
 }
+
+/* prix déjà écrit : sélectionné à l'entrée et au premier clic, ce qu'on tape le remplace (« 60 » + « 78 » ne fait plus 6078) */
+let PXF = null;
+const isPx = e => e && e.tagName === 'INPUT' && e.inputMode === 'decimal' && e.value;
+document.addEventListener('focusin', e => { PXF = isPx(e.target) ? e.target : null; if (PXF) PXF.select(); });
+document.addEventListener('click', e => { const p = PXF; PXF = null; if (p && e.target === p) setTimeout(() => { if (document.activeElement === p) p.select(); }, 0); }); // le navigateur efface la sélection juste après le clic
+document.addEventListener('input', () => { PXF = null; });
 
 /* ---------- photo ---------- */
 const MAXPH = 12; // une ligne en ligne doit rester sous 1 Mo : au-delà de 5 photos, chacune est un peu plus compressée
