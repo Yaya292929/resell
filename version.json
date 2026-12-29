@@ -1,6 +1,6 @@
 {
-  "version": "1.79",
-  "sha256": "9a911368cacf6de067aa4a0cb36cfc43ebfc6443ca18ce22e0398f737c4cdc74",
-  "signature": "Fhful3yaBZDXG1FAzRpcdv9nN7fJIGI67DER+mezLYf55DuWa075rnSk0a+6cuAvws/gcTzC1Qn60YDd+SEL1WLZj6yL8+ayZjFF3EJMsKcfqU62sWg2Z0lb4iqA11c6c1zHyfMpudWTWZ+ScRjShv2Hv9ZmP5yDKhPSZeuui+mt3sTgUtuHwrrx1rlgV4/zFboZRdAhMI9ux7q5dnAmyp1wAGRon0CPPLMd5FH1cv7l8//5oDHMEzVEGwcHzFJglatwhXgIybzOxJj34rhQsMZWkT/jJNJtgX/cv5Foa8qRmGBExRmbhckrhP8XqooNRpubeV1OyuFJ2o4isMwCK0OHJ8VQ6ZgIKuC98XpRrEN6vF+/HXY8H799XnVM8S2GSxeYZ6zOC56S9OPyrmDn5XQdfqBR5gRsCc9YuGtmswpFakreialZyW6mX3FH/NjiIHXkK8KdkDu82/bOOLjoiN3i/vd3b4e+Vuo0jVtohHl+WpHZSv0NMEGHda3BviII",
-  "notes": "Prix plus simples à saisir, étiquettes même si une imprimante est éteinte"
+  "version": "1.80",
+  "sha256": "9b20d644e64b9411425b7bd6a1bed4d432aaaeda21c8cb1853fb9b058e3954e8",
+  "signature": "ha1iO/NgRggb28I8wCBtVjzBbeyja29TPVF4ZeB1lK5iURsXIWOM0T5RzG6BsiHLFhM12iEL25MZcq2XS16i7Z+2Q/Qw8rDpGNer7/zoQdntw8kmRf2Y+7hd+IA6G/OqyTpJ8lp3j9e3EHggj+693nargNZ1thF4YxfHoyO51NSecuU6WwNogpJwb4i+A+xBAqMrk9phYQzs2YYVvY7zl+7jD3NjCNQDzKFdkQSFF0wJfsULnXa6DrFIwAWbY4tzohxwQ4t+6sFWZeGa1eVSxHNH4nWycpz8N0IGL8c0BUuTlio7UDmmRBqSqC5+EFB0rq92M33FwQ5BBACJSpRrwrw+SQuoWVJdWouI6ODOPano/sTsBQcPgDEu+dEsOAYD/5MfZ3QsPsQJzmjtDu4+glQ2TXuB1GeBzdyNP6W0tA/LUKCvY7DVvdGckc4r1kzUgTRXlAaqT4T7SZLNq7nBNO89Dp+fI2zMmbMWqcHxW//uU0zboSRz7/krcaD38a6J",
+  "notes": "Vente en lot : la ligne « Vente détectée » disparaît toute seule quand le lot est validé"
 }
