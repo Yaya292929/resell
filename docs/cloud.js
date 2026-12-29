@@ -3,7 +3,7 @@
    Un document par article ou commande : { c: 'stock' | 'achats', d: JSON de la ligne, n: ordre, t: date }. */
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js';
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut, GoogleAuthProvider, signInWithPopup, signInWithRedirect } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
-import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, onSnapshot, query, where, getDoc, writeBatch, setDoc, terminate, clearIndexedDbPersistence } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, onSnapshot, query, where, getDoc, getDocFromCache, deleteDoc, writeBatch, setDoc, terminate, clearIndexedDbPersistence } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 
 const RS = window.RS;
 const fapp = initializeApp(window.FIREBASE_CONFIG);
@@ -60,6 +60,14 @@ window.cloudSoon = () => { clearTimeout(timer); timer = setTimeout(push, 800); }
 window.cloudRet = {
   put: async (id, L, t) => { if (!U) throw new Error('non connecté'); await setDoc(doc(fdb, 'users', U.uid, 'rec', 'ret_' + id), { c: 'ret', d: JSON.stringify(L), n: 0, t }); },
   get: async (id, t) => { if (!U) return null; const d = await getDoc(doc(fdb, 'users', U.uid, 'rec', 'ret_' + id)); return d.exists() && d.data().t >= t ? JSON.parse(d.data().d) : null; }
+};
+
+/* grandes photos : un document par photo (« hd_<clé> »), jamais modifié ensuite : la copie de l'appareil suffit */
+const hdRef = k => { if (!U) throw new Error('non connecté'); return doc(fdb, 'users', U.uid, 'rec', 'hd_' + k); };
+window.cloudHd = {
+  put: async (k, d) => setDoc(hdRef(k), { c: 'hd', d, n: 0, t: Date.now() }),
+  get: async k => { const r = hdRef(k); let d = null; try { d = await getDocFromCache(r); } catch (e) {} if (!d || !d.exists()) d = await getDoc(r); return d.exists() ? d.data().d : null; },
+  del: async k => deleteDoc(hdRef(k))
 };
 
 /* 📱 boîte aux lettres du script Gmail : boites/{clé} { uid, j }, mails/{id} { j }, push/etat { j } */

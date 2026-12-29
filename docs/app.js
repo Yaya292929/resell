@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '1.81';
+const VERSION = '1.82';
 // ---------- Données ----------
 const KEY = 'resell-data-v1';
 let DB = { stock: [], achats: [], frais: [], cfg: [] };
@@ -390,7 +390,7 @@ function formStock(id) {
   }, files.length);
   drawPh(); drawRv('ori');
   $('#phAdd').onclick = () => $('#ph').click();
-  $('#phEmb').onclick = () => { const d = { ...Object.fromEntries(new FormData(f)), code: s.code }; if (retOf(s) && !confirm('Remplacer les photos retouchées de cet article ?')) return; s.id = s.id || uid(); embBox(photos.slice(), annonce(d, d.etat || ETATS[0], 0).titre || 'article', s.id, async (L, fl) => { await retSave(s, L, fl); drawRv('ret'); }).catch(e => toast('Impossible : ' + e.message)); };
+  $('#phEmb').onclick = () => { const d = { ...Object.fromEntries(new FormData(f)), code: s.code }; if (retOf(s) && !confirm('Remplacer les photos retouchées de cet article ?')) return; s.id = s.id || uid(); hdList(photos.slice()).then(H => embBox(H, annonce(d, d.etat || ETATS[0], 0).titre || 'article', s.id, async (L, fl) => { await retSave(s, L, fl); drawRv('ret'); })).catch(e => toast('Impossible : ' + e.message)); };
   $('#ph').onchange = e => { takePh([...e.target.files]); e.target.value = ''; };
   f.addEventListener('paste', e => { const it = [...((e.clipboardData || {}).items || [])].filter(x => x.type.startsWith('image/')); if (it.length) { e.preventDefault(); takePh(it.map(x => x.getAsFile())); } });
   const upd = () => { const d = new FormData(f); const p = d.get('status') === 'vendu' ? num(d.get('real')) * (+d.get('qty') || 1) : null;
@@ -410,6 +410,7 @@ function formStock(id) {
     const d = Object.fromEntries(new FormData(f));
     const o = { ...s, online: d.online === 'on' ? (s.online || today()) : '', size: (d.size || '').trim(), etat: d.etat || s.etat || '', photo: photos[0] || '', photos: photos.length > 1 ? photos.slice() : undefined, added: s.added || today(), id: s.id || uid(), orderId: d.orderId, brand: d.brand.trim().toUpperCase(), type: d.type, model: d.model, buy: num(d.buy), expected: num(d.expected), real: num(d.real), qty: Math.max(1, +d.qty || 1), status: d.status, soldDate: d.soldDate };
     if (!o.photos) delete o.photos;
+    o.hk = hdStamp(photos); if (!o.hk) delete o.hk;
     if (retOf(o) && photos.some(p => !PH0.includes(p))) o.ret = { ...o.ret, o: 1 }; // nouvelles photos : les retouchées ne sont plus à jour
     if (NEW && (o.status === 'stock' || o.status === 'attente')) giveCode(o);
     if (NAMES.length) {
@@ -851,15 +852,17 @@ function dataFile(p, i) {
 async function shareListing(photos, titre, desc, acc, ret) {
   const txt = titre + '\n\n' + desc;
   const cp = navigator.clipboard ? navigator.clipboard.writeText(txt).then(() => true, () => false) : Promise.resolve(false);
+  const hs = {}; if (!DESK || !ret) photos = await hdList(photos, hs);
+  const pet = hs.miss ? ` · ⚠️ ${hs.miss} photo${hs.miss > 1 ? 's' : ''} en petit (connexion), réessaie` : '';
   if (DESK) {
     const r = await fetch('/partage', { method: 'POST', headers: { 'X-Token': window.RESELL_APP.token, 'Content-Type': 'application/json' }, body: JSON.stringify({ nom: titre, titre, desc, photos, profil: accProf(acc), ...(ret ? { retouchees: true, f: ret.f || null, id: ret.id } : {}) }) });
     const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.erreur || 'erreur');
-    return ((await cp) ? 'Texte copié · ' : '') + (ret ? 'photos retouchées' : 'photos originales') + ' dans le dossier ouvert' + (accProf(acc) ? ' · Vinted ouvert sur ' + acc : '');
+    return ((await cp) ? 'Texte copié · ' : '') + (ret ? 'photos retouchées' : 'photos originales') + ' dans le dossier ouvert' + (accProf(acc) ? ' · Vinted ouvert sur ' + acc : '') + pet;
   }
   const files = photos.map(dataFile);
   if (files.length && navigator.canShare && navigator.canShare({ files })) {
-    try { await navigator.share({ files, title: titre, text: txt }); } catch (e) { if (e.name === 'AbortError') return ''; throw e; }
-    return ((await cp) ? 'Texte copié : colle-le dans la description' : '') + (acc ? ' · compte : ' + acc : '');
+    try { await navigator.share({ files, title: titre, text: txt }); } catch (e) { if (e.name === 'AbortError') return ''; if (e.name === 'NotAllowedError') return '📷 Photos prêtes : appuie encore sur Partager'; throw e; }
+    return ((await cp) ? 'Texte copié : colle-le dans la description' : '') + (acc ? ' · compte : ' + acc : '') + pet;
   }
   files.forEach((f, i) => setTimeout(() => { const a = document.createElement('a'); a.href = photos[i]; a.download = f.name; a.click(); }, i * 300));
   return (files.length ? 'Photos enregistrées' : 'Aucune photo') + ((await cp) ? ' · texte copié' : '') + (acc ? ' · compte : ' + acc : '');
@@ -938,6 +941,7 @@ function formExpress() {
     const o = DB.achats.find(x => x.id === d.orderId), model = (d.model || '').trim(), ty = (TYPES.find(([k]) => fold(' ' + model).includes(k)) || [])[1] || '';
     const it = { id: uid(), brand, type: ty, model, size: (d.size || '').trim(), buy: num(d.buy), expected: 0, real: 0, qty: 1, status: o && !isReceived(o) ? 'attente' : 'stock', soldDate: '', orderId: d.orderId || '', added: today(), photo: photos[0] || '', etat: '' };
     if (photos.length > 1) it.photos = photos.slice();
+    const hk = hdStamp(photos); if (hk) it.hk = hk;
     giveCode(it); DB.stock.unshift(it); XP = { brand, order: d.orderId || '' }; save();
     return it;
   };
@@ -1118,8 +1122,8 @@ function siteLogo(site) {
 }
 
 /* ---------- photos nettes : 1080 px, compressées sous ~150 ko (moins au-delà de 5 photos : l'article doit rester < 1 Mo en ligne) ---------- */
-function fitJpeg(src, w, h, max = 150000) {
-  let k = Math.min(1, 1080 / Math.max(w, h)), q = 0.82, out = '';
+function fitJpeg(src, w, h, max = 150000, side = 1080, q0 = 0.82) {
+  let k = Math.min(1, side / Math.max(w, h)), q = q0, out = '';
   const c = document.createElement('canvas'), x = c.getContext('2d');
   for (let n = 0; n < 12; n++) {
     c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
@@ -2113,8 +2117,47 @@ const phBudget = n => n <= 5 ? 150000 : Math.floor(930000 / (n + 1));
 /* recompresse les photos trop lourdes pour que l'article entier tienne en ligne */
 async function fitPhotos(list) {
   const max = phBudget(list.length);
-  for (let i = 0; i < list.length; i++) if (list[i].length > max) list[i] = await new Promise(res => { const img = new Image(); img.onload = () => res(fitJpeg(img, img.width, img.height, max)); img.onerror = () => res(list[i]); img.src = list[i]; });
+  for (let i = 0; i < list.length; i++) if (list[i].length > max) { const p = list[i], k = hdKey(p); list[i] = await new Promise(res => { const img = new Image(); img.onload = () => res(fitJpeg(img, img.width, img.height, max)); img.onerror = () => res(p); img.src = p; }); if (k) hdLink(list[i], k); }
   return list;
+}
+/* ---------- grandes photos (1600 px) : un document en ligne par photo, à part de l'article qui ne garde qu'une copie légère.
+   s.hk = { empreinte de la copie légère : clé }. Elles servent pour Vinted et pour ✨ Embellir. ---------- */
+const HDC = new Map(), HDL = new Map(), HDNEW = new Set(); // clé → photo ; copie légère → clé ; pas encore envoyées
+const phSig = p => { let a = 7, b = 11; for (let i = 0; i < p.length; i++) { const c = p.charCodeAt(i); a = Math.imul(a ^ c, 16777619); b = Math.imul(b, 31) + c | 0; } return (a >>> 0).toString(36) + (b >>> 0).toString(36); };
+const hdFit = (src, w, h) => fitJpeg(src, w, h, 700000, 1600, 0.86);
+function hdLink(p, k) { HDL.set(p, k); if (HDL.size > 150) HDL.delete(HDL.keys().next().value); }
+function hdKeep(k, d) { HDC.set(k, d); if (HDC.size > 40) for (const x of HDC.keys()) if (!HDNEW.has(x)) { HDC.delete(x); break; } }
+function hdNew(p, d) { if (!window.cloudHd || !(d.length > p.length)) return; const k = uid() + Math.random().toString(36).slice(2, 6); HDNEW.add(k); hdKeep(k, d); hdLink(p, k); }
+function hdKey(p) {
+  if (HDL.has(p)) return HDL.get(p);
+  if (!DB.stock.some(s => s.hk || (s.ret && s.ret.hk))) return '';
+  const g = phSig(p); for (const s of DB.stock) { const k = (s.hk && s.hk[g]) || (s.ret && s.ret.hk && s.ret.hk[g]); if (k) { hdLink(p, k); return k; } }
+  return '';
+}
+/* à l'enregistrement : liens des photos gardées, envoi des nouvelles */
+function hdStamp(L) {
+  const hk = {};
+  for (const p of L) { const k = hdKey(p); if (!k) continue; hk[phSig(p)] = k; if (!HDNEW.has(k)) continue;
+    HDNEW.delete(k); window.cloudHd.put(k, HDC.get(k)).catch(e => toast('Grande photo non synchronisée : ' + (e.code || e.message)));
+    let d = (DB.cfg || []).find(x => x.id === 'hdk'); if (!d) { d = { id: 'hdk', K: {} }; DB.cfg = (DB.cfg || []).concat([d]); } d.K[k] = today(); }
+  return Object.keys(hk).length ? hk : null;
+}
+/* photos en grand quand elles existent, sinon la copie légère ; st.miss = grandes photos pas arrivées */
+async function hdList(L, st) {
+  return Promise.all(L.map(async p => {
+    const k = hdKey(p); if (!k) return p; if (HDC.has(k)) return HDC.get(k);
+    let d = null; try { d = window.cloudHd ? await Promise.race([window.cloudHd.get(k), new Promise(z => setTimeout(z, 20000))]) : null; } catch (e) {}
+    if (!d || !okPhoto(d)) { if (st) st.miss = (st.miss || 0) + 1; return p; }
+    hdKeep(k, d); return d;
+  }));
+}
+/* ménage (PC) : grandes photos qu'aucun article en vente, ou vendu depuis moins de 60 jours, n'utilise */
+async function hdClean() {
+  const c = (DB.cfg || []).find(x => x.id === 'hdk'); if (!DESK || !c || !window.cloudHd || CSTATE.phase !== 'ok') return;
+  const U = new Set(), t = today(); for (const s of DB.stock) if (s.status === 'stock' || s.status === 'attente' || (s.status === 'vendu' && daysBetween(s.soldDate || t, t) < 60)) [s.hk, s.ret && s.ret.hk].forEach(h => h && Object.values(h).forEach(k => U.add(k)));
+  const old = Object.keys(c.K).filter(k => !U.has(k) && daysBetween(c.K[k], t) >= 7).slice(0, 100); let n = 0;
+  for (const k of old) try { await window.cloudHd.del(k); delete c.K[k]; n++; } catch (e) { break; }
+  if (n) save(true);
 }
 const photosOf = s => { const a = (Array.isArray(s.photos) && s.photos.length ? s.photos : [s.photo]).filter(okPhoto); return a; };
 function bigPhoto(list, i) {
@@ -2195,6 +2238,7 @@ function retKeep(k, L) { RETC.set(k, L); if (RETC.size > 6) RETC.delete(RETC.key
 async function retSave(s, L, f) {
   s.id = s.id || uid();
   const r = { n: L.length, t: Date.now(), k: s.id, ...(f ? { f } : {}) }, light = await fitPhotos(L.slice());
+  if (window.cloudHd) { for (let i = 0; i < L.length; i++) if (L[i] !== light[i]) { const im = await new Promise(z => { const m = new Image(); m.onload = () => z(m); m.onerror = () => z(null); m.src = L[i]; }); if (im) hdNew(light[i], hdFit(im, im.width, im.height)); } const hk = hdStamp(light); if (hk) r.hk = hk; }
   if (window.cloudRet) window.cloudRet.put(s.id, light, r.t).catch(e => toast('Photos retouchées non synchronisées : ' + (e.code || e.message)));
   else if (!DESK) throw new Error('pas de connexion au compte');
   retKeep(s.id + '|' + r.t, DESK ? L : light); s.ret = r;
@@ -2279,8 +2323,9 @@ async function embBox(photos, nom, id, onSave) {
 }
 
 /* tourne une photo d'un quart de tour vers la droite */
-function rotatePhoto(p) {
-  return new Promise((res, rej) => { const img = new Image(); img.onload = () => { const c = document.createElement('canvas'); c.width = img.height; c.height = img.width; const x = c.getContext('2d'); x.translate(c.width, 0); x.rotate(Math.PI / 2); x.drawImage(img, 0, 0); res(fitJpeg(c, c.width, c.height)); }; img.onerror = rej; img.src = p; });
+async function rotatePhoto(p) {
+  const st = {}, k = hdKey(p), big = k ? (await hdList([p], st))[0] : p;
+  return new Promise((res, rej) => { const img = new Image(); img.onload = () => { const c = document.createElement('canvas'); c.width = img.height; c.height = img.width; const x = c.getContext('2d'); x.translate(c.width, 0); x.rotate(Math.PI / 2); x.drawImage(img, 0, 0); const n = fitJpeg(c, c.width, c.height); if (k && !st.miss) hdNew(n, hdFit(c, c.width, c.height)); res(n); }; img.onerror = rej; img.src = big; });
 }
 /* photos en cours de lecture : le formulaire attend la fin avant d'enregistrer (sinon l'article part incomplet, ou trop lourd pour la synchro) */
 function phWait(f) {
@@ -2292,7 +2337,7 @@ function phWait(f) {
 function readPhoto(file) {
   return new Promise((res, rej) => {
     const img = new Image(), u = URL.createObjectURL(file);
-    img.onload = () => { URL.revokeObjectURL(u); res(fitJpeg(img, img.width, img.height)); };
+    img.onload = () => { URL.revokeObjectURL(u); const p = fitJpeg(img, img.width, img.height); hdNew(p, hdFit(img, img.width, img.height)); res(p); };
     img.onerror = () => { URL.revokeObjectURL(u); rej(new Error('image')); };
     img.src = u;
   });
@@ -2699,7 +2744,7 @@ window.RS = {
   mails(L) { mailDigest(L.map(x => ({ ...x, texte: '' }))); cloudRender(); }, // déposés par le script Gmail
   box(o) { BOXST = { ...BOXST, ...o }; if (o.t) boxCheck(); if (view === 'data') cloudRender(); },
   boxOut: () => boxOut(),
-  synced() { LAST = JSON.stringify(DB); if (DESK) pushData(); cloudRender(); setTimeout(retLink, 4000); },
+  synced() { LAST = JSON.stringify(DB); if (DESK) pushData(); cloudRender(); setTimeout(retLink, 4000); clearTimeout(window.hdT); window.hdT = setTimeout(hdClean, 60000); },
   cloud(s) {
     const was = CSTATE.email; CSTATE = s;
     if (s.email) localStorage.setItem('resell-cloud-last', s.email);
