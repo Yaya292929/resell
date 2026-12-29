@@ -1,6 +1,6 @@
 {
-  "version": "1.81",
-  "sha256": "60488c849293ff800010b618f01d42f5441dbea5be931fa2e609adcd27990ecf",
-  "signature": "leB/OVLn79OoJyEz4ZG8FzORvJjXCOfc4zVSEDf9xmr7nguHeV4V8wnsQ9qKz+qTRukfGoqOi3puIp+pQsNP+u1IDCLLqfGnGO3F/fqGjX8LFELtgaWhZugetwOihNAP9I2E0fQCdqDAQtL1P8f/vJNwAQbe/9WanXxNzy0IdNtnUICjpSVXvxwwbm+Z/XwQpk1MAJ1MkKE95fpFRR+ZlBxY3l85BwXPbvE2xMhGyIUT9ftvKu3DnghHGEbXU3n9cCS1ZaPy3gBI0/dT5K3iK4vj4njLzS3UZbT0nikNltSFgeFU77NdMgkvFCJI+qVHYWiBapW51QgeyGI0DCmbr59IXZmC6uIeGTMnEuj4KIO6nE7WvTHmgw4X69I5O/IRYZywKrwdcIYUEbyydrULRNXQjXtzcuawNLy5wSeOwOxCLWlReecFLwvCNPKFJe96isOBKmFcdHIhzTkz4GcBGJuQKTpqQSr9tdB3nhVBRoEC3InsU9tOA/0kbesi+d3u",
-  "notes": "À expédier : une ligne par colis, les lots regroupés, avec la photo de chaque article"
+  "version": "1.82",
+  "sha256": "3fcab10a3b9e4dec415d9876e5205d5b1d5072370aff2ad6b3e5d9872fd1b3e6",
+  "signature": "RIhFBbvQziWwYqJbCLp+/shKDrtnX6beOQ6cMn4AIIBcSMdOWwmUMXWCeNQLQarrMiFfnydleDAdt/x424kYCJe8RmWqIN92DMtkIjKYU071GqkDRBpm+zlMO/0j/wwSDTe05NL68fMVgfuh5da/txHI1IGT+AzAMCph7fFWGVrs2Qdm4zsPnSTCwmfglt2wxJXEjiap3jIT6qPW15ok6B5qlSbgZw5kIYoO6chcn0Lj+BibJ5kPgKqb4nmSMqmz6kTY3OhFZIXRA+ZsBx268SzyewaL9kiCZJKEYQL8+SDdkAV+CytGLGpEx8dmyjn0G6idxsPvkaYqQRaBbbZv8iDfd8PUEhb9y8KInqw/1bEI2z2+54Iwk/DjYWVeJUHvhSnJBPbmbptaRzjij1Ar4CC4RQq35SvsFjQ3fm4kR5vfwEo14R+YjWNuEBj85zKEhslAbMZhsqEibvCHp8CTKkfDnq0iIRYb+WCc4349xfSnOF3nkS76qjD0xYs+dKMc",
+  "notes": "Photos en grand (1200 × 1600) pour Vinted et Embellir : les nouvelles photos ne sont plus envoyées en petit"
 }
