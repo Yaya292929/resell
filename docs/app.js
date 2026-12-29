@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '1.79';
+const VERSION = '1.80';
 // ---------- Données ----------
 const KEY = 'resell-data-v1';
 let DB = { stock: [], achats: [], frais: [], cfg: [] };
@@ -1726,11 +1726,23 @@ function mailStart() {
   setTimeout(() => { const old = lsj('resell-mailsug', []); if (old.length) { old.forEach(o => { if (!sugHas(o.uid)) sugAdd(o); }); localStorage.removeItem('resell-mailsug'); save(true); } }, 15000);
   mailApi('/mail/etat').then(st => { MAILST = st; if (st.branche) { const fill = !ntDoc() && !localStorage.getItem('resell-ntfill'); if (fill) localStorage.setItem('resell-ntfill', '1'); const accs = !localStorage.getItem('resell-accfix') && Object.keys(MAILMAP).length > 0; setTimeout(() => mailRelever(false, fill || accs).then(() => { if (accs && !MAILST.erreur) localStorage.setItem('resell-accfix', '1'); }), 25000); setInterval(() => mailRelever(false), 2 * 3600e3); } }).catch(() => {});
 }
+/* vente d'un lot : l'e-mail Vinted ne nomme pas les articles ; un lot déjà validé au même prix, sur le même compte, compte pour un e-mail */
+function lotMails() {
+  const lots = {}, done = new Set(), used = new Set();
+  DB.stock.forEach(s => { if (s.lot && s.status === 'vendu' && s.soldDate) { const l = lots[s.lot] = lots[s.lot] || { n: 0, p: 0, d: s.soldDate, acc: s.soldAcc || '' }; l.n++; l.p += num(s.real) * (num(s.qty) || 1); } });
+  for (const x of sugList()) {
+    if (x.kind !== 'vendu' || x.item || !(num(x.price) > 0) || !x.date) continue;
+    const k = Object.keys(lots).find(k => { const l = lots[k], j = daysBetween(x.date, l.d); return !used.has(k) && l.n > 1 && Math.abs(l.p - num(x.price)) < 0.02 && (!x.acc || !l.acc || x.acc === l.acc) && j >= -1 && j <= 10; });
+    if (k) { used.add(k); done.add(x.id); }
+  }
+  return done;
+}
 /* suggestions dans « À faire » */
 function mailTodos() {
+  const lotOk = lotMails();
   return sugList().map(x => { const i = x.id;
     const s = x.item && DB.stock.find(y => y.id === x.item);
-    if (x.kind === 'vendu' && s && s.status !== 'stock') return null; // déjà fait à la main
+    if ((x.kind === 'vendu' && s && s.status !== 'stock') || lotOk.has(i)) return null; // déjà fait à la main
     if (x.kind === 'offre') { if (s && s.status !== 'stock') return null; return { u: 115, ic: '💬', t: `Offre${x.price ? ' <b>' + eur(x.price) + '</b>' : ''} sur ${s ? `${s.code ? '<b>' + esc(s.code) + '</b> · ' : ''}${esc(s.brand)} · ${esc(artName(s))}` : esc(x.objet)}`, sub: `${x.acc ? accDot(x.acc) + esc(x.acc) + ' · ' : ''}${s ? 'prix conseillé ' + eur(prixFinal(s)) + ' · ' : ''}${dfr(x.date)} · à traiter sur Vinted`, btn: `<button type="button" class="tdo" data-mdel="${i}" title="Vu">✓</button>`, os: s ? s.id : '' }; }
     if (x.kind === 'annule' && (!s || s.status !== 'vendu')) return null;
     if (x.kind === 'envoye' || x.kind === 'livre' || x.kind === 'fini') return null; // automatique depuis 1.52

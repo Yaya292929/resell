@@ -1,4 +1,4 @@
 {
-  "version": "1.79",
-  "notes": "Prix plus simples à saisir, étiquettes même si une imprimante est éteinte"
+  "version": "1.80",
+  "notes": "Vente en lot : la ligne « Vente détectée » disparaît toute seule quand le lot est validé"
 }
