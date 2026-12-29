@@ -1,6 +1,6 @@
 {
-  "version": "1.80",
-  "sha256": "9b20d644e64b9411425b7bd6a1bed4d432aaaeda21c8cb1853fb9b058e3954e8",
-  "signature": "ha1iO/NgRggb28I8wCBtVjzBbeyja29TPVF4ZeB1lK5iURsXIWOM0T5RzG6BsiHLFhM12iEL25MZcq2XS16i7Z+2Q/Qw8rDpGNer7/zoQdntw8kmRf2Y+7hd+IA6G/OqyTpJ8lp3j9e3EHggj+693nargNZ1thF4YxfHoyO51NSecuU6WwNogpJwb4i+A+xBAqMrk9phYQzs2YYVvY7zl+7jD3NjCNQDzKFdkQSFF0wJfsULnXa6DrFIwAWbY4tzohxwQ4t+6sFWZeGa1eVSxHNH4nWycpz8N0IGL8c0BUuTlio7UDmmRBqSqC5+EFB0rq92M33FwQ5BBACJSpRrwrw+SQuoWVJdWouI6ODOPano/sTsBQcPgDEu+dEsOAYD/5MfZ3QsPsQJzmjtDu4+glQ2TXuB1GeBzdyNP6W0tA/LUKCvY7DVvdGckc4r1kzUgTRXlAaqT4T7SZLNq7nBNO89Dp+fI2zMmbMWqcHxW//uU0zboSRz7/krcaD38a6J",
-  "notes": "Vente en lot : la ligne « Vente détectée » disparaît toute seule quand le lot est validé"
+  "version": "1.81",
+  "sha256": "60488c849293ff800010b618f01d42f5441dbea5be931fa2e609adcd27990ecf",
+  "signature": "leB/OVLn79OoJyEz4ZG8FzORvJjXCOfc4zVSEDf9xmr7nguHeV4V8wnsQ9qKz+qTRukfGoqOi3puIp+pQsNP+u1IDCLLqfGnGO3F/fqGjX8LFELtgaWhZugetwOihNAP9I2E0fQCdqDAQtL1P8f/vJNwAQbe/9WanXxNzy0IdNtnUICjpSVXvxwwbm+Z/XwQpk1MAJ1MkKE95fpFRR+ZlBxY3l85BwXPbvE2xMhGyIUT9ftvKu3DnghHGEbXU3n9cCS1ZaPy3gBI0/dT5K3iK4vj4njLzS3UZbT0nikNltSFgeFU77NdMgkvFCJI+qVHYWiBapW51QgeyGI0DCmbr59IXZmC6uIeGTMnEuj4KIO6nE7WvTHmgw4X69I5O/IRYZywKrwdcIYUEbyydrULRNXQjXtzcuawNLy5wSeOwOxCLWlReecFLwvCNPKFJe96isOBKmFcdHIhzTkz4GcBGJuQKTpqQSr9tdB3nhVBRoEC3InsU9tOA/0kbesi+d3u",
+  "notes": "À expédier : une ligne par colis, les lots regroupés, avec la photo de chaque article"
 }
