@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '1.80';
+const VERSION = '1.81';
 // ---------- Données ----------
 const KEY = 'resell-data-v1';
 let DB = { stock: [], achats: [], frais: [], cfg: [] };
@@ -313,7 +313,7 @@ function bind() {
   document.querySelectorAll('[data-accmail]').forEach(el => el.onchange = () => { const n = el.dataset.accmail, a = el.value.trim().toLowerCase(); for (const k of Object.keys(MAILMAP)) if (MAILMAP[k] === n) delete MAILMAP[k]; if (a) { if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(a)) return alert('Adresse e-mail invalide.'); MAILMAP[a] = n; if (!MAILADDR.includes(a)) MAILADDR.push(a); } saveMail(); el.style.outline = '2px solid var(--ok)'; setTimeout(() => el.style.outline = '', 1200); });
   document.querySelectorAll('[data-mmap]').forEach(el => el.onchange = () => { if (el.value) MAILMAP[el.dataset.mmap] = el.value; else delete MAILMAP[el.dataset.mmap]; saveMail(); });
   document.querySelectorAll('[data-tpl]').forEach(c => c.onclick = () => formTpl(c.dataset.tpl));
-  document.querySelectorAll('[data-ship]').forEach(b => b.onclick = e => { e.stopPropagation(); const s = DB.stock.find(x => x.id === b.dataset.ship); if (s) { buzz(20); s.ship = 'e'; s.shipDate = today(); save(); render(); } });
+  document.querySelectorAll('[data-ship]').forEach(b => b.onclick = e => { e.stopPropagation(); const ids = b.dataset.ship.split(','), L = DB.stock.filter(x => ids.includes(x.id)); if (L.length) { buzz(20); L.forEach(s => { s.ship = 'e'; s.shipDate = today(); }); save(); render(); } });
   document.querySelectorAll('[data-drop]').forEach(b => b.onclick = e => { e.stopPropagation(); const [id, to] = b.dataset.drop.split('|'), s = DB.stock.find(x => x.id === id); if (s) { s.expected = +to; notePrice(s, +to); s.lastDrop = today(); save(); render(); } });
   document.querySelectorAll('[data-oa]').forEach(b => b.onclick = () => formAchat(b.dataset.oa));
   if ($('#goalF')) { // objectif : enregistré à chaque frappe, barres mises à jour en quittant la case, avec Entrée ou OK
@@ -792,7 +792,7 @@ function rmAcc(v) {
 }
 const accMatch = s => !fAcc || (s.acc || []).includes(fAcc) || s.soldAcc === fAcc || (s.toRemove || []).includes(fAcc);
 const accTags = s => {
-  const t = (s.status === 'vendu' ? (s.soldAcc ? [s.soldAcc] : []) : (s.acc || [])).map(n => `<span class="ptag" style="--c:${accColor(n)}">${esc(n)}</span>`).join('') + (s.status !== 'vendu' && lotMates(s).length ? `<span class="ptag" style="--c:var(--acc)">🧺 en lot</span>` : '') + ((s.toRemove || []).length ? `<span class="ptag warn">⚠️ retirer : ${esc(s.toRemove.join(', '))}</span>` : '');
+  const t = (s.status === 'vendu' ? (s.soldAcc ? [s.soldAcc] : []) : (s.acc || [])).map(n => `<span class="ptag" style="--c:${accColor(n)}">${esc(n)}</span>`).join('') + (s.status !== 'vendu' && lotMates(s).length ? `<span class="ptag" style="--c:var(--acc)">🧺 en lot</span>` : '') + (s.status === 'vendu' && s.ship === 'a' && s.lot && DB.stock.some(x => x.lot === s.lot && x !== s && x.ship === 'a') ? `<span class="ptag" style="--c:var(--acc)">🧺 lot avec ${DB.stock.filter(x => x.lot === s.lot && x !== s && x.ship === 'a').map(x => esc(x.code || x.brand)).join(' + ')}</span>` : '') + ((s.toRemove || []).length ? `<span class="ptag warn">⚠️ retirer : ${esc(s.toRemove.join(', '))}</span>` : '');
   return t ? `<div class="ptags">${t}</div>` : '';
 };
 function removeCard() {
@@ -1168,10 +1168,20 @@ function lotBreak(o) {
   if (m.length) setTimeout(() => toast('⚠️ Cet article était dans un lot : supprime l’annonce du lot sur Vinted'), 400);
 }
 const markSold = o => { if (o.lp && !o.lot) lotBreak(o); o.ship = 'a'; if (!o.soldDate || o.soldDate === today()) o.soldAt = new Date().toISOString(); else delete o.soldAt; };
+/* un colis par vente : les articles vendus en lot partent ensemble */
+function shipGroups() {
+  const G = new Map();
+  DB.stock.filter(s => s.status === 'vendu' && s.ship === 'a').forEach(s => { const k = s.lot ? 'l' + s.lot : s.id; if (!G.has(k)) G.set(k, []); G.get(k).push(s); });
+  return [...G.values()];
+}
+const lotCode = s => s.code ? `<b>${esc(s.code)}</b>` : esc(s.brand);
+const lotTot = L => eur(L.reduce((t, s) => t + num(s.real) * (s.qty || 1), 0));
+const shImg = s => { const p = photosOf(s)[0]; return p ? `<img class="shimg" src="${p}" alt="" loading="lazy">` : '<span class="shimg">📦</span>'; };
+const lotNames = L => L.map(s => `<div class="shl">${shImg(s)}<span>${s.code ? '<b>' + esc(s.code) + '</b> · ' : ''}${esc(s.brand)} · ${esc(artName(s))}${s.size ? ' · ' + esc(s.size) : ''}</span></div>`).join('');
 function shipCard() {
-  const L = DB.stock.filter(s => s.status === 'vendu' && s.ship === 'a').sort((a, b) => (a.soldDate || '').localeCompare(b.soldDate || ''));
-  if (!L.length) return '';
-  return `<div class="card"><h3>📦 À expédier (${L.length})</h3>${L.map(s => `<div class="res" data-os="${s.id}"><div class="row"><span><b>${esc(s.brand)}</b> · ${esc(artName(s))}${s.size ? ' · ' + esc(s.size) : ''}</span><button type="button" class="b" data-ship="${s.id}" style="flex:none;padding:6px 12px">✅ Expédié</button></div><div class="s">vendu le ${dfr(s.soldDate)}${s.soldAcc ? ' · ' + accDot(s.soldAcc) + esc(s.soldAcc) : ''}${s.soldDate && daysBetween(s.soldDate, today()) >= 3 ? ` · <b class="neg">${daysBetween(s.soldDate, today())} j</b>` : ''}</div></div>`).join('')}</div>`;
+  const G = shipGroups().sort((a, b) => (a[0].soldDate || '').localeCompare(b[0].soldDate || ''));
+  if (!G.length) return '';
+  return `<div class="card"><h3>📦 À expédier (${G.length})</h3>${G.map(L => { const s = L[0], n = s.soldDate ? daysBetween(s.soldDate, today()) : 0; return `<div class="res" data-os="${s.id}"><div class="row"><span>${L.length > 1 ? `🧺 <b>Lot de ${L.length}</b> · ${lotTot(L)}` : `<span class="shl">${shImg(s)}<span>${s.code ? '<b>' + esc(s.code) + '</b> · ' : ''}<b>${esc(s.brand)}</b> · ${esc(artName(s))}${s.size ? ' · ' + esc(s.size) : ''}</span></span>`}</span><button type="button" class="b" data-ship="${L.map(x => x.id).join(',')}" style="flex:none;padding:6px 12px">✅ Expédié</button></div>${L.length > 1 ? `<div class="s" style="margin:6px 0">${lotNames(L)}</div>` : ''}<div class="s">vendu le ${dfr(s.soldDate)}${s.soldAcc ? ' · ' + accDot(s.soldAcc) + esc(s.soldAcc) : ''}${n >= 3 ? ` · <b class="neg">${n} j</b>` : ''}</div></div>`; }).join('')}</div>`;
 }
 
 /* ---------- frais et dépenses ---------- */
@@ -1538,9 +1548,10 @@ const shortcutsCard = () => `<div class="shorts"><button data-a="express"><span>
 function todoList() {
   const T = mailTodos(), td = today();
   for (const s of DB.stock) {
-    if (s.status === 'vendu' && s.ship === 'a') { const d = s.soldDate ? daysBetween(s.soldDate, td) : 0; T.push({ u: 100 + d, ic: '📦', t: `Expédier ${s.code ? '<b>' + esc(s.code) + '</b> · ' : ''}${esc(s.brand)} · ${esc(artName(s))}${s.size ? ' · ' + esc(s.size) : ''}`, sub: d ? `vendu il y a ${d} j` : 'vendu aujourd’hui', btn: `<button type="button" class="tdo" data-ship="${s.id}">✓</button>`, os: s.id }); }
     for (const n of s.toRemove || []) T.push({ u: 90, ic: '⚠️', t: `Retirer ${s.code ? '<b>' + esc(s.code) + '</b> ' : ''}de ${accDot(n)}${esc(n)}`, sub: `${esc(s.brand)} · ${esc(artName(s))}`, btn: `<button type="button" class="tdo" data-rmacc="${s.id}|${esc(n)}">✓</button>`, os: s.id });
   }
+  for (const L of shipGroups()) { const s = L[0], d = s.soldDate ? daysBetween(s.soldDate, td) : 0, many = L.length > 1;
+    T.push({ u: 100 + d, ic: '🧺', ph: many ? '' : shImg(s), t: many ? `Expédier le lot ${L.map(lotCode).join(' + ')} · ${lotTot(L)}` : `Expédier ${s.code ? '<b>' + esc(s.code) + '</b> · ' : ''}${esc(s.brand)} · ${esc(artName(s))}${s.size ? ' · ' + esc(s.size) : ''}`, sub: (many ? lotNames(L) + (s.soldAcc ? accDot(s.soldAcc) + esc(s.soldAcc) + ' · ' : '') : '') + (d ? `vendu il y a ${d} j` : 'vendu aujourd’hui'), btn: `<button type="button" class="tdo" data-ship="${L.map(x => x.id).join(',')}">✓</button>`, os: s.id }); }
   for (const x of alerts()) T.push({ u: x.urgent ? 95 : 60, ic: x.k === 'ret' ? '↩️' : '💶', t: `${esc(x.a.site)}${x.a.num ? ' · ' + esc(x.a.num) : ''}`, sub: esc(x.txt), btn: `<button type="button" class="tdo" data-mute="${x.a.id}|${x.k}" title="Ignorer">✓</button>`, oa: x.a.id });
   for (const { s, cur, to } of dropList()) T.push({ u: 40 + Math.min(20, onlineDays(s) / 10), ic: '📉', t: `Baisser ${s.code ? '<b>' + esc(s.code) + '</b> · ' : ''}${esc(s.brand)} à <b>${eur(to)}</b>`, sub: `${eur(cur)} · ${onlineDays(s)} j sans vente`, btn: `<button type="button" class="tdo" data-drop="${s.id}|${to}">✓</button>`, os: s.id });
   for (const b of toPost().slice(0, 8)) { const f = b.items[0]; T.push({ u: 20, ic: '📣', t: `Poster ${esc(postName(b))}`, sub: `${b.n} en stock`, btn: '', os: f.id }); }
@@ -1549,7 +1560,7 @@ function todoList() {
 function todoCard() {
   const T = todoList();
   if (!T.length) return `<div class="card"><h3>✅ À faire</h3><p>Rien à faire pour l’instant 🎉</p></div>`;
-  const row = x => `<div class="todo${x.u >= 95 ? ' urg' : ''}" ${x.os ? `data-os="${x.os}"` : `data-oa="${x.oa}"`}><span class="tic">${x.ic}</span><div class="ttx"><div>${x.t}</div><div class="s">${x.sub}</div></div>${x.btn}</div>`;
+  const row = x => `<div class="todo${x.u >= 95 ? ' urg' : ''}" ${x.os ? `data-os="${x.os}"` : `data-oa="${x.oa}"`}>${x.ph || `<span class="tic">${x.ic}</span>`}<div class="ttx"><div>${x.t}</div><div class="s">${x.sub}</div></div>${x.btn}</div>`;
   return `<div class="card"><h3>✅ À faire (${T.length})</h3>${T.slice(0, 7).map(row).join('')}${T.length > 7 ? `<details class="more"><summary class="b sec">Voir les ${T.length - 7} autres</summary>${T.slice(7).map(row).join('')}</details>` : ''}</div>`;
 }
 

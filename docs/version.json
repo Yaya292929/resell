@@ -1,4 +1,4 @@
 {
-  "version": "1.80",
-  "notes": "Vente en lot : la ligne « Vente détectée » disparaît toute seule quand le lot est validé"
+  "version": "1.81",
+  "notes": "À expédier : une ligne par colis, les lots regroupés, avec la photo de chaque article"
 }
