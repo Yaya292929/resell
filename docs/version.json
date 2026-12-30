@@ -1,4 +1,4 @@
 {
-  "version": "1.84",
-  "notes": "Bordereau rattaché au bon article quand plusieurs exemplaires identiques sont en stock"
+  "version": "1.85",
+  "notes": "Partager vers Vinted : les titres longs ne bloquent plus l’enregistrement des photos"
 }
