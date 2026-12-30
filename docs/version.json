@@ -1,4 +1,4 @@
 {
-  "version": "1.83",
-  "notes": "Un lot = un seul colis : tous ses articles passent ensemble en expédié, livré et finalisé"
+  "version": "1.84",
+  "notes": "Bordereau rattaché au bon article quand plusieurs exemplaires identiques sont en stock"
 }

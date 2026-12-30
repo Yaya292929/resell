@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '1.83';
+const VERSION = '1.84';
 // ---------- Données ----------
 const KEY = 'resell-data-v1';
 let DB = { stock: [], achats: [], frais: [], cfg: [] };
@@ -1846,6 +1846,13 @@ function ntApply() {
       if (x.tr && !s.track) { s.track = x.tr; s.carrier = x.ca || guessCarrier(x.tr); }
     }
     x.ap = true; ch = true;
+  }
+  // bordereau reçu avant que la vente soit notée : il était tombé sur un exemplaire identique déjà parti
+  for (const x of ntList()) {
+    const s = x.k === 'etiquette' && x.item && DB.stock.find(y => y.id === x.item), d = (x.d || '').slice(0, 10);
+    if (!s || s.status !== 'vendu' || !s.shipDate || s.shipDate >= d) continue;
+    const c = DB.stock.filter(y => y !== s && y.status === 'vendu' && y.soldAcc === s.soldAcc && grpKey(y) === grpKey(s) && sizeOf(y) === sizeOf(s) && y.soldDate && Math.abs(daysBetween(y.soldDate, d)) <= 3 && (!y.shipDate || y.shipDate >= d) && !ntList().some(z => z.k === 'etiquette' && z.item === y.id));
+    if (c.length) { x.item = c[0].id; ch = true; }
   }
   if (lotHeal()) ch = true;
   return ch;
