@@ -1,6 +1,6 @@
 {
-  "version": "1.85",
-  "sha256": "fc6efccded7544ba7309c9c63ce31cbec8effd09b076ed2e40e4b69baa778979",
-  "signature": "KyLxGoJsMHwWPlu+amaRHbyfxCnmCGv/CLPvuTMiYlMbwoek6YzsRHiwDyKKg/E95vLAWn/Ydwh6YFrey+5UtidzR0tIozDqwXrTxPUUHyhfNcI6zIdPZ1mIxMdOQz3GZOT6Lz0sbNlypq4fj2dQ150UP6DniA6fc40P1OtYnuMgZ86wWxVQ+NxVvvRxJht82dXnLJ5jNxjunEXCucoDxrnUiq/FJqRNfG6tOCOGec4HZf51ghnMwKoo8kG+uCZteCaHPfz2uI/kZRv4BaknxBhK97juJfER5wtaH4080TmrmeysWbdahqbxvDBw1jqT0Bby9VQx/qzDLYf/qmFlimvhgpkbNkdbG/ymjp7Kzv4NU+BqYRM9n4AWTcGnwp5liYp0bHdWV53p0xFJUwwruu7TzFGdf8mLGsnIULdMGN8u4Rzo7V0Rx8t8tVtDa36YduZqHcjwXJ9vZD8KugHwBXl9YJKF4xFQex6wjskza+S+Q9Fjbd9uBwRwWI17qoSP",
-  "notes": "Partager vers Vinted : les titres longs ne bloquent plus l’enregistrement des photos"
+  "version": "1.86",
+  "sha256": "bc6557f3c20b85deb3b60388b9064cc800cfd9d8a2412d1be8e1484fd44bf6d9",
+  "signature": "CpbEYO3sgRlGgl4fsa+AYDNA/N36jMRL4K5W8+lPVAOfIfaamRiJgpXZp/48Qvgp9hIZw4ovmAI2Com+wxlIgRfUe5H0oTI/rwgrw46aSwmFf5TVhnodUwbdaZg47eff5ZN5mjdlzk2YOYiMmgA+fuZPJmVOSTCNFaIhVUjqpMSdAZ5KB+L1Djsf6YMQWyM28h+GSCE+tl3z5YQ3CPXSuL5x/wtHwplfAPD+ipdh8/P+SpEI8zGQ0bnokCXeLiq+mVElZp8NGwe8NOs0vBXkM/j5rAPFLZIiQVLlkx3vM1xNbNIDe1Dp7y6LUUf7ZIp888adfcaVrhc1A8Fj24cENZOQpAllOTJPhThMjWToYcYrUJ8gNzYcL1oPoJZSjguqjlMelZoYmhRBFSeUqDWcgU7yz0AMjWwlPr1lNoLL0/2W59iagGlDRPDFqn3CZ+XyKDp2s5iGc54oHzNlcnJQkRSYVFUUtMP2ZZssUYZrWblX/es3aeEiUK8oGs9lCLy3",
+  "notes": "Bouton 🖨️ : le bordereau de chaque vente s’ouvre depuis l’e-mail Vinted (PC). Les codes A… ne peuvent plus être renumérotés"
 }
