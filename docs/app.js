@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '1.85';
+const VERSION = '1.86';
 // ---------- Données ----------
 const KEY = 'resell-data-v1';
 let DB = { stock: [], achats: [], frais: [], cfg: [] };
@@ -162,7 +162,7 @@ function render() {
   document.querySelector('nav').style.display = gate ? 'none' : '';
   $('#gs').style.display = gate ? 'none' : ''; $('#nt').style.display = gate ? 'none' : '';
   if (gate) { $('#title').textContent = 'Resell'; $('#fab').style.display = 'none'; $('#app').innerHTML = `<div class="card"><h3>☁️ Connexion</h3>${CSTATE.phase === 'init' ? '<p>Connexion…</p>' : loginForm()}</div>${installCard()}${DESK ? `<div class="card"><p>Version ${VERSION}</p><div class="btns"><button class="b sec" id="updChk">Vérifier les mises à jour</button></div><div class="s" id="updMsg"></div></div>` : ''}`; bind(); return; }
-  codesMigrate(); codesMigrate2();
+  codesMigrate();
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.v === view));
   $('#title').textContent = { accueil: 'Accueil', stock: 'Stock', achats: 'Achats & remboursements', ventes: 'Ventes', impression: 'Impression', data: 'Données' }[view];
   $('#fab').style.display = '';
@@ -313,6 +313,7 @@ function bind() {
   document.querySelectorAll('[data-accmail]').forEach(el => el.onchange = () => { const n = el.dataset.accmail, a = el.value.trim().toLowerCase(); for (const k of Object.keys(MAILMAP)) if (MAILMAP[k] === n) delete MAILMAP[k]; if (a) { if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(a)) return alert('Adresse e-mail invalide.'); MAILMAP[a] = n; if (!MAILADDR.includes(a)) MAILADDR.push(a); } saveMail(); el.style.outline = '2px solid var(--ok)'; setTimeout(() => el.style.outline = '', 1200); });
   document.querySelectorAll('[data-mmap]').forEach(el => el.onchange = () => { if (el.value) MAILMAP[el.dataset.mmap] = el.value; else delete MAILMAP[el.dataset.mmap]; saveMail(); });
   document.querySelectorAll('[data-tpl]').forEach(c => c.onclick = () => formTpl(c.dataset.tpl));
+  document.querySelectorAll('[data-lbl]').forEach(b => b.onclick = e => { e.stopPropagation(); const s = DB.stock.find(x => x.id === b.dataset.lbl); if (s) lbOpen(s); });
   document.querySelectorAll('[data-ship]').forEach(b => b.onclick = e => { e.stopPropagation(); const ids = b.dataset.ship.split(','), L = DB.stock.filter(x => ids.includes(x.id)); if (L.length) { buzz(20); L.forEach(s => { s.ship = 'e'; s.shipDate = today(); lotSync(s); }); save(); render(); } });
   document.querySelectorAll('[data-drop]').forEach(b => b.onclick = e => { e.stopPropagation(); const [id, to] = b.dataset.drop.split('|'), s = DB.stock.find(x => x.id === id); if (s) { s.expected = +to; notePrice(s, +to); s.lastDrop = today(); save(); render(); } });
   document.querySelectorAll('[data-oa]').forEach(b => b.onclick = () => formAchat(b.dataset.oa));
@@ -423,7 +424,7 @@ function formStock(id) {
     }
     if (o.status === 'vendu' && !o.soldDate) o.soldDate = new Date().toISOString().slice(0, 10);
     if (o.status === 'vendu' && s.status !== 'vendu') markSold(o);
-    if (o.status !== 'vendu') delete o.ship;
+    if (o.status !== 'vendu') { delete o.ship; delete o.lb; }
     notePrice(o, o.expected);
     o.removedDate = o.status === 'retire' ? (s.removedDate || today()) : '';
     if (o.status === 'retire') o.online = '';
@@ -1010,7 +1011,7 @@ function ficheStock(id, dir) {
     <div class="fprice">${st === 'vendu' ? `<b>${eur(num(s.real))}</b><span class="s">vendu le ${dfr(s.soldDate)}${s.soldAcc ? ' sur ' + esc(s.soldAcc) : ''}</span>` : live ? `<b>${eur(prixFinal(s))}</b><span class="s">prix conseillé${baisse(s) ? ' (−' + baisse(s) + ' %)' : ''}</span>` : `<b class="mut">${eur(num(s.buy))}</b><span class="s">prix d’achat</span>`}</div>
     ${(s.toRemove || []).length ? `<div class="auto">⚠️ Encore en ligne sur : <div class="btns" style="margin-top:6px">${s.toRemove.map(n => `<button type="button" class="b sec" data-frm="${esc(n)}">✓ Retiré de ${esc(n)}</button>`).join('')}</div></div>` : ''}
     <div class="finfo">${info('Prix d’achat', num(s.buy) ? eur(num(s.buy)) : '')}${info('Prix espéré', num(s.expected) ? eur(num(s.expected)) : '')}${info('Bénéfice', st === 'vendu' ? eur(profit(s)) : '')}${info('En stock depuis', st === 'stock' && ageDays(s) !== null ? ageDays(s) + ' j' : '')}${info('En ligne depuis', st === 'stock' && s.online ? daysBetween(s.online, today()) + ' j' : '')}${info('Commande', o ? esc(o.site) + ' · ' + dfr(o.date) : '')}${(s.prices || []).length > 1 ? info('Prix', s.prices.map(x => eur(x.p)).join(' → ')) : ''}${info('Expédié le', s.shipDate ? dfr(s.shipDate) : '')}${info('Livré le', s.delivered ? dfr(s.delivered) : '')}${info('Finalisé le', s.fini ? dfr(s.fini) : '')}${info('Favoris', s.favs ? '❤️ ' + s.favs : '')}${info('Offres reçues', (s.offers || []).length ? s.offers.slice(-4).map(o => (o.p ? eur(o.p) : '?') + ' (' + dfr(o.d) + ')').join(' · ') : '')}${info('Retours acheteur', (s.returns || []).length ? s.returns.map(r => dfr(r.d)).join(', ') : '')}</div>
-    ${st === 'vendu' ? `<div class="btns" style="margin-top:12px;flex-wrap:wrap"><button type="button" class="b sec" id="fTrack">🚚 ${s.track ? 'N° ' + esc(s.track) : 'N° de suivi'}</button>${s.track ? `<a class="b sec" href="${trackUrl(s.track, s.carrier)}" target="_blank" rel="noopener">🔗 Suivre</a>` : ''}${s.ship === 'e' ? '<button type="button" class="b" id="fDeliv">✅ Livré</button>' : ''}<button type="button" class="b sec" id="fRet">🔁 Retour acheteur</button></div>` : ''}
+    ${st === 'vendu' ? `<div class="btns" style="margin-top:12px;flex-wrap:wrap">${lbOf(s) && s.ship === 'a' ? '<button type="button" class="b sec" id="fLbl">🖨️ Bordereau</button>' : ''}<button type="button" class="b sec" id="fTrack">🚚 ${s.track ? 'N° ' + esc(s.track) : 'N° de suivi'}</button>${s.track ? `<a class="b sec" href="${trackUrl(s.track, s.carrier)}" target="_blank" rel="noopener">🔗 Suivre</a>` : ''}${s.ship === 'e' ? '<button type="button" class="b" id="fDeliv">✅ Livré</button>' : ''}<button type="button" class="b sec" id="fRet">🔁 Retour acheteur</button></div>` : ''}
     <div class="btns" style="margin-top:12px"><a class="b sec" href="${marketUrl(s)}" target="_blank" rel="noopener">🔎 Prix sur Vinted</a></div>
     ${live && NAMES.length ? `<div class="row s facc"><span>Partager sur</span><select id="fAcc">${NAMES.map(n => `<option ${n === defAcc ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div>` : ''}
     ${live && retOf(s) ? `<div class="row s facc"><span>Photos à envoyer</span>${retSw('rs2')}</div>` : ''}
@@ -1032,6 +1033,7 @@ function ficheStock(id, dir) {
   if ($('#fLotSell')) $('#fLotSell').onclick = () => { LOT = new Set([s.id, ...lotMates(s).filter(x => x.status === 'stock').map(x => x.id)]); lotAction('sell'); };
   if ($('#fLotOut')) $('#fLotOut').onclick = () => { if (!confirm('Retirer cet article du lot ?')) return; const m = lotMates(s); delete s.lp; if (m.length === 1) delete m[0].lp; save(); render(); ficheStock(s.id); };
   if ($('#fShip')) $('#fShip').onclick = () => { s.ship = 'e'; s.shipDate = today(); lotSync(s); save(); render(); ficheStock(id); };
+  if ($('#fLbl')) $('#fLbl').onclick = () => lbOpen(s);
   if ($('#fTrack')) $('#fTrack').onclick = () => formTrack(s);
   if ($('#fDeliv')) $('#fDeliv').onclick = () => { s.ship = 'l'; s.delivered = today(); lotSync(s); buzz(15); save(); render(); ficheStock(id); };
   if ($('#fRet')) $('#fRet').onclick = () => buyerReturn(s);
@@ -1194,7 +1196,7 @@ const lotNames = L => L.map(s => `<div class="shl">${shImg(s)}<span>${s.code ? '
 function shipCard() {
   const G = shipGroups().sort((a, b) => (a[0].soldDate || '').localeCompare(b[0].soldDate || ''));
   if (!G.length) return '';
-  return `<div class="card"><h3>📦 À expédier (${G.length})</h3>${G.map(L => { const s = L[0], n = s.soldDate ? daysBetween(s.soldDate, today()) : 0; return `<div class="res" data-os="${s.id}"><div class="row"><span>${L.length > 1 ? `🧺 <b>Lot de ${L.length}</b> · ${lotTot(L)}` : `<span class="shl">${shImg(s)}<span>${s.code ? '<b>' + esc(s.code) + '</b> · ' : ''}<b>${esc(s.brand)}</b> · ${esc(artName(s))}${s.size ? ' · ' + esc(s.size) : ''}</span></span>`}</span><button type="button" class="b" data-ship="${L.map(x => x.id).join(',')}" style="flex:none;padding:6px 12px">✅ Expédié</button></div>${L.length > 1 ? `<div class="s" style="margin:6px 0">${lotNames(L)}</div>` : ''}<div class="s">vendu le ${dfr(s.soldDate)}${s.soldAcc ? ' · ' + accDot(s.soldAcc) + esc(s.soldAcc) : ''}${n >= 3 ? ` · <b class="neg">${n} j</b>` : ''}</div></div>`; }).join('')}</div>`;
+  return `<div class="card"><h3>📦 À expédier (${G.length})</h3>${G.map(L => { const s = L[0], n = s.soldDate ? daysBetween(s.soldDate, today()) : 0; return `<div class="res" data-os="${s.id}"><div class="row"><span>${L.length > 1 ? `🧺 <b>Lot de ${L.length}</b> · ${lotTot(L)}` : `<span class="shl">${shImg(s)}<span>${s.code ? '<b>' + esc(s.code) + '</b> · ' : ''}<b>${esc(s.brand)}</b> · ${esc(artName(s))}${s.size ? ' · ' + esc(s.size) : ''}</span></span>`}</span><span class="shb">${lbOf(s) ? `<button type="button" class="b sec" data-lbl="${s.id}" title="Bordereau" aria-label="Bordereau">🖨️</button>` : ''}<button type="button" class="b" data-ship="${L.map(x => x.id).join(',')}">✅ Expédié</button></span></div>${L.length > 1 ? `<div class="s" style="margin:6px 0">${lotNames(L)}</div>` : ''}<div class="s">vendu le ${dfr(s.soldDate)}${s.soldAcc ? ' · ' + accDot(s.soldAcc) + esc(s.soldAcc) : ''}${n >= 3 ? ` · <b class="neg">${n} j</b>` : ''}</div></div>`; }).join('')}</div>`;
 }
 
 /* ---------- frais et dépenses ---------- */
@@ -1357,16 +1359,6 @@ function codesMigrate() {
   L.sort((a, b) => (stockSince(a) || '').localeCompare(stockSince(b) || '')).forEach(giveCode);
   localStorage.setItem('resell-codes', '1');
   if (L.length) save(true);
-}
-/* 1.47 : une seule fois, toutes les références refaites dans l'ordre d'arrivée : A1 = l'article le plus ancien (vendu ou non) */
-function codesMigrate2() {
-  if (!DESK || localStorage.getItem('resell-codes3') === '1' || localStorage.getItem('resell-codes') !== '1') return;
-  if (CLOUD && CSTATE.phase !== 'ok' && CSTATE.phase !== 'nocloud') return;
-  const n = DB.stock.length, L = DB.stock.map((s, i) => ({ s, k: stockSince(s) || s.added || s.soldDate || '', i }));
-  L.sort((a, b) => a.k.localeCompare(b.k) || b.i - a.i); // à date égale : le plus bas dans la liste est le plus ancien
-  L.forEach((x, k) => { x.s.code = 'A' + (k + 1); });
-  localStorage.setItem('resell-codes3', '1');
-  if (n) save(true);
 }
 const codeTag = s => s.code ? `<span class="pcode">${esc(s.code)}</span>` : '';
 const byCode = v => { const c = String(v || '').trim().toUpperCase(); return /^A\d+$/.test(c) ? DB.stock.filter(s => s.code === c) : []; };
@@ -1564,7 +1556,7 @@ function todoList() {
     for (const n of s.toRemove || []) T.push({ u: 90, ic: '⚠️', t: `Retirer ${s.code ? '<b>' + esc(s.code) + '</b> ' : ''}de ${accDot(n)}${esc(n)}`, sub: `${esc(s.brand)} · ${esc(artName(s))}`, btn: `<button type="button" class="tdo" data-rmacc="${s.id}|${esc(n)}">✓</button>`, os: s.id });
   }
   for (const L of shipGroups()) { const s = L[0], d = s.soldDate ? daysBetween(s.soldDate, td) : 0, many = L.length > 1;
-    T.push({ u: 100 + d, ic: '🧺', ph: many ? '' : shImg(s), t: many ? `Expédier le lot ${L.map(lotCode).join(' + ')} · ${lotTot(L)}` : `Expédier ${s.code ? '<b>' + esc(s.code) + '</b> · ' : ''}${esc(s.brand)} · ${esc(artName(s))}${s.size ? ' · ' + esc(s.size) : ''}`, sub: (many ? lotNames(L) + (s.soldAcc ? accDot(s.soldAcc) + esc(s.soldAcc) + ' · ' : '') : '') + (d ? `vendu il y a ${d} j` : 'vendu aujourd’hui'), btn: `<button type="button" class="tdo" data-ship="${L.map(x => x.id).join(',')}">✓</button>`, os: s.id }); }
+    T.push({ u: 100 + d, ic: '🧺', ph: many ? '' : shImg(s), t: many ? `Expédier le lot ${L.map(lotCode).join(' + ')} · ${lotTot(L)}` : `Expédier ${s.code ? '<b>' + esc(s.code) + '</b> · ' : ''}${esc(s.brand)} · ${esc(artName(s))}${s.size ? ' · ' + esc(s.size) : ''}`, sub: (many ? lotNames(L) + (s.soldAcc ? accDot(s.soldAcc) + esc(s.soldAcc) + ' · ' : '') : '') + (d ? `vendu il y a ${d} j` : 'vendu aujourd’hui'), btn: `${lbOf(s) ? `<button type="button" class="tdo tlb" data-lbl="${s.id}" title="Bordereau" aria-label="Bordereau">🖨️</button>` : ''}<button type="button" class="tdo" data-ship="${L.map(x => x.id).join(',')}">✓</button>`, os: s.id }); }
   for (const x of alerts()) T.push({ u: x.urgent ? 95 : 60, ic: x.k === 'ret' ? '↩️' : '💶', t: `${esc(x.a.site)}${x.a.num ? ' · ' + esc(x.a.num) : ''}`, sub: esc(x.txt), btn: `<button type="button" class="tdo" data-mute="${x.a.id}|${x.k}" title="Ignorer">✓</button>`, oa: x.a.id });
   for (const { s, cur, to } of dropList()) T.push({ u: 40 + Math.min(20, onlineDays(s) / 10), ic: '📉', t: `Baisser ${s.code ? '<b>' + esc(s.code) + '</b> · ' : ''}${esc(s.brand)} à <b>${eur(to)}</b>`, sub: `${eur(cur)} · ${onlineDays(s)} j sans vente`, btn: `<button type="button" class="tdo" data-drop="${s.id}|${to}">✓</button>`, os: s.id });
   for (const b of toPost().slice(0, 8)) { const f = b.items[0]; T.push({ u: 20, ic: '📣', t: `Poster ${esc(postName(b))}`, sub: `${b.n} en stock`, btn: '', os: f.id }); }
@@ -1803,7 +1795,7 @@ function ntAdd(m, kind, it, acc, price) {
   const key = mailKey(m); if (!(d.K || []).includes(key)) { d.K = (d.K || []).concat([key]).slice(-200); CHANGED = true; }
   const old = d.L.find(x => x.u === m.uid || x.u === key); if (old) { if (acc && !old.acc) { old.acc = acc; CHANGED = true; } return; }
   const t = Date.parse(m.date || ''), iso = new Date(isNaN(t) ? Date.now() : t).toISOString();
-  const same = it && kind !== 'maj' && kind !== 'offre' && kind !== 'favori' && d.L.find(x => x.item === it.id && x.k === kind && Math.abs(Date.parse(x.d) - Date.parse(iso)) < 3 * 864e5);
+  const same = it && kind !== 'etiquette' && kind !== 'maj' && kind !== 'offre' && kind !== 'favori' && d.L.find(x => x.item === it.id && x.k === kind && Math.abs(Date.parse(x.d) - Date.parse(iso)) < 3 * 864e5);
   const tr = kind !== 'envoye' ? null : m.kind !== undefined ? m.tr : mailTrack(m);
   if (same) { if (acc && !same.acc) { same.acc = acc; CHANGED = true; } if (price && !same.p) { same.p = price; CHANGED = true; } if (tr && !same.tr) { same.tr = tr.n; same.ca = tr.c; same.ap = false; CHANGED = true; } return; } // même colis, plusieurs e-mails
   d.L.push({ u: key, k: kind, d: iso, acc: acc || '', item: it ? it.id : '', p: price || 0, o: ntObj(m), ...(tr ? { tr: tr.n, ca: tr.c } : {}) });
@@ -1849,10 +1841,15 @@ function ntApply() {
   }
   // bordereau reçu avant que la vente soit notée : il était tombé sur un exemplaire identique déjà parti
   for (const x of ntList()) {
+    if (x.k === 'etiquette' && !x.item && x.o) { const it = mailItem({ objet: x.o, texte: '', titre: x.o, prix: 0, date: x.d, to: [] }, 'envoye', x.acc); if (it && !(it.shipDate && it.shipDate < x.d.slice(0, 10))) { x.item = it.id; ch = true; } }
     const s = x.k === 'etiquette' && x.item && DB.stock.find(y => y.id === x.item), d = (x.d || '').slice(0, 10);
-    if (!s || s.status !== 'vendu' || !s.shipDate || s.shipDate >= d) continue;
+    if (!s || s.status !== 'vendu' || !((s.shipDate && s.shipDate < d) || ntList().some(z => z !== x && z.k === 'etiquette' && z.item === x.item && z.d < x.d))) continue;
     const c = DB.stock.filter(y => y !== s && y.status === 'vendu' && y.soldAcc === s.soldAcc && grpKey(y) === grpKey(s) && sizeOf(y) === sizeOf(s) && y.soldDate && Math.abs(daysBetween(y.soldDate, d)) <= 3 && (!y.shipDate || y.shipDate >= d) && !ntList().some(z => z.k === 'etiquette' && z.item === y.id));
-    if (c.length) { x.item = c[0].id; ch = true; }
+    if (c.length) { if (s.lb && s.lb.d === x.d) delete s.lb; x.item = c[0].id; ch = true; }
+  }
+  for (const x of ntList()) { // le bordereau reste attaché à la vente, même quand la notification disparaît
+    const s = x.k === 'etiquette' && x.item && DB.stock.find(y => y.id === x.item);
+    if (s && s.status === 'vendu' && !(s.shipDate && s.shipDate < x.d.slice(0, 10)) && (!s.lb || s.lb.d < x.d)) { s.lb = { d: x.d, o: x.o }; ch = true; }
   }
   if (lotHeal()) ch = true;
   return ch;
@@ -2121,7 +2118,7 @@ function formTrack(s) {
 function buyerReturn(s) {
   if (!confirm('Retour de l’acheteur pour « ' + artName(s) + ' » ?\nL’article revient en stock et la vente est annulée.')) return;
   s.returns = (s.returns || []).concat([{ d: today(), prix: num(s.real), acc: s.soldAcc || '' }]);
-  s.status = 'stock'; s.real = 0; s.soldDate = ''; s.online = ''; ['soldAcc', 'ship', 'shipDate', 'delivered', 'track', 'carrier', 'soldAt', 'lot', 'lp'].forEach(k => delete s[k]);
+  s.status = 'stock'; s.real = 0; s.soldDate = ''; s.online = ''; ['soldAcc', 'ship', 'shipDate', 'delivered', 'track', 'carrier', 'soldAt', 'lot', 'lp', 'lb'].forEach(k => delete s[k]);
   buzz(20); save(); render(); ficheStock(s.id); toast('🔁 Article remis en stock');
 }
 
@@ -2896,8 +2893,11 @@ let LAB = null;
 /* téléphone : le PDF est lu par pdf.js (chargé à la première ouverture), rien ne quitte l'appareil */
 let PDFJS = null;
 const pdfJs = () => PDFJS || (PDFJS = import('./pdfjs/pdf.min.mjs').then(m => { m.GlobalWorkerOptions.workerSrc = new URL('pdfjs/pdf.worker.min.mjs', location.href).href; return m; }).catch(e => { PDFJS = null; throw new Error('connexion nécessaire la première fois'); }));
+/* bordereau reçu par e-mail pour cette vente (ou pour son lot) : lu dans la boîte par le PC */
+const lbOf = s => DESK && s.status === 'vendu' ? [s, ...lotSold(s)].map(x => x.lb).filter(Boolean).sort((a, b) => b.d.localeCompare(a.d))[0] : null;
+const lbOpen = s => { const lb = lbOf(s); if (lb) labelPrint({ lb, name: 'bordereau ' + (s.code || '') }); };
 async function labOpen(f) {
-  if (DESK) { const doc = await labApi('/bordereau', f); return { doc, im: await Promise.all(doc.pages.map(p => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = p.png; }))) }; }
+  if (DESK) { const doc = await (f.lb ? labApi('/bordereau/mail', JSON.stringify(f.lb)) : labApi('/bordereau', f)); return { doc, im: await Promise.all(doc.pages.map(p => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = p.png; }))) }; }
   const L = await pdfJs(), data = new Uint8Array(await f.arrayBuffer()), im = [], pages = [];
   let d; try { d = await L.getDocument({ data, isEvalSupported: false }).promise; } catch (e) { throw new Error('PDF illisible ou protégé'); }
   for (let i = 1; i <= Math.min(6, d.numPages); i++) {

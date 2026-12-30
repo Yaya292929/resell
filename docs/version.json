@@ -1,4 +1,4 @@
 {
-  "version": "1.85",
-  "notes": "Partager vers Vinted : les titres longs ne bloquent plus l’enregistrement des photos"
+  "version": "1.86",
+  "notes": "Bouton 🖨️ : le bordereau de chaque vente s’ouvre depuis l’e-mail Vinted (PC). Les codes A… ne peuvent plus être renumérotés"
 }
