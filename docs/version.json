@@ -1,4 +1,4 @@
 {
-  "version": "1.82",
-  "notes": "Photos en grand (1200 × 1600) pour Vinted et Embellir : les nouvelles photos ne sont plus envoyées en petit"
+  "version": "1.83",
+  "notes": "Un lot = un seul colis : tous ses articles passent ensemble en expédié, livré et finalisé"
 }

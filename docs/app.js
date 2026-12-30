@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '1.82';
+const VERSION = '1.83';
 // ---------- Données ----------
 const KEY = 'resell-data-v1';
 let DB = { stock: [], achats: [], frais: [], cfg: [] };
@@ -313,7 +313,7 @@ function bind() {
   document.querySelectorAll('[data-accmail]').forEach(el => el.onchange = () => { const n = el.dataset.accmail, a = el.value.trim().toLowerCase(); for (const k of Object.keys(MAILMAP)) if (MAILMAP[k] === n) delete MAILMAP[k]; if (a) { if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(a)) return alert('Adresse e-mail invalide.'); MAILMAP[a] = n; if (!MAILADDR.includes(a)) MAILADDR.push(a); } saveMail(); el.style.outline = '2px solid var(--ok)'; setTimeout(() => el.style.outline = '', 1200); });
   document.querySelectorAll('[data-mmap]').forEach(el => el.onchange = () => { if (el.value) MAILMAP[el.dataset.mmap] = el.value; else delete MAILMAP[el.dataset.mmap]; saveMail(); });
   document.querySelectorAll('[data-tpl]').forEach(c => c.onclick = () => formTpl(c.dataset.tpl));
-  document.querySelectorAll('[data-ship]').forEach(b => b.onclick = e => { e.stopPropagation(); const ids = b.dataset.ship.split(','), L = DB.stock.filter(x => ids.includes(x.id)); if (L.length) { buzz(20); L.forEach(s => { s.ship = 'e'; s.shipDate = today(); }); save(); render(); } });
+  document.querySelectorAll('[data-ship]').forEach(b => b.onclick = e => { e.stopPropagation(); const ids = b.dataset.ship.split(','), L = DB.stock.filter(x => ids.includes(x.id)); if (L.length) { buzz(20); L.forEach(s => { s.ship = 'e'; s.shipDate = today(); lotSync(s); }); save(); render(); } });
   document.querySelectorAll('[data-drop]').forEach(b => b.onclick = e => { e.stopPropagation(); const [id, to] = b.dataset.drop.split('|'), s = DB.stock.find(x => x.id === id); if (s) { s.expected = +to; notePrice(s, +to); s.lastDrop = today(); save(); render(); } });
   document.querySelectorAll('[data-oa]').forEach(b => b.onclick = () => formAchat(b.dataset.oa));
   if ($('#goalF')) { // objectif : enregistré à chaque frappe, barres mises à jour en quittant la case, avec Entrée ou OK
@@ -793,7 +793,7 @@ function rmAcc(v) {
 }
 const accMatch = s => !fAcc || (s.acc || []).includes(fAcc) || s.soldAcc === fAcc || (s.toRemove || []).includes(fAcc);
 const accTags = s => {
-  const t = (s.status === 'vendu' ? (s.soldAcc ? [s.soldAcc] : []) : (s.acc || [])).map(n => `<span class="ptag" style="--c:${accColor(n)}">${esc(n)}</span>`).join('') + (s.status !== 'vendu' && lotMates(s).length ? `<span class="ptag" style="--c:var(--acc)">🧺 en lot</span>` : '') + (s.status === 'vendu' && s.ship === 'a' && s.lot && DB.stock.some(x => x.lot === s.lot && x !== s && x.ship === 'a') ? `<span class="ptag" style="--c:var(--acc)">🧺 lot avec ${DB.stock.filter(x => x.lot === s.lot && x !== s && x.ship === 'a').map(x => esc(x.code || x.brand)).join(' + ')}</span>` : '') + ((s.toRemove || []).length ? `<span class="ptag warn">⚠️ retirer : ${esc(s.toRemove.join(', '))}</span>` : '');
+  const t = (s.status === 'vendu' ? (s.soldAcc ? [s.soldAcc] : []) : (s.acc || [])).map(n => `<span class="ptag" style="--c:${accColor(n)}">${esc(n)}</span>`).join('') + (s.status !== 'vendu' && lotMates(s).length ? `<span class="ptag" style="--c:var(--acc)">🧺 en lot</span>` : '') + (lotSold(s).length && s.status === 'vendu' ? `<span class="ptag" style="--c:var(--acc)">🧺 lot avec ${lotSold(s).map(x => esc(x.code || x.brand)).join(' + ')}</span>` : '') + ((s.toRemove || []).length ? `<span class="ptag warn">⚠️ retirer : ${esc(s.toRemove.join(', '))}</span>` : '');
   return t ? `<div class="ptags">${t}</div>` : '';
 };
 function removeCard() {
@@ -964,6 +964,15 @@ const accDot = n => n ? `<span class="adot" style="--c:${accColor(n)}"></span>` 
 /* ---------- fiche article ---------- */
 /* étapes d’une vente : 0 vendu · 1 expédié · 2 livré · 3 finalisé */
 const STG = s => s.fini ? 3 : s.ship === 'l' ? 2 : s.ship === 'e' ? 1 : 0;
+/* un lot vendu = un seul colis : tous ses articles suivent la même étape */
+const lotSold = s => s.lot ? DB.stock.filter(x => x !== s && x.lot === s.lot && x.status === 'vendu') : [];
+const lotSync = s => lotSold(s).forEach(x => ['ship', 'shipDate', 'delivered', 'fini', 'track', 'carrier'].forEach(k => { if (s[k] === undefined) delete x[k]; else x[k] = s[k]; }));
+function lotHeal() { // article resté en arrière : il rejoint le plus avancé de son lot
+  let ch = false; const top = {};
+  DB.stock.forEach(s => { if (s.lot && s.status === 'vendu' && (!top[s.lot] || STG(s) > STG(top[s.lot]))) top[s.lot] = s; });
+  Object.values(top).forEach(s => { if (lotSold(s).some(x => STG(x) < STG(s))) { lotSync(s); ch = true; } });
+  return ch;
+}
 function setStage(s, n, date) {
   const d = date || today();
   // seule l’étape choisie reçoit la date : une étape sautée reste sans date (sinon les délais moyens seraient faussés)
@@ -1022,11 +1031,11 @@ function ficheStock(id, dir) {
   if ($('#fSell')) $('#fSell').onclick = () => quickSell(s);
   if ($('#fLotSell')) $('#fLotSell').onclick = () => { LOT = new Set([s.id, ...lotMates(s).filter(x => x.status === 'stock').map(x => x.id)]); lotAction('sell'); };
   if ($('#fLotOut')) $('#fLotOut').onclick = () => { if (!confirm('Retirer cet article du lot ?')) return; const m = lotMates(s); delete s.lp; if (m.length === 1) delete m[0].lp; save(); render(); ficheStock(s.id); };
-  if ($('#fShip')) $('#fShip').onclick = () => { s.ship = 'e'; s.shipDate = today(); save(); render(); ficheStock(id); };
+  if ($('#fShip')) $('#fShip').onclick = () => { s.ship = 'e'; s.shipDate = today(); lotSync(s); save(); render(); ficheStock(id); };
   if ($('#fTrack')) $('#fTrack').onclick = () => formTrack(s);
-  if ($('#fDeliv')) $('#fDeliv').onclick = () => { s.ship = 'l'; s.delivered = today(); buzz(15); save(); render(); ficheStock(id); };
+  if ($('#fDeliv')) $('#fDeliv').onclick = () => { s.ship = 'l'; s.delivered = today(); lotSync(s); buzz(15); save(); render(); ficheStock(id); };
   if ($('#fRet')) $('#fRet').onclick = () => buyerReturn(s);
-  dlg.querySelectorAll('[data-stg]').forEach(b => b.onclick = () => { const n = +b.dataset.stg; if (n === STG(s)) return; setStage(s, n); buzz(15); save(); render(); ficheStock(id); });
+  dlg.querySelectorAll('[data-stg]').forEach(b => b.onclick = () => { const n = +b.dataset.stg; if (n === STG(s)) return; setStage(s, n); lotSync(s); buzz(15); save(); render(); ficheStock(id); });
   if ($('#fShare')) $('#fShare').onclick = async () => {
     const acc = $('#fAcc') ? $('#fAcc').value : '', a = annonce(s, s.etat || ETATS[0], baisse(s)), m = $('#shMsg');
     m.textContent = '…';
@@ -1479,7 +1488,7 @@ function fichePager(el, id) {
 function todayStrip() {
   const h = new Date().getHours(), hi = h < 5 ? 'Bonne nuit' : h < 18 ? 'Bonjour' : 'Bonsoir', td = today();
   const sold = DB.stock.filter(s => s.status === 'vendu' && s.soldDate === td), n = sold.reduce((t, s) => t + (s.qty || 1), 0), ben = sold.reduce((t, s) => t + profit(s), 0);
-  const ship = DB.stock.filter(s => s.status === 'vendu' && s.ship === 'a').length, rm = DB.stock.filter(s => (s.toRemove || []).length).length, dr = dropList().length;
+  const ship = shipGroups().length, rm = DB.stock.filter(s => (s.toRemove || []).length).length, dr = dropList().length;
   const P = [n ? `<span class="tpos">✅ ${n} vente${n > 1 ? 's' : ''} · +${eur(ben)}</span>` : '<span>Pas encore de vente aujourd’hui</span>'];
   if (ship) P.push(`<span class="tgo" data-gsf="aexp|">📦 ${ship} à expédier</span>`);
   if (rm) P.push(`<span>⚠️ ${rm} à retirer</span>`);
@@ -1663,6 +1672,8 @@ function mailItem(m, kind, acc) {
   if (kind === 'fini' && SANSNOM.test(fold(m.titre || mailTitle(m) || m.objet))) { // nom absent de l'e-mail : la seule vente en cours de ce compte à ce prix
     const p = m.prix !== undefined ? num(m.prix) : mailPrice(m), j = (m.date || today()).slice(0, 10);
     const l = DB.stock.filter(s => acc && p > 0 && s.status === 'vendu' && s.soldAcc === acc && STG(s) < 3 && Math.abs(num(s.real) - p) < 0.01 && s.soldDate && s.soldDate <= j && daysBetween(s.soldDate, j) <= 45), v = l.filter(s => STG(s) === 2);
+    if (!l.length && acc && p > 0) { const G = {}; DB.stock.forEach(s => { if (s.lot && s.status === 'vendu' && s.soldAcc === acc && STG(s) < 3 && s.soldDate && s.soldDate <= j && daysBetween(s.soldDate, j) <= 45) (G[s.lot] = G[s.lot] || []).push(s); });
+      const g = Object.values(G).filter(L => L.length > 1 && Math.abs(L.reduce((t, s) => t + num(s.real) * (num(s.qty) || 1), 0) - p) < 0.02); return g.length === 1 ? g[0][0] : null; }
     return l.length === 1 ? l[0] : v.length === 1 ? v[0] : null;
   }
   const ttl = m.titre || mailTitle(m), T = ' ' + fold(ttl || (m.objet + ' ' + m.texte)).replace(/[^a-z0-9]+/g, ' ') + ' ';
@@ -1685,6 +1696,7 @@ function mailItem(m, kind, acc) {
   if (tie && ties.every(x => grpKey(x) === grpKey(best) && sizeOf(x) === sizeOf(best))) { tie = false; if (kind === 'vendu') best = ties.find(x => x.online && acc && (x.acc || []).includes(acc)) || ties.find(x => x.online) || best;
     const ord = { envoye: [0, 1, 2, 3], relais: [1, 0, 2, 3], livre: [1, 0, 2, 3], fini: [2, 1, 0, 3] }[kind]; if (ord) best = ties.slice().sort((x, y) => ord.indexOf(STG(x)) - ord.indexOf(STG(y)))[0]; } // exemplaires identiques : celui en ligne, ou celui qui attend cette étape
   if (tie && kind !== 'vendu') { ties.sort((x, y) => (y.soldDate || '').localeCompare(x.soldDate || '')); if (ties[0].soldDate !== ties[1].soldDate) { best = ties[0]; tie = false; } } // envoi / livraison : la vente la plus récente
+  if (tie && kind !== 'vendu' && ties[0].lot && ties.every(x => x.lot === ties[0].lot || x.soldDate !== ties[0].soldDate)) { best = ties[0]; tie = false; } // même lot, même colis
   return bs >= 2 && !tie ? best : null;
 }
 let CHANGED = false;
@@ -1774,7 +1786,7 @@ function mailApply(i) {
     sugDel(i); save(true); toast('Choisis l’article vendu dans le stock'); view = 'stock'; fStatus = 'stock'; fAcc = x.acc || ''; render(); return;
   }
   if (x.kind === 'annule' && s) { sugDel(i); save(true); return buyerReturn(s); }
-  if (s) { if (x.kind === 'envoye') { s.ship = 'e'; s.shipDate = s.shipDate || x.date || today(); if (x.track && !s.track) { s.track = x.track; s.carrier = x.carrier || guessCarrier(x.track); } } else { s.ship = 'l'; s.shipDate = s.shipDate || x.date || today(); s.delivered = x.date || today(); } buzz(15); }
+  if (s) { if (x.kind === 'envoye') { s.ship = 'e'; s.shipDate = s.shipDate || x.date || today(); if (x.track && !s.track) { s.track = x.track; s.carrier = x.carrier || guessCarrier(x.track); } } else { s.ship = 'l'; s.shipDate = s.shipDate || x.date || today(); s.delivered = x.date || today(); } lotSync(s); buzz(15); }
   sugDel(i); save(); render();
 }
 /* ---------- 🔔 notifications : e-mails Vinted relevés par le PC, synchronisés avec le téléphone ---------- */
@@ -1826,6 +1838,7 @@ function ntApply() {
   const K = { envoye: 1, livre: 2, fini: 3 }; let ch = DESK && ntRepair();
   for (const x of ntList()) {
     if (x.k === 'fini' && !x.item && SANSNOM.test(fold(x.o))) { const it = mailItem({ objet: x.o, texte: '', titre: x.o, prix: x.p, date: x.d, to: [] }, 'fini', x.acc); if (it) x.item = it.id; }
+    if (!x.item && !x.ap && K[x.k] && x.o && !SANSNOM.test(fold(x.o))) { const it = mailItem({ objet: x.o, texte: '', titre: x.o, prix: x.p, date: x.d, to: [] }, x.k, x.acc); if (it && it.lot) x.item = it.id; }
     if (x.ap || !K[x.k] || !x.item) continue;
     const s = DB.stock.find(y => y.id === x.item), d = (x.d || '').slice(0, 10);
     if (s && s.status === 'vendu' && (!s.soldDate || d >= s.soldDate)) {
@@ -1834,6 +1847,7 @@ function ntApply() {
     }
     x.ap = true; ch = true;
   }
+  if (lotHeal()) ch = true;
   return ch;
 }
 function ntBadge() {
@@ -2073,7 +2087,7 @@ function formVintedMail() {
     if (!kind) { box.innerHTML = 'Type d’e-mail non reconnu.'; return; }
     if (kind === 'relais' || kind === 'maj' || kind === 'etiquette' || NTX[kind]) { box.innerHTML = `<b>${MTYPE[kind]}</b> · rien à faire`; return; }
     box.innerHTML = `<b>${MTYPE[kind]}</b>${price && kind === 'vendu' ? ' · ' + eur(price) : ''}<div class="s">${it ? `${it.code ? '<b>' + esc(it.code) + '</b> · ' : ''}${esc(it.brand)} · ${esc(artName(it))}${it.size ? ' · ' + esc(it.size) : ''}` : 'Article non retrouvé'}</div><div class="btns" style="margin-top:8px">${it ? `<button type="button" class="b" id="vmOk">${kind === 'vendu' ? '✅ Marquer vendu' : kind === 'envoye' ? '📦 Marquer expédié' : kind === 'annule' ? '↩️ Annuler la vente' : '✅ Marquer livré'}</button>` : kind === 'vendu' ? '<button type="button" class="b sec" id="vmPick">Choisir l’article</button>' : ''}</div>`;
-    if ($('#vmOk')) $('#vmOk').onclick = () => { if (kind === 'vendu') return quickSell(it, { real: price, acc }); if (kind === 'annule') return buyerReturn(it); if (kind === 'envoye') { it.ship = 'e'; it.shipDate = it.shipDate || today(); } else { it.ship = 'l'; it.delivered = today(); } buzz(15); save(); dlg.close(); render(); };
+    if ($('#vmOk')) $('#vmOk').onclick = () => { if (kind === 'vendu') return quickSell(it, { real: price, acc }); if (kind === 'annule') return buyerReturn(it); if (kind === 'envoye') { it.ship = 'e'; it.shipDate = it.shipDate || today(); } else { it.ship = 'l'; it.delivered = today(); } lotSync(it); buzz(15); save(); dlg.close(); render(); };
     if ($('#vmPick')) $('#vmPick').onclick = () => { dlg.close(); view = 'stock'; fStatus = 'stock'; fAcc = acc; ANIM = true; render(); };
   };
   $('#vmGo').onclick = go; $('#vmTxt').addEventListener('paste', () => setTimeout(go, 30)); $('#cx').onclick = () => dlg.close();
@@ -2091,7 +2105,7 @@ function formTrack(s) {
   <div class="btns"><button type="button" class="b sec" id="cx">Annuler</button><button class="b">OK</button></div></form>`;
   const f = $('#f');
   f.elements.track.oninput = () => { const g = guessCarrier(f.elements.track.value); if (g && !new FormData(f).get('car')) f.querySelector(`input[value="${g}"]`).checked = true; };
-  f.onsubmit = () => { const t = f.elements.track.value.trim(); s.track = t; s.carrier = new FormData(f).get('car') || guessCarrier(t); if (!t) { delete s.track; delete s.carrier; } if (t && s.ship === 'a') { s.ship = 'e'; s.shipDate = s.shipDate || today(); } save(); render(); ficheStock(s.id); };
+  f.onsubmit = () => { const t = f.elements.track.value.trim(); s.track = t; s.carrier = new FormData(f).get('car') || guessCarrier(t); if (!t) { delete s.track; delete s.carrier; } if (t && s.ship === 'a') { s.ship = 'e'; s.shipDate = s.shipDate || today(); } lotSync(s); save(); render(); ficheStock(s.id); };
   $('#cx').onclick = () => ficheStock(s.id);
   openPanel();
 }
