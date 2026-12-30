@@ -1,6 +1,6 @@
 {
-  "version": "1.83",
-  "sha256": "29d2567f1393e3e5cb4a9962766e930d58fd2979e235693ab667add0d68de8c4",
-  "signature": "BfhRUkeHvLL0K7ZzCeMp66igL6OhQLRYStXTJ+1eLcdK37YnMnVVqfPmizpncMvUvEZ2984mo/byJIabsp/wbI2mP8mh43i+wJuT3B/uM/3whzW5zcCMLd0i55FGoX16GQJx8fMQYsnYpeqJuWuSJDplTg/q/9aDt8EbWdgqegltSyIOfhHWdFsctwzwTFdanrpumVnx/rivUaykfr2uWNpmsPkV28Op73eO6ohrFzhSL3B1qFfajCqiXjblNG4sIBSb9k4pYbgA6cWHR9PLW4hYthTyL8Njjq09Ug3JG+PGiV26WgjYRg4qR+mNnXkKwSDyYjbmEJKfB+J0jwiYQ2ZME+iAsQCCaey/ESUZW4/fDFAagbQx+Q/B0Ilo/BciZKCelX6QuG6/poCDWz8Ub5dJoSjgXz6QF4itLAuJfWuHahbjGfOtkEL4VdnVxED5q1acMPv084NY0s3kD6B3I2rLGbHEMxb6AYRH+JUVIjtQBUxaLaalLmP13mKXon8B",
-  "notes": "Un lot = un seul colis : tous ses articles passent ensemble en expédié, livré et finalisé"
+  "version": "1.84",
+  "sha256": "c02d3f5e21362fa28a7f9d32a595db3dbf5edcdec53978d3c306dc37f59cc001",
+  "signature": "FEWrL/Sdiz3+ChtpZURwAgzyJ3Sv8SpR/INL+bNDV1jOitETo5wmfe6rb6HWO/6FhLj+jApTkSkz2yLmMCfGpovFpnSivW5mYy+yPJGa9JJ2MnhiaY53LlDDujEhIpSgI8N7Hri0cYRMIrpFCLffgihqAQ2kKy9Bd4IW1pNraYs3cpkPse7751f+XKc/07Z7k5jiCeNe8L7pjVECsBKDku1EF/zAxnD2XR6STueClZV9JcabcLbtNZvDJkiIu9ZGIVMzzLy6o/Lu0f+bnOHGvxFLc+4yfqDyxAwdfNNKSW9HLRbntNiIlGLYWKy8YkS7PBOXMA8psffCwBHIfqF0BUH6pR71Zpf/690OBiZJPGl8qtGyR3rVxhdV5mFvBQRj6mLFBLs78/xl3q2FN4S16qJ2/c0KCnVjrM/wgjx7XngQdpVnbcpcdw/g9OSxEnLKxqLtSv8WzayYjuFR/BSbGKLrS0x5ZHLfDlOEv9ye4KjQQsFt1ae5ol7F6xRRN9yZ",
+  "notes": "Bordereau rattaché au bon article quand plusieurs exemplaires identiques sont en stock"
 }
