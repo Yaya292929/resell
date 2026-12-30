@@ -1,6 +1,6 @@
 {
-  "version": "1.84",
-  "sha256": "c02d3f5e21362fa28a7f9d32a595db3dbf5edcdec53978d3c306dc37f59cc001",
-  "signature": "FEWrL/Sdiz3+ChtpZURwAgzyJ3Sv8SpR/INL+bNDV1jOitETo5wmfe6rb6HWO/6FhLj+jApTkSkz2yLmMCfGpovFpnSivW5mYy+yPJGa9JJ2MnhiaY53LlDDujEhIpSgI8N7Hri0cYRMIrpFCLffgihqAQ2kKy9Bd4IW1pNraYs3cpkPse7751f+XKc/07Z7k5jiCeNe8L7pjVECsBKDku1EF/zAxnD2XR6STueClZV9JcabcLbtNZvDJkiIu9ZGIVMzzLy6o/Lu0f+bnOHGvxFLc+4yfqDyxAwdfNNKSW9HLRbntNiIlGLYWKy8YkS7PBOXMA8psffCwBHIfqF0BUH6pR71Zpf/690OBiZJPGl8qtGyR3rVxhdV5mFvBQRj6mLFBLs78/xl3q2FN4S16qJ2/c0KCnVjrM/wgjx7XngQdpVnbcpcdw/g9OSxEnLKxqLtSv8WzayYjuFR/BSbGKLrS0x5ZHLfDlOEv9ye4KjQQsFt1ae5ol7F6xRRN9yZ",
-  "notes": "Bordereau rattaché au bon article quand plusieurs exemplaires identiques sont en stock"
+  "version": "1.85",
+  "sha256": "fc6efccded7544ba7309c9c63ce31cbec8effd09b076ed2e40e4b69baa778979",
+  "signature": "KyLxGoJsMHwWPlu+amaRHbyfxCnmCGv/CLPvuTMiYlMbwoek6YzsRHiwDyKKg/E95vLAWn/Ydwh6YFrey+5UtidzR0tIozDqwXrTxPUUHyhfNcI6zIdPZ1mIxMdOQz3GZOT6Lz0sbNlypq4fj2dQ150UP6DniA6fc40P1OtYnuMgZ86wWxVQ+NxVvvRxJht82dXnLJ5jNxjunEXCucoDxrnUiq/FJqRNfG6tOCOGec4HZf51ghnMwKoo8kG+uCZteCaHPfz2uI/kZRv4BaknxBhK97juJfER5wtaH4080TmrmeysWbdahqbxvDBw1jqT0Bby9VQx/qzDLYf/qmFlimvhgpkbNkdbG/ymjp7Kzv4NU+BqYRM9n4AWTcGnwp5liYp0bHdWV53p0xFJUwwruu7TzFGdf8mLGsnIULdMGN8u4Rzo7V0Rx8t8tVtDa36YduZqHcjwXJ9vZD8KugHwBXl9YJKF4xFQex6wjskza+S+Q9Fjbd9uBwRwWI17qoSP",
+  "notes": "Partager vers Vinted : les titres longs ne bloquent plus l’enregistrement des photos"
 }
