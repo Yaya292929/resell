@@ -1,6 +1,6 @@
 {
-  "version": "1.86",
-  "sha256": "bc6557f3c20b85deb3b60388b9064cc800cfd9d8a2412d1be8e1484fd44bf6d9",
-  "signature": "CpbEYO3sgRlGgl4fsa+AYDNA/N36jMRL4K5W8+lPVAOfIfaamRiJgpXZp/48Qvgp9hIZw4ovmAI2Com+wxlIgRfUe5H0oTI/rwgrw46aSwmFf5TVhnodUwbdaZg47eff5ZN5mjdlzk2YOYiMmgA+fuZPJmVOSTCNFaIhVUjqpMSdAZ5KB+L1Djsf6YMQWyM28h+GSCE+tl3z5YQ3CPXSuL5x/wtHwplfAPD+ipdh8/P+SpEI8zGQ0bnokCXeLiq+mVElZp8NGwe8NOs0vBXkM/j5rAPFLZIiQVLlkx3vM1xNbNIDe1Dp7y6LUUf7ZIp888adfcaVrhc1A8Fj24cENZOQpAllOTJPhThMjWToYcYrUJ8gNzYcL1oPoJZSjguqjlMelZoYmhRBFSeUqDWcgU7yz0AMjWwlPr1lNoLL0/2W59iagGlDRPDFqn3CZ+XyKDp2s5iGc54oHzNlcnJQkRSYVFUUtMP2ZZssUYZrWblX/es3aeEiUK8oGs9lCLy3",
-  "notes": "Bouton 🖨️ : le bordereau de chaque vente s’ouvre depuis l’e-mail Vinted (PC). Les codes A… ne peuvent plus être renumérotés"
+  "version": "1.87",
+  "sha256": "5d1d8bccffd2c0fa034af32fcfcc9c43003d29467c2f95f8f52a049d809beb47",
+  "signature": "Rx1ZLSzvTnIB6Gz8aBv7a34cZRRiwyWvgW/jjXcZN9/kHVGe9mjofvQsh++bVuJvfjbh2Ty1Y7XaXRG9qiknQtu8KGRjvFaPnXh2ManbNnLtjAK4fx7HYb45QB8TB12mVq09Sy9gnuO+2fP9v2LqyG/dbGbrMNSPE3kVD/7cks7XM8ZVBEaeGSMoWqn5j33EdnOdvNO8mXNjLauNjHajOcVBGL4+yrZesmSLGY4akq4h8rOd8HgmQW2m1yIvLlt4OWFUOK87/+RV8oq7esjREbWvKqHPfROtD+TFFs/vZ3baWfhmfLZEEwl26kPPk2AC7Km/1ZWARcZUPzeuqaEohLgKVLx9SnEWGV+RtTZJQPbOGvBoJ4wBxkfaPYECk9ORkgpLaS+kupYTVB/K+tyUnuEgMPELt538CPffatQwHslSa8ZOufEFSmvNUyO8Lfruo+pO9NpuB4rMoZhMjevOa0wpiICBrGMa95DeaAzwq1eDBzt6i32EUhBfqlWQzdlv",
+  "notes": "Le prix de vente s’affiche aussi en % du prix d’achat"
 }
