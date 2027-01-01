@@ -1,6 +1,6 @@
 {
-  "version": "1.87",
-  "sha256": "5d1d8bccffd2c0fa034af32fcfcc9c43003d29467c2f95f8f52a049d809beb47",
-  "signature": "Rx1ZLSzvTnIB6Gz8aBv7a34cZRRiwyWvgW/jjXcZN9/kHVGe9mjofvQsh++bVuJvfjbh2Ty1Y7XaXRG9qiknQtu8KGRjvFaPnXh2ManbNnLtjAK4fx7HYb45QB8TB12mVq09Sy9gnuO+2fP9v2LqyG/dbGbrMNSPE3kVD/7cks7XM8ZVBEaeGSMoWqn5j33EdnOdvNO8mXNjLauNjHajOcVBGL4+yrZesmSLGY4akq4h8rOd8HgmQW2m1yIvLlt4OWFUOK87/+RV8oq7esjREbWvKqHPfROtD+TFFs/vZ3baWfhmfLZEEwl26kPPk2AC7Km/1ZWARcZUPzeuqaEohLgKVLx9SnEWGV+RtTZJQPbOGvBoJ4wBxkfaPYECk9ORkgpLaS+kupYTVB/K+tyUnuEgMPELt538CPffatQwHslSa8ZOufEFSmvNUyO8Lfruo+pO9NpuB4rMoZhMjevOa0wpiICBrGMa95DeaAzwq1eDBzt6i32EUhBfqlWQzdlv",
-  "notes": "Le prix de vente s’affiche aussi en % du prix d’achat"
+  "version": "1.88",
+  "sha256": "36b0b8b9c5fd2fc10fc810d50e6e75747685f33235ce3a48aea1df2b97eafe51",
+  "signature": "kmfvisfqyfqeDo/BZFc5hHLk+gGSu3DmdXrGCFuUOMm97ezFaDIaUvYqfCansQbDH0ffRMT7r1XX2fQ2Al0poE6F9xjpw0dXLO0Td43iz/vbhwIyjftL8XCJOwVc2N3i3QyRAUAz1uEo9EGiMPEQgc9knDGKKjbL8UJzdOUEwhKhuKIvt6K8fXd0QXeQ0vvRjmHceLjM6VudTXhoF/Hj4FNBvMWNW0/kuwejfcl+7Zs5tHMUwZYiO3CsYGbPQr4K4y5KMJnfd7n+fqduCiiUkOCX9chamIwb1QPGKVLHeGn95358DzEHHXKuzYMgb5t6O+PHKFUcxapk8PlD6odBhUpJYHdEG3NUlJbfjwuPudzwNCRG777qMdpp5wuMpzqHujpLy2dl9jMOXechIwe9Y4Kkic1F/RoroZ9ub9QyaE6TTTmQgDnKSr4vDEN8seU+OCNFo3a2c3otlhallcUteKywKxtNNH/1Cn+M7DPV2unkRyOUvQYxO5D2GbsU3VPK",
+  "notes": "Le bordereau va toujours sur le bon article, couleur comprise, même s’il arrive avant que la vente soit notée"
 }
