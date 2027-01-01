@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '1.86';
+const VERSION = '1.87';
 // ---------- Données ----------
 const KEY = 'resell-data-v1';
 let DB = { stock: [], achats: [], frais: [], cfg: [] };
@@ -98,6 +98,8 @@ const rateFor = s => { const r = brandRate(s.brand); return r === null ? RATE : 
 const prixVentes = s => num(s.buy) * rateFor(s) / 100; // d'après les ventes passées de la marque (sinon taux général)
 const prixConseille = s => Math.max(num(s.expected) > 0 ? num(s.expected) : 0, prixVentes(s)); // le plus haut : prix visé ou ventes passées
 const pct = s => num(s.buy) > 0 ? Math.round(num(s.real) / num(s.buy) * 100) : null; // vendu à X % du prix d'achat
+const pctA = (v, s) => num(s.buy) > 0 && num(v) > 0 ? Math.round(num(v) / num(s.buy) * 100) + ' %' : ''; // un prix, en % du prix d'achat
+const pctTag = s => s.status === 'vendu' && pctA(s.real, s) ? `<span class="ppa" title="du prix d’achat">${pctA(s.real, s)}</span>` : '';
 const profit = s => s.status === 'vendu' ? num(s.real) * (s.qty || 1) : 0;
 const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 const daysBetween = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
@@ -1008,7 +1010,7 @@ function ficheStock(id, dir) {
     ${accTags(s)}
     ${live && lotMates(s).length ? `<div class="auto">🧺 Posté en lot avec : ${lotMates(s).map(x => `<b>${x.code ? esc(x.code) + ' ' : ''}${esc(niceBrand((x.brand || '').toUpperCase()))} ${esc(artName(x))}${x.size ? ' ' + esc(x.size) : ''}</b>`).join(', ')}<div class="btns" style="margin-top:6px">${st === 'stock' ? '<button type="button" class="b" id="fLotSell">💰 Vendre le lot</button>' : ''}<button type="button" class="b sec" id="fLotOut">Retirer du lot</button></div></div>` : ''}
     ${st === 'vendu' ? `<div class="fsteps">${[['💰', 'Vendu', s.soldDate], ['📦', 'Expédié', s.shipDate], ['🏠', 'Livré', s.delivered], ['✅', 'Finalisé', s.fini]].map(([ic, l, d], k) => `<button type="button" class="fst${k < STG(s) ? ' on' : k === STG(s) ? ' cur' : ''}" data-stg="${k}">${ic} ${l}${d && k <= STG(s) ? `<small>${dfr(d).slice(0, 5)}</small>` : ''}</button>`).join('')}</div>` : ''}
-    <div class="fprice">${st === 'vendu' ? `<b>${eur(num(s.real))}</b><span class="s">vendu le ${dfr(s.soldDate)}${s.soldAcc ? ' sur ' + esc(s.soldAcc) : ''}</span>` : live ? `<b>${eur(prixFinal(s))}</b><span class="s">prix conseillé${baisse(s) ? ' (−' + baisse(s) + ' %)' : ''}</span>` : `<b class="mut">${eur(num(s.buy))}</b><span class="s">prix d’achat</span>`}</div>
+    <div class="fprice">${st === 'vendu' ? `<b>${eur(num(s.real))}</b>${pctA(s.real, s) ? `<span class="ppa">${pctA(s.real, s)} du prix d’achat</span>` : ''}<span class="s">vendu le ${dfr(s.soldDate)}${s.soldAcc ? ' sur ' + esc(s.soldAcc) : ''}</span>` : live ? `<b>${eur(prixFinal(s))}</b>${pctA(prixFinal(s), s) ? `<span class="ppa">${pctA(prixFinal(s), s)} du prix d’achat</span>` : ''}<span class="s">prix conseillé${baisse(s) ? ' (−' + baisse(s) + ' %)' : ''}</span>` : `<b class="mut">${eur(num(s.buy))}</b><span class="s">prix d’achat</span>`}</div>
     ${(s.toRemove || []).length ? `<div class="auto">⚠️ Encore en ligne sur : <div class="btns" style="margin-top:6px">${s.toRemove.map(n => `<button type="button" class="b sec" data-frm="${esc(n)}">✓ Retiré de ${esc(n)}</button>`).join('')}</div></div>` : ''}
     <div class="finfo">${info('Prix d’achat', num(s.buy) ? eur(num(s.buy)) : '')}${info('Prix espéré', num(s.expected) ? eur(num(s.expected)) : '')}${info('Bénéfice', st === 'vendu' ? eur(profit(s)) : '')}${info('En stock depuis', st === 'stock' && ageDays(s) !== null ? ageDays(s) + ' j' : '')}${info('En ligne depuis', st === 'stock' && s.online ? daysBetween(s.online, today()) + ' j' : '')}${info('Commande', o ? esc(o.site) + ' · ' + dfr(o.date) : '')}${(s.prices || []).length > 1 ? info('Prix', s.prices.map(x => eur(x.p)).join(' → ')) : ''}${info('Expédié le', s.shipDate ? dfr(s.shipDate) : '')}${info('Livré le', s.delivered ? dfr(s.delivered) : '')}${info('Finalisé le', s.fini ? dfr(s.fini) : '')}${info('Favoris', s.favs ? '❤️ ' + s.favs : '')}${info('Offres reçues', (s.offers || []).length ? s.offers.slice(-4).map(o => (o.p ? eur(o.p) : '?') + ' (' + dfr(o.d) + ')').join(' · ') : '')}${info('Retours acheteur', (s.returns || []).length ? s.returns.map(r => dfr(r.d)).join(', ') : '')}</div>
     ${st === 'vendu' ? `<div class="btns" style="margin-top:12px;flex-wrap:wrap">${lbOf(s) && s.ship === 'a' ? '<button type="button" class="b sec" id="fLbl">🖨️ Bordereau</button>' : ''}<button type="button" class="b sec" id="fTrack">🚚 ${s.track ? 'N° ' + esc(s.track) : 'N° de suivi'}</button>${s.track ? `<a class="b sec" href="${trackUrl(s.track, s.carrier)}" target="_blank" rel="noopener">🔗 Suivre</a>` : ''}${s.ship === 'e' ? '<button type="button" class="b" id="fDeliv">✅ Livré</button>' : ''}<button type="button" class="b sec" id="fRet">🔁 Retour acheteur</button></div>` : ''}
@@ -1057,8 +1059,10 @@ function quickSell(s, pre) {
   dlg.innerHTML = `<form method="dialog" id="f"><h3 style="margin:0">✅ Vendu${s.qty > 1 ? ' (1 exemplaire)' : ''}</h3><div class="s">${esc(s.brand)} · ${esc(artName(s))}${s.size ? ' · ' + esc(s.size) : ''}</div>
   <div class="g2"><div><label>Prix de vente €</label><input name="real" inputmode="decimal" required value="${pre.real ? String(pre.real).replace('.', ',') : Math.ceil(prixFinal(s)) || ''}"></div><div><label>Date</label><input name="date" type="date" value="${today()}"></div></div>
   ${NAMES.length ? `<label>Vendu sur</label><div class="chips">${NAMES.map(n => `<label class="chip acck"><input type="radio" name="acc" value="${esc(n)}" ${n === def ? 'checked' : ''}>${accDot(n)}${esc(n)}</label>`).join('')}</div>` : ''}
-  <div class="s" id="qsMsg"></div><div class="btns"><button type="button" class="b sec" id="cx">Annuler</button><button class="b">Vendu</button></div></form>`;
+  <div class="s" id="qsPct"></div><div class="s" id="qsMsg"></div><div class="btns"><button type="button" class="b sec" id="cx">Annuler</button><button class="b">Vendu</button></div></form>`;
   const f = $('#f');
+  const upd = () => { const v = pctA(f.elements.real.value, s); $('#qsPct').innerHTML = v ? `<b>${v}</b> du prix d’achat (${eur(num(s.buy))})` : ''; };
+  f.oninput = upd; upd();
   f.onsubmit = () => {
     const real = num(f.elements.real.value), date = f.elements.date.value || today(), sa = NAMES.length ? (new FormData(f).get('acc') || '') : '';
     if (NAMES.length && acc.length > 1 && !sa) { $('#qsMsg').textContent = 'Choisis le compte où il a été vendu.'; return false; }
@@ -1543,7 +1547,7 @@ function listTable(list) {
   if (c) L.sort((a, b) => { const x = c[2](a), y = c[2](b); return (typeof x === 'number' ? x - y : String(x).localeCompare(String(y), 'fr', { numeric: true })) * LS.d; });
   LASTLIST = L.map(s => s.id);
   return `<table class="ltbl"><tr><th class="lth"></th>${LCOLS.map(([k, l, , cl]) => `<th class="${cl}" data-ls="${k}">${l}${LS.k === k ? (LS.d > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('')}</tr>${L.map(s => { const p = pillOf(s), ph = photosOf(s)[0];
-    return `<tr class="lrow${LOT && LOT.has(s.id) ? ' sel' : ''}" data-lr="${s.id}"><td class="lth">${ph ? `<img src="${ph}" alt="" loading="lazy">` : bNone(s.brand, 'lno')}</td><td class="lcode">${esc(s.code || '')}</td><td class="lbr">${bTag(s.brand)}</td><td class="lnm">${esc(noBrand(baseModel(s.model) || artName(s), s.brand))}<div class="lsub">${esc(s.brand)}${sizeOf(s) ? ' · ' + esc(sizeOf(s)) : ''}${s.code ? ' · ' + esc(s.code) : ''}</div></td><td class="lsz">${esc(sizeOf(s))}</td><td class="lpr">${eur(priceOf(s))}</td><td class="lst"><span class="pill static p-${p[0]}">${p[1]}</span></td></tr>`; }).join('')}</table>`;
+    return `<tr class="lrow${LOT && LOT.has(s.id) ? ' sel' : ''}" data-lr="${s.id}"><td class="lth">${ph ? `<img src="${ph}" alt="" loading="lazy">` : bNone(s.brand, 'lno')}</td><td class="lcode">${esc(s.code || '')}</td><td class="lbr">${bTag(s.brand)}</td><td class="lnm">${esc(noBrand(baseModel(s.model) || artName(s), s.brand))}<div class="lsub">${esc(s.brand)}${sizeOf(s) ? ' · ' + esc(sizeOf(s)) : ''}${s.code ? ' · ' + esc(s.code) : ''}</div></td><td class="lsz">${esc(sizeOf(s))}</td><td class="lpr">${eur(priceOf(s))}${pctTag(s) ? `<div>${pctTag(s)}</div>` : ''}</td><td class="lst"><span class="pill static p-${p[0]}">${p[1]}</span></td></tr>`; }).join('')}</table>`;
 }
 
 /* ---------- accueil : raccourcis ---------- */
@@ -2371,7 +2375,7 @@ function globalSearch() {
       box.querySelectorAll('[data-gsf]').forEach(c => c.onclick = () => { const [f, a] = c.dataset.gsf.split('|'); dlg.close(); view = 'stock'; q = ''; fStatus = f; fAcc = a; fBrand = ''; ANIM = true; render(); window.scrollTo(0, 0); });
       return; }
     const C = byCode(v), A = C.length ? C : DB.stock.filter(s => hit(artHay(s), v)), O = C.length ? [] : DB.achats.filter(a => hit(ordHay(a), v));
-    box.innerHTML = (A.length ? `<div class="s"><b>👕 Articles (${A.length})</b></div>` + A.slice(0, 40).map(s => `<div class="res" data-gs="${s.id}">${okPhoto(s.photo) ? `<img class="thumb sm" src="${s.photo}" alt="">` : ''}<div class="row"><span><b>${esc(s.brand)}</b> · ${esc(artName(s))}${s.size ? ' · ' + esc(s.size) : ''}</span><span class="badge">${esc(STLAB[s.status] || '')}</span></div><div class="s">${(DB.achats.find(o => o.id === s.orderId) || {}).num ? '📦 ' + esc(DB.achats.find(o => o.id === s.orderId).num) + ' · ' : ''}Achat ${eur(num(s.buy))}${s.status === 'vendu' ? ' · vendu ' + eur(num(s.real)) : ''}</div></div>`).join('') : '') +
+    box.innerHTML = (A.length ? `<div class="s"><b>👕 Articles (${A.length})</b></div>` + A.slice(0, 40).map(s => `<div class="res" data-gs="${s.id}">${okPhoto(s.photo) ? `<img class="thumb sm" src="${s.photo}" alt="">` : ''}<div class="row"><span><b>${esc(s.brand)}</b> · ${esc(artName(s))}${s.size ? ' · ' + esc(s.size) : ''}</span><span class="badge">${esc(STLAB[s.status] || '')}</span></div><div class="s">${(DB.achats.find(o => o.id === s.orderId) || {}).num ? '📦 ' + esc(DB.achats.find(o => o.id === s.orderId).num) + ' · ' : ''}Achat ${eur(num(s.buy))}${s.status === 'vendu' ? ' · vendu ' + eur(num(s.real)) + (pctA(s.real, s) ? ' (' + pctA(s.real, s) + ')' : '') : ''}</div></div>`).join('') : '') +
       (O.length ? `<div class="s" style="margin-top:8px"><b>📦 Commandes (${O.length})</b></div>` + O.slice(0, 40).map(a => `<div class="res" data-go="${a.id}"><div class="row"><span><b>${esc(a.site)}</b>${a.num ? ' · ' + esc(a.num) : ''} · ${dfr(a.date)}</span><span>${eur(num(a.paid))}</span></div></div>`).join('') : '') ||
       '<div class="empty">Rien trouvé.</div>';
     box.querySelectorAll('[data-gs]').forEach(e => e.onclick = () => { keepRecent(v); dlg.close(); view = 'stock'; render(); ficheStock(e.dataset.gs); });
@@ -2455,7 +2459,7 @@ function vAccueil() {
   alerts: alertsCard(), ship: shipCard(), remove: removeCard(), drop: dropCard(), post: postCard(), goal: goalCard(),
   att: (att.length ? `<div class="card"><h3>🚚 En attente de livraison (${qte(att)})</h3>${[...new Set(att.map(s => s.orderId))].map(oid => { const o = DB.achats.find(a => a.id === oid); const n = att.filter(s => s.orderId === oid).length; return o ? `<div class="res" data-oa="${o.id}"><div class="row"><span><b>${esc(o.site)}</b>${o.num ? ' · ' + esc(o.num) : ''} · ${dfr(o.date)}</span><span>${n} article${n > 1 ? 's' : ''}</span></div></div>` : ''; }).join('')}</div>` : ''),
   dort: `<div class="card"><h3>💤 Stock qui dort${dort.length ? ' (' + qte(dort) + ')' : ''}</h3>${dort.length ? dort.slice(0, 6).map(s => artRow(s, `<b class="${ageDays(s) >= 60 ? 'dort2' : 'dort'}">${ageDays(s)} j</b>`, 'À vendre ≈ ' + eur(prixFinal(s)))).join('') + (dort.length > 6 ? `<button class="b sec" data-go-dort style="width:100%;margin-top:8px">Voir les ${qte(dort)} articles</button>` : '') : '<p>Rien ne dort depuis plus de 30 jours.</p>'}</div>`,
-  recent: `<div class="card"><h3>✅ Dernières ventes</h3>${recent.length ? recent.map(s => artRow(s, `<span>${dfr(s.soldDate)} · <b class="pos">${eur(num(s.real) * (s.qty || 1))}</b></span>`)).join('') : '<p>Aucune vente pour l’instant.</p>'}</div>` };
+  recent: `<div class="card"><h3>✅ Dernières ventes</h3>${recent.length ? recent.map(s => artRow(s, `<span>${dfr(s.soldDate)} · <b class="pos">${eur(num(s.real) * (s.qty || 1))}</b> ${pctTag(s)}</span>`)).join('') : '<p>Aucune vente pour l’instant.</p>'}</div>` };
   return todayStrip() + heroCard() + homeOrder().filter(x => x.on).map(x => H[x.k] || '').join('') + `<div class="btns" style="justify-content:center"><button class="b sec" data-a="home">⚙️ Personnaliser l’accueil</button></div>`;
 }
 
@@ -2548,9 +2552,9 @@ const postSoon = () => { clearTimeout(postT); postT = setTimeout(notifyPost, 600
 /* carte produit : grande photo, marque, nom, taille, prix */
 const noBrand = (name, brand) => { const b = String(brand || '').trim(); return b && name.toLowerCase().startsWith(b.toLowerCase() + ' ') ? name.slice(b.length).trim() : name; };
 function pcard(s) {
-  const ph = photosOf(s), st = s.status, p = profit(s);
+  const ph = photosOf(s), st = s.status;
   const pill = pillOf(s);
-  const price = st === 'vendu' ? `<span class="s ${p < 0 ? 'neg' : 'pos'}">${p >= 0 ? '+' : ''}${eur(p)}</span><b>${eur(num(s.real))}</b>` : st === 'stock' ? `${baisse(s) ? `<span class="s">−${baisse(s)} %</span>` : ''}<b>${eur(prixFinal(s))}</b>` : `<b class="mut">${eur(num(s.buy))}</b>`;
+  const price = st === 'vendu' ? `${pctTag(s)}<b>${eur(num(s.real))}</b>` : st === 'stock' ? `${baisse(s) ? `<span class="s">−${baisse(s)} %</span>` : ''}<b>${eur(prixFinal(s))}</b>` : `<b class="mut">${eur(num(s.buy))}</b>`;
   return `<div class="item pc${LOT && LOT.has(s.id) ? ' sel' : ''}${st === 'retourne' || st === 'retire' ? ' pc-off' : ''}" data-id="${s.id}"><div class="pimg">${ph.length ? `<img src="${ph[0]}" alt="" loading="lazy">` : bNone(s.brand, 'pnoimg')}<span class="pill p-${pill[0]}">${pill[1]}</span>${st === 'stock' && ageDays(s) >= 30 ? '<span class="pz">💤</span>' : ''}${s.qty > 1 ? `<span class="pq">×${s.qty}</span>` : ''}${ph.length > 1 ? `<span class="pn">📷 ${ph.length}</span>` : ''}${s.favs || (s.offers || []).length ? `<span class="pfav">${s.favs ? '❤️ ' + s.favs : ''}${s.favs && (s.offers || []).length ? ' · ' : ''}${(s.offers || []).length ? '💬 ' + s.offers.length : ''}</span>` : ''}</div>
   <div class="pb"><div class="pbrand">${bTag(s.brand)}${codeTag(s)}</div><div class="pname">${esc(noBrand(baseModel(s.model) || artName(s), s.brand))}</div>${accTags(s)}<div class="pmeta">${s.size ? `<span class="psize">${esc(s.size)}</span>` : ''}${price}</div></div></div>`;
 }
@@ -2634,7 +2638,7 @@ function lotAction(a) {
   const f = $('#f');
   const split = () => { const tot = num(f.elements.total.value), w = L.map(s => prixFinal(s) || num(s.buy) || 1), sw = w.reduce((t, x) => t + x, 0); let acc = 0;
     return L.map((s, i) => { const v = i === L.length - 1 ? r2(tot - acc) : r2(tot * w[i] / sw); acc = r2(acc + v); return v; }); };
-  const upd = () => { const p = split(); $('#lotDet').innerHTML = '<b>Répartition (selon le prix conseillé de chaque article)</b>' + L.map((s, i) => `<div class="row s"><span>${esc(s.brand)} · ${esc(artName(s))}${s.qty > 1 ? ' (1 sur ' + s.qty + ')' : ''}</span><b>${eur(p[i])}</b></div>`).join(''); };
+  const upd = () => { const p = split(); $('#lotDet').innerHTML = '<b>Répartition (selon le prix conseillé de chaque article)</b>' + L.map((s, i) => `<div class="row s"><span>${esc(s.brand)} · ${esc(artName(s))}${s.qty > 1 ? ' (1 sur ' + s.qty + ')' : ''}</span><span>${pctA(p[i], s) ? `<span class="ppa">${pctA(p[i], s)}</span> ` : ''}<b>${eur(p[i])}</b></span></div>`).join('') + (b => b > 0 ? `<div class="s" style="margin-top:6px">Lot : <b>${Math.round(num(f.elements.total.value) / b * 100)} %</b> du prix d’achat (${eur(b)})</div>` : '')(L.every(s => num(s.buy) > 0) ? L.reduce((t, s) => t + num(s.buy), 0) : 0); };
   f.oninput = upd; upd();
   f.onsubmit = () => {
     const p = split(), date = f.elements.date.value || today(), lot = uid(), sa = f.elements.soldAcc ? f.elements.soldAcc.value : '';

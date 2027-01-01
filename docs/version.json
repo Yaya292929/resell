@@ -1,4 +1,4 @@
 {
-  "version": "1.86",
-  "notes": "Bouton 🖨️ : le bordereau de chaque vente s’ouvre depuis l’e-mail Vinted (PC). Les codes A… ne peuvent plus être renumérotés"
+  "version": "1.87",
+  "notes": "Le prix de vente s’affiche aussi en % du prix d’achat"
 }
