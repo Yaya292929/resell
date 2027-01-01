@@ -1,4 +1,4 @@
 {
-  "version": "1.87",
-  "notes": "Le prix de vente s’affiche aussi en % du prix d’achat"
+  "version": "1.88",
+  "notes": "Le bordereau va toujours sur le bon article, couleur comprise, même s’il arrive avant que la vente soit notée"
 }

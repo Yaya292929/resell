@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '1.87';
+const VERSION = '1.88';
 // ---------- Données ----------
 const KEY = 'resell-data-v1';
 let DB = { stock: [], achats: [], frais: [], cfg: [] };
@@ -1186,7 +1186,7 @@ function lotBreak(o) {
   const m = lotMates(o); m.forEach(x => delete x.lp); delete o.lp;
   if (m.length) setTimeout(() => toast('⚠️ Cet article était dans un lot : supprime l’annonce du lot sur Vinted'), 400);
 }
-const markSold = o => { if (o.lp && !o.lot) lotBreak(o); o.ship = 'a'; if (!o.soldDate || o.soldDate === today()) o.soldAt = new Date().toISOString(); else delete o.soldAt; };
+const markSold = o => { clearTimeout(window.lblT); window.lblT = setTimeout(() => { if (ntApply()) { save(true); if (!dlg.open) render(); } }, 900); if (o.lp && !o.lot) lotBreak(o); o.ship = 'a'; if (!o.soldDate || o.soldDate === today()) o.soldAt = new Date().toISOString(); else delete o.soldAt; };
 /* un colis par vente : les articles vendus en lot partent ensemble */
 function shipGroups() {
   const G = new Map();
@@ -1709,7 +1709,7 @@ function mailDigest(list, quiet) { // quiet : relecture → remplit seulement l�
     for (const a of m.to || []) if (!MAILADDR.includes(a)) MAILADDR.push(a);
     const kind = m.kind !== undefined ? m.kind : mailType(m), acc = mailAcc(m), price = m.prix !== undefined ? num(m.prix) : mailPrice(m), key = mailKey(m), nd = ntDoc();
     if (!quiet && nd && NTI[kind] && ((nd.K || []).includes(key) || ntList().some(x => x.k === kind && Date.parse(x.d) === Date.parse(m.date) && x.o === ntObj(m)))) continue; // déjà traité par l'autre appareil
-    const it = kind && !NTX[kind] ? mailItem(m, kind === 'maj' || kind === 'etiquette' ? 'hist' : kind === 'vendu' || kind === 'offre' || kind === 'favori' ? 'vendu' : kind === 'annule' ? 'suivi' : kind, acc) : null;
+    const it = kind === 'etiquette' ? lblFind({ o: ntObj(m), d: m.date, acc }) || null : kind && !NTX[kind] ? mailItem(m, kind === 'maj' || kind === 'etiquette' ? 'hist' : kind === 'vendu' || kind === 'offre' || kind === 'favori' ? 'vendu' : kind === 'annule' ? 'suivi' : kind, acc) : null;
     const recent = m.date && Date.now() - Date.parse(m.date) < 6 * 3600e3;
     const known = ntList().some(x => x.u === m.uid || x.u === key); // déjà compté
     if ((kind === 'offre' || kind === 'favori') && it && !known && !(it.mu || []).includes(m.uid) && !(it.mu || []).includes(key)) {
@@ -1830,6 +1830,33 @@ function ntRepair() {
   }
   return ch;
 }
+/* bordereau → vente : les noms sont comparés en entier, couleur comprise (« Match Point Noir » n'est pas « Match Point Icy Sage ») */
+const lblW = v => new Set(fold(v).replace(/[^a-z0-9]+/g, ' ').split(' ').filter(w => w.length >= 3 && w !== 'taille'));
+function lblFit(s, T) { // 0 à 1 : mots en commun entre le titre du bordereau et l'article (ou tout son lot)
+  const W = lblW([s, ...lotSold(s)].map(x => x.brand + ' ' + x.model).join(' ')); if (!W.size || !T.size) return 0;
+  lblW(s.type).forEach(w => { if (T.has(w)) W.add(w); });
+  let n = 0; W.forEach(w => { if (T.has(w)) n++; }); return 2 * n / (W.size + T.size);
+}
+/* la vente de ce bordereau ; null = la vente n'est pas encore notée, undefined = rien d'assez ressemblant */
+function lblFind(x) {
+  const T = lblW(x.o), d = (x.d || '').slice(0, 10), z = sizeOf({ size: ((fold(x.o).match(/taille (\S+)$/) || [])[1] || '').toUpperCase() }), ok = s => !z || !sizeOf(s) || fold(sizeOf(s)) === fold(z);
+  const taken = s => ntList().some(y => y !== x && y.k === 'etiquette' && y.item === s.id) ? 1 : 0;
+  const L = DB.stock.filter(s => s.status === 'vendu' && s.soldDate && (!x.acc || !s.soldAcc || s.soldAcc === x.acc) && (q => q >= -3 && q <= 4)(daysBetween(s.soldDate, d)) && (ok(s) || s.lot)).map(s => ({ s, f: lblFit(s, T) })).sort((a, b) => b.f - a.f || taken(a.s) - taken(b.s) || STG(a.s) - STG(b.s));
+  const top = L[0], cur = L.find(c => c.s.id === x.item), st = Math.max(0, ...DB.stock.filter(s => s.status === 'stock' && ok(s) && (!x.acc || !(s.acc || []).length || s.acc.includes(x.acc))).map(s => lblFit(s, T)));
+  if (st >= 0.75 && st - (top ? top.f : 0) >= 0.15) return null;
+  if (!top || top.f < 0.6) return undefined;
+  return cur && (cur.f >= top.f - 0.001 || (cur.s.lot && cur.s.lot === top.s.lot)) ? cur.s : top.s;
+}
+function lblLink() {
+  let ch = false;
+  for (const x of ntList().slice().reverse()) { // du plus ancien au plus récent
+    if (x.k !== 'etiquette' || !x.o) continue;
+    const s = lblFind(x), id = s ? s.id : s === null ? '' : x.item || ''; if (id === (x.item || '')) continue;
+    const old = DB.stock.find(y => y.id === x.item); if (old && old.lb && old.lb.d === x.d) delete old.lb;
+    x.item = id; ch = true;
+  }
+  return ch;
+}
 function ntApply() {
   const K = { envoye: 1, livre: 2, fini: 3 }; let ch = DESK && ntRepair();
   for (const x of ntList()) {
@@ -1843,9 +1870,10 @@ function ntApply() {
     }
     x.ap = true; ch = true;
   }
+  if (lblLink()) ch = true;
   // bordereau reçu avant que la vente soit notée : il était tombé sur un exemplaire identique déjà parti
   for (const x of ntList()) {
-    if (x.k === 'etiquette' && !x.item && x.o) { const it = mailItem({ objet: x.o, texte: '', titre: x.o, prix: 0, date: x.d, to: [] }, 'envoye', x.acc); if (it && !(it.shipDate && it.shipDate < x.d.slice(0, 10))) { x.item = it.id; ch = true; } }
+    if (x.k === 'etiquette' && !x.item && x.o && lblFind(x) !== null) { const it = mailItem({ objet: x.o, texte: '', titre: x.o, prix: 0, date: x.d, to: [] }, 'envoye', x.acc); if (it && !(it.shipDate && it.shipDate < x.d.slice(0, 10))) { x.item = it.id; ch = true; } }
     const s = x.k === 'etiquette' && x.item && DB.stock.find(y => y.id === x.item), d = (x.d || '').slice(0, 10);
     if (!s || s.status !== 'vendu' || !((s.shipDate && s.shipDate < d) || ntList().some(z => z !== x && z.k === 'etiquette' && z.item === x.item && z.d < x.d))) continue;
     const c = DB.stock.filter(y => y !== s && y.status === 'vendu' && y.soldAcc === s.soldAcc && grpKey(y) === grpKey(s) && sizeOf(y) === sizeOf(s) && y.soldDate && Math.abs(daysBetween(y.soldDate, d)) <= 3 && (!y.shipDate || y.shipDate >= d) && !ntList().some(z => z.k === 'etiquette' && z.item === y.id));
@@ -1866,7 +1894,7 @@ function ntBadge() {
 const ntWhen = iso => { const d = new Date(iso), hm = d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }), j = d.toDateString() === new Date().toDateString() ? 'aujourd’hui' : d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' }); return j + ' ' + hm; };
 function showNotifs() {
   const L = ntList(), seen = ntSeen(); let f = '', fixed = false;
-  L.forEach(x => { if (x.item || NTX[x.k] || x.k === 'vendu' || x.k === 'annule') return; const it = mailItem({ objet: x.o, texte: '', titre: x.o, prix: x.p, date: x.d, to: [] }, x.k === 'offre' || x.k === 'favori' ? 'vendu' : 'hist', x.acc); if (it) { x.item = it.id; fixed = true; } });
+  L.forEach(x => { if (x.item || NTX[x.k] || x.k === 'vendu' || x.k === 'annule' || x.k === 'etiquette') return; const it = mailItem({ objet: x.o, texte: '', titre: x.o, prix: x.p, date: x.d, to: [] }, x.k === 'offre' || x.k === 'favori' ? 'vendu' : 'hist', x.acc); if (it) { x.item = it.id; fixed = true; } });
   if (fixed) save(true);
   dlg.innerHTML = `<div><div class="dtop"><div class="row"><h3>🔔 Notifications</h3><button type="button" class="b sec" id="cx" aria-label="Fermer">✕</button></div><div class="chips" id="ntf">${[['', 'Tout'], ['favori', '❤️'], ['offre', '💬'], ['vendu', '💰'], ['envoye', '📦'], ['relais', '📍'], ['livre', '✅'], ['perso', '🛍️'], ['message', '✉️'], ['argent', '💶']].map(([k, l]) => `<span class="chip${k ? '' : ' on'}" data-ntk="${k}">${l}</span>`).join('')}</div></div><div id="ntl"></div></div>`;
   const run = () => {
